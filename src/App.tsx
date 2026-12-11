@@ -1,0 +1,54 @@
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { AppShell } from '@/components/shell/AppShell';
+import { PermissionDenied } from '@/components/ui/states';
+import { useSession } from '@/lib/session';
+import type { ModuleKey } from '@/lib/types';
+import { ROLES } from '@/lib/config';
+
+import Login from '@/pages/Login';
+import LocationSelect from '@/pages/LocationSelect';
+import Home from '@/pages/Home';
+import Patients from '@/pages/Patients';
+import Record from '@/pages/Record';
+import Pipeline from '@/pages/Pipeline';
+import Tasks from '@/pages/Tasks';
+import Growth from '@/pages/Growth';
+import Performance from '@/pages/Performance';
+import Schedule from '@/pages/Schedule';
+import Settings from '@/pages/Settings';
+import NotFound from '@/pages/NotFound';
+import { Billing, Insurance, SmileStudio, Support } from '@/pages/stubs';
+
+function Guard({ module, children }: { module: ModuleKey; children: JSX.Element }) {
+  const { canAccess, user } = useSession();
+  if (!canAccess(module)) return <PermissionDenied role={user ? ROLES[user.role].label : undefined} />;
+  return children;
+}
+
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/login" element={<Login />} />
+      <Route path="/select-location" element={<LocationSelect />} />
+
+      <Route element={<AppShell />}>
+        <Route index element={<Navigate to="/home" replace />} />
+        <Route path="/home" element={<Home />} />
+        <Route path="/patients" element={<Guard module="patients"><Patients /></Guard>} />
+        <Route path="/patients/pipeline" element={<Guard module="patients"><Pipeline /></Guard>} />
+        <Route path="/patients/:id" element={<Guard module="patients"><Record /></Guard>} />
+        <Route path="/pipeline" element={<Guard module="patients"><Pipeline /></Guard>} />
+        <Route path="/schedule" element={<Guard module="schedule"><Schedule /></Guard>} />
+        <Route path="/inbox" element={<Guard module="inbox"><Tasks /></Guard>} />
+        <Route path="/smile" element={<Guard module="smile"><SmileStudio /></Guard>} />
+        <Route path="/growth" element={<Guard module="growth"><Growth /></Guard>} />
+        <Route path="/performance" element={<Guard module="performance"><Performance /></Guard>} />
+        <Route path="/insurance" element={<Insurance />} />
+        <Route path="/settings" element={<Guard module="settings"><Settings /></Guard>} />
+        <Route path="/billing" element={<Guard module="billing"><Billing /></Guard>} />
+        <Route path="/support" element={<Guard module="support"><Support /></Guard>} />
+        <Route path="*" element={<NotFound />} />
+      </Route>
+    </Routes>
+  );
+}
