@@ -13,7 +13,7 @@ export function AIBriefing({
   action?: { label: string; onClick?: () => void };
 }) {
   return (
-    <div className="rounded-xl border border-[#3A2A31] bg-plum-dim p-4">
+    <div className="rounded-xl border border-plum/25 bg-plum-dim p-4">
       <div className="mb-2 flex items-center gap-2">
         <Sparkle size={16} className="text-plum-bright" />
         <span className="text-sm font-semibold text-ink-pri">SX Intelligence</span>

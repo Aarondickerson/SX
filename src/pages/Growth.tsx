@@ -14,6 +14,7 @@ import { Badge, Button, Card, StatusDot } from '@/components/ui/primitives';
 import { Icon } from '@/components/icons';
 import { useDb } from '@/lib/useStore';
 import { useSession } from '@/lib/session';
+import { useThemeColors } from '@/lib/useThemeColors';
 import { scopedContacts } from '@/lib/selectors';
 import { money } from '@/lib/format';
 import type { Campaign, CampaignChannel, CampaignStatus } from '@/lib/types';
@@ -84,6 +85,7 @@ function CampaignRow({ c }: { c: Campaign }) {
 export default function Growth() {
   const db = useDb();
   const { locationId } = useSession();
+  const t = useThemeColors();
 
   const campaigns = db.campaigns.filter(
     (c) => c.locationId === 'all' || locationId === 'all' || locationId == null || c.locationId === locationId,
@@ -185,17 +187,17 @@ export default function Growth() {
           <div className="h-[260px]">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={chartData} margin={{ top: 8, right: 8, bottom: 0, left: -16 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#2B2B30" vertical={false} />
-                <XAxis dataKey="name" tick={{ fill: '#9E9EA6', fontSize: 11 }} axisLine={{ stroke: '#2B2B30' }} tickLine={false} />
-                <YAxis tick={{ fill: '#68686F', fontSize: 11 }} axisLine={false} tickLine={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke={t.line} vertical={false} />
+                <XAxis dataKey="name" tick={{ fill: t.inkSec, fontSize: 11 }} axisLine={{ stroke: t.line }} tickLine={false} />
+                <YAxis tick={{ fill: t.inkTer, fontSize: 11 }} axisLine={false} tickLine={false} />
                 <Tooltip
-                  cursor={{ fill: 'rgba(203,147,166,0.08)' }}
-                  contentStyle={{ background: '#202024', border: '1px solid #2B2B30', borderRadius: 12, color: '#F5F5F2' }}
+                  cursor={{ fill: 'rgb(var(--plum) / 0.08)' }}
+                  contentStyle={{ background: t.elev, border: `1px solid ${t.line}`, borderRadius: 12, color: t.ink }}
                   formatter={(v: number, n: string) => (n === 'spend' ? money(v) : v)}
                 />
                 <Bar dataKey="spend" radius={[6, 6, 0, 0]}>
                   {chartData.map((_, i) => (
-                    <Cell key={i} fill={i % 2 ? '#CB93A6' : '#734959'} />
+                    <Cell key={i} fill={i % 2 ? t.plumBright : t.plum} />
                   ))}
                 </Bar>
               </BarChart>

@@ -21,12 +21,12 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const btnVariants: Record<ButtonVariant, string> = {
-  primary: 'bg-plum text-white hover:bg-[#845566] active:bg-[#65404e]',
+  primary: 'bg-plum text-white hover:bg-plum-hover active:bg-plum-hover',
   secondary:
-    'bg-surface text-ink-pri border border-line hover:bg-elev hover:border-[#3a3a40]',
+    'bg-surface text-ink-pri border border-line hover:bg-elev hover:border-ink-ter',
   ghost: 'text-ink-sec hover:bg-elev hover:text-ink-pri',
   danger: 'bg-bad/15 text-bad border border-bad/30 hover:bg-bad/25',
-  subtle: 'bg-elev text-ink-pri hover:bg-[#2a2a2f]',
+  subtle: 'bg-elev text-ink-pri hover:bg-line',
 };
 
 const btnSizes: Record<ButtonSize, string> = {
@@ -117,7 +117,7 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
         className={cn(
           'h-11 rounded-[11px] border bg-surface px-3.5 text-[15px] text-ink-pri placeholder:text-ink-ter transition-colors',
           'focus:outline-none focus:border-plum-bright',
-          invalid ? 'border-bad' : 'border-line hover:border-[#3a3a40]',
+          invalid ? 'border-bad' : 'border-line hover:border-ink-ter',
           className,
         )}
         {...rest}
@@ -132,7 +132,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<H
       <textarea
         ref={ref}
         className={cn(
-          'min-h-[88px] rounded-[11px] border border-line bg-surface px-3.5 py-2.5 text-[15px] text-ink-pri placeholder:text-ink-ter transition-colors focus:outline-none focus:border-plum-bright hover:border-[#3a3a40]',
+          'min-h-[88px] rounded-[11px] border border-line bg-surface px-3.5 py-2.5 text-[15px] text-ink-pri placeholder:text-ink-ter transition-colors focus:outline-none focus:border-plum-bright hover:border-ink-ter',
           className,
         )}
         {...rest}

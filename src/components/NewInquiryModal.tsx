@@ -195,7 +195,7 @@ export function NewInquiryModal({ open, onClose }: { open: boolean; onClose: () 
               <span className="rounded bg-elev px-1.5 py-0.5 font-mono text-[9px] tracking-wider text-plum-bright">AI</span>
             </div>
             {matches.map(({ c, score }) => (
-              <div key={c.id} className="rounded-xl border border-[#3A2A31] bg-surface p-3.5">
+              <div key={c.id} className="rounded-xl border border-plum/25 bg-surface p-3.5">
                 <div className="flex items-center gap-3">
                   <Avatar initials={initials(c)} size={36} />
                   <div className="min-w-0 flex-1">

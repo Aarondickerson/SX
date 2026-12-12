@@ -4,10 +4,12 @@ import { Logo, PoweredBy } from '@/components/ui/Logo';
 import { Button, Field, Input } from '@/components/ui/primitives';
 import { Icon } from '@/components/icons';
 import { useSession } from '@/lib/session';
+import { useBrand } from '@/lib/brand';
 import { DEFAULT_USER_ID } from '@/lib/config';
 
 export default function Login() {
   const { login, completeMfa, session } = useSession();
+  const { brand } = useBrand();
   const nav = useNavigate();
   const [step, setStep] = useState<'creds' | 'mfa'>('creds');
   const [email, setEmail] = useState('aadi@woodlandsfamilydental.com');
@@ -44,7 +46,7 @@ export default function Login() {
       <div className="w-full max-w-[400px]">
         <div className="mb-8 flex flex-col items-center gap-3 text-center">
           <Logo size={46} />
-          <p className="text-sm text-ink-sec">White-label front-office workspace for Woodlands Family Dental.</p>
+          <p className="text-sm text-ink-sec">{brand.tagline}</p>
         </div>
 
         <div className="card p-6">

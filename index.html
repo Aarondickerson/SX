@@ -1,10 +1,21 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en" class="theme-sx">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0F0F10" />
+    <meta name="theme-color" content="#F5F5F2" />
+    <script>
+      // Apply saved brand theme before paint to avoid a flash.
+      (function () {
+        try {
+          var b = localStorage.getItem('wfd-connect:brand:v1');
+          var cls = b === 'wfd' ? 'theme-wfd' : 'theme-sx';
+          document.documentElement.classList.remove('theme-wfd', 'theme-sx');
+          document.documentElement.classList.add(cls);
+        } catch (e) {}
+      })();
+    </script>
     <title>WFD Connect</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

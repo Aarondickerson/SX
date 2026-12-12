@@ -1,35 +1,38 @@
 import type { Config } from 'tailwindcss';
 
 /**
- * SX design-system tokens (dark-first plum language).
- * Mirrors the Figma file "The Ward SX" (RyIQVOVZeIV6G7twVr1fR8).
+ * SX design-system tokens, driven by CSS variables so the whole app can be
+ * re-skinned per brand (WFD Connect dark plum ↔ SX Chalk + Carbon light).
+ * Variable sets live in src/index.css (.theme-wfd / .theme-sx).
  */
+const v = (name: string) => `rgb(var(--${name}) / <alpha-value>)`;
+
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
-  darkMode: 'class',
   theme: {
     extend: {
       colors: {
-        canvas: '#0F0F10',
-        surface: '#171719',
-        elev: '#202024',
-        line: '#2B2B30',
-        soft: '#232327',
+        canvas: v('canvas'),
+        surface: v('surface'),
+        elev: v('elev'),
+        line: v('line'),
+        soft: v('soft'),
         ink: {
-          DEFAULT: '#F5F5F2',
-          pri: '#F5F5F2',
-          sec: '#9E9EA6',
-          ter: '#68686F',
+          DEFAULT: v('ink'),
+          pri: v('ink'),
+          sec: v('ink-sec'),
+          ter: v('ink-ter'),
         },
         plum: {
-          DEFAULT: '#734959',
-          bright: '#CB93A6',
-          dim: '#2A1D23',
+          DEFAULT: v('plum'),
+          bright: v('plum-bright'),
+          dim: v('plum-dim'),
+          hover: v('plum-hover'),
         },
-        good: '#4FB783',
-        warn: '#E7A944',
-        bad: '#E56A52',
-        scrim: '#060607',
+        good: v('good'),
+        warn: v('warn'),
+        bad: v('bad'),
+        scrim: v('scrim'),
       },
       fontFamily: {
         display: ['"Space Grotesk"', 'system-ui', 'sans-serif'],

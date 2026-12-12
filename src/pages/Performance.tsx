@@ -13,12 +13,14 @@ import { Page, PageHeader } from '@/components/PageHeader';
 import { Badge, Card } from '@/components/ui/primitives';
 import { Icon } from '@/components/icons';
 import { money } from '@/lib/format';
+import { useThemeColors } from '@/lib/useThemeColors';
 
 const weeks = ['W1', 'W2', 'W3', 'W4', 'W5', 'W6', 'W7', 'W8'];
 const production = weeks.map((w, i) => ({ w, value: 42000 + i * 2600 + (i % 2 ? 1800 : -1200) }));
 const booked = weeks.map((w, i) => ({ w, booked: 58 + i * 3, attended: 50 + i * 2 }));
 
 export default function Performance() {
+  const t = useThemeColors();
   return (
     <Page className="max-w-[1120px]">
       <PageHeader
@@ -50,18 +52,18 @@ export default function Performance() {
               <AreaChart data={production} margin={{ top: 8, right: 8, bottom: 0, left: -8 }}>
                 <defs>
                   <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#734959" stopOpacity={0.5} />
-                    <stop offset="100%" stopColor="#734959" stopOpacity={0} />
+                    <stop offset="0%" stopColor={t.plum} stopOpacity={0.5} />
+                    <stop offset="100%" stopColor={t.plum} stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#2B2B30" vertical={false} />
-                <XAxis dataKey="w" tick={{ fill: '#9E9EA6', fontSize: 11 }} axisLine={{ stroke: '#2B2B30' }} tickLine={false} />
-                <YAxis tick={{ fill: '#68686F', fontSize: 11 }} axisLine={false} tickLine={false} tickFormatter={(v) => `${v / 1000}k`} />
+                <CartesianGrid strokeDasharray="3 3" stroke={t.line} vertical={false} />
+                <XAxis dataKey="w" tick={{ fill: t.inkSec, fontSize: 11 }} axisLine={{ stroke: t.line }} tickLine={false} />
+                <YAxis tick={{ fill: t.inkTer, fontSize: 11 }} axisLine={false} tickLine={false} tickFormatter={(v) => `${v / 1000}k`} />
                 <Tooltip
-                  contentStyle={{ background: '#202024', border: '1px solid #2B2B30', borderRadius: 12, color: '#F5F5F2' }}
+                  contentStyle={{ background: t.elev, border: `1px solid ${t.line}`, borderRadius: 12, color: t.ink }}
                   formatter={(v: number) => money(v)}
                 />
-                <Area type="monotone" dataKey="value" stroke="#CB93A6" strokeWidth={2} fill="url(#g)" />
+                <Area type="monotone" dataKey="value" stroke={t.plumBright} strokeWidth={2} fill="url(#g)" />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -72,12 +74,12 @@ export default function Performance() {
           <div className="h-[240px]">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={booked} margin={{ top: 8, right: 8, bottom: 0, left: -16 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#2B2B30" vertical={false} />
-                <XAxis dataKey="w" tick={{ fill: '#9E9EA6', fontSize: 11 }} axisLine={{ stroke: '#2B2B30' }} tickLine={false} />
-                <YAxis tick={{ fill: '#68686F', fontSize: 11 }} axisLine={false} tickLine={false} />
-                <Tooltip contentStyle={{ background: '#202024', border: '1px solid #2B2B30', borderRadius: 12, color: '#F5F5F2' }} />
-                <Line type="monotone" dataKey="booked" stroke="#CB93A6" strokeWidth={2} dot={false} />
-                <Line type="monotone" dataKey="attended" stroke="#4FB783" strokeWidth={2} dot={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke={t.line} vertical={false} />
+                <XAxis dataKey="w" tick={{ fill: t.inkSec, fontSize: 11 }} axisLine={{ stroke: t.line }} tickLine={false} />
+                <YAxis tick={{ fill: t.inkTer, fontSize: 11 }} axisLine={false} tickLine={false} />
+                <Tooltip contentStyle={{ background: t.elev, border: `1px solid ${t.line}`, borderRadius: 12, color: t.ink }} />
+                <Line type="monotone" dataKey="booked" stroke={t.plumBright} strokeWidth={2} dot={false} />
+                <Line type="monotone" dataKey="attended" stroke={t.good} strokeWidth={2} dot={false} />
               </LineChart>
             </ResponsiveContainer>
           </div>

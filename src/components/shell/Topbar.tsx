@@ -3,6 +3,7 @@ import { Icon } from '@/components/icons';
 import { IconButton } from '@/components/ui/primitives';
 import { Logo } from '@/components/ui/Logo';
 import { LocationSwitcher } from './LocationSwitcher';
+import { BrandSwitcher } from './BrandSwitcher';
 import { DemoTag } from '@/components/ui/states';
 
 export function Topbar({ onOpenMenu }: { onOpenMenu: () => void }) {
@@ -25,7 +26,7 @@ export function Topbar({ onOpenMenu }: { onOpenMenu: () => void }) {
       <div className="hidden flex-1 lg:block">
         <button
           onClick={() => nav('/patients')}
-          className="flex h-10 w-full max-w-md items-center gap-2.5 rounded-[11px] border border-line bg-canvas px-3.5 text-left text-sm text-ink-ter transition-colors hover:border-[#3a3a40]"
+          className="flex h-10 w-full max-w-md items-center gap-2.5 rounded-[11px] border border-line bg-canvas px-3.5 text-left text-sm text-ink-ter transition-colors hover:border-ink-ter"
         >
           <Icon.search size={17} />
           Search people, tasks, appointments…
@@ -34,6 +35,9 @@ export function Topbar({ onOpenMenu }: { onOpenMenu: () => void }) {
       </div>
 
       <div className="flex flex-1 items-center justify-end gap-2 lg:flex-none">
+        <div className="hidden md:block">
+          <BrandSwitcher />
+        </div>
         <DemoTag />
         <div className="hidden sm:block">
           <LocationSwitcher compact />
