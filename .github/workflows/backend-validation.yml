@@ -1,0 +1,92 @@
+name: Backend validation
+
+# Reusable validation for the SX backend slice.
+# LOCAL/synthetic only — this workflow NEVER links or pushes to a remote
+# Supabase project. No production migrations.
+on:
+  push:
+    paths: ['supabase/**', 'tests/**', 'src/**', 'package.json', 'package-lock.json', '.github/workflows/backend-validation.yml']
+  pull_request:
+    paths: ['supabase/**', 'tests/**', 'src/**', 'package.json', 'package-lock.json']
+  workflow_dispatch: {}
+  workflow_call: {}       # reusable from other workflows
+
+jobs:
+  # Fast gate — no Docker. App + DB (pglite) tests + typecheck + build.
+  unit:
+    name: Unit & DB (pglite)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  # Real-Postgres gate — applies the migrations + seed on a local Supabase
+  # stack and asserts RLS tenant isolation. Docker is preinstalled on runners.
+  migrations:
+    name: Migrations + RLS on Postgres
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.6.0   # pinned: avoids the rate-limited `latest` API lookup
+      - name: Start local stack (synthetic; no remote link)
+        run: supabase start
+      - name: Apply migrations + seed from scratch
+        run: supabase db reset
+      - name: Assert RLS tenant isolation on Postgres
+        run: |
+          set -euo pipefail
+          DBC="$(docker ps --filter name=supabase_db --format '{{.Names}}' | head -1)"
+          echo "db container: $DBC"
+          OUT="$(docker exec -i "$DBC" psql -U postgres -d postgres -At <<'SQL'
+          begin;
+            set local role authenticated;
+            select set_config('request.jwt.claims','{"sub":"aaaa0001-0000-0000-0000-000000000000"}',true);
+            select 'A_admin_sees_contacts='||count(*) from contacts;
+            select 'A_admin_sees_B_by_id='||count(*) from contacts where id='b0000000-0000-0000-0000-0000000000c1';
+          rollback;
+          begin;
+            set local role authenticated;
+            select set_config('request.jwt.claims','{"sub":"aaaa0003-0000-0000-0000-000000000000"}',true);
+            select 'marketing_sees_contacts='||count(*) from contacts;
+          rollback;
+          begin;
+            set local role authenticated;
+            select set_config('request.jwt.claims','{"sub":"aaaa0002-0000-0000-0000-000000000000"}',true);
+            with u as (update roles set modules=array['*'] where key='marketing' returning 1) select 'roles_write_rows='||count(*) from u;
+          rollback;
+          SQL
+          )"
+          echo "$OUT"
+          echo "$OUT" | grep -qx 'A_admin_sees_contacts=1'   || { echo 'FAIL: tenant read'; exit 1; }
+          echo "$OUT" | grep -qx 'A_admin_sees_B_by_id=0'    || { echo 'FAIL: cross-tenant leak'; exit 1; }
+          echo "$OUT" | grep -qx 'marketing_sees_contacts=0' || { echo 'FAIL: role-without-module leak'; exit 1; }
+          echo "$OUT" | grep -qx 'roles_write_rows=0'        || { echo 'FAIL: roles writable (C1 regression)'; exit 1; }
+          echo 'RLS isolation OK'
+      - name: Assert RPC authorization gates (H2/H3)
+        run: |
+          set -euo pipefail
+          DBC="$(docker ps --filter name=supabase_db --format '{{.Names}}' | head -1)"
+          # marketing (no patients module) must be refused by intake_inquiry
+          ERR="$(docker exec -i "$DBC" psql -U postgres -d postgres -At <<'SQL' 2>&1 || true
+          begin;
+            set local role authenticated;
+            select set_config('request.jwt.claims','{"sub":"aaaa0003-0000-0000-0000-000000000000"}',true);
+            select intake_inquiry(gen_random_uuid(),'a1000000-0000-0000-0000-000000000000','No','Module','555-3',null,'web_form','unknown');
+          rollback;
+          SQL
+          )"
+          echo "$ERR"
+          echo "$ERR" | grep -q 'module_denied' || { echo 'FAIL: RPC did not enforce module gate (H2/H3 regression)'; exit 1; }
+          echo 'RPC authorization OK'
+      - name: Stop local stack
+        if: always()
+        run: supabase stop --no-backup || true
