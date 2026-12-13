@@ -1,0 +1,86 @@
+/**
+ * Server-authoritative data adapter (Task 1.4).
+ *
+ * Writes go through the security-definer RPCs (`intake_inquiry`, `move_stage`)
+ * so the operation is atomic, idempotent, and RLS/authorization-checked on the
+ * server. Reads come from a tenant-scoped read model; RLS filters rows to the
+ * caller's workspace/location/role. This layer never sends a client-supplied
+ * workspace_id — scope is derived from the authenticated session.
+ */
+import type { Contact, PipelineStageKey } from '../types';
+import type { NewInquiryInput } from '../actions';
+import { getBackendClient, type BackendClient, type PostgrestError } from './client';
+import { toContact, toIntakeArgs } from './mappers';
+import type { ContactWithPipelineRow } from './types';
+
+/** Thrown when the server refuses on RLS / module / location / session grounds. */
+export class PermissionError extends Error {}
+/** Thrown when server-side validation rejects the input. */
+export class ValidationError extends Error {}
+/** Any other backend/transport failure. */
+export class BackendError extends Error {}
+
+const PERMISSION_CODES = new Set(['42501']);
+const VALIDATION_CODES = new Set(['23514', '23505', '22P02']);
+const PERMISSION_MSGS = ['no_workspace', 'module_denied', 'location_denied', 'denied'];
+const VALIDATION_MSGS = ['missing_', 'invalid_', 'bad_stage'];
+
+function mapError(error: PostgrestError): Error {
+  const code = error.code ?? '';
+  const msg = error.message ?? '';
+  if (PERMISSION_CODES.has(code) || PERMISSION_MSGS.some((m) => msg.includes(m))) {
+    return new PermissionError(msg || 'Permission denied');
+  }
+  if (VALIDATION_CODES.has(code) || VALIDATION_MSGS.some((m) => msg.includes(m))) {
+    return new ValidationError(msg || 'Invalid input');
+  }
+  return new BackendError(msg || 'Backend request failed');
+}
+
+/**
+ * Create an inquiry atomically and idempotently. `idempotencyKey` must be
+ * stable across retries of the same user submission so a double-click/retry
+ * creates exactly one record. Returns the new contact id.
+ */
+export async function intakeInquiry(
+  input: NewInquiryInput,
+  idempotencyKey: string,
+  client: BackendClient = getBackendClient(),
+): Promise<string> {
+  const { data, error } = await client.rpc<string>(
+    'intake_inquiry',
+    toIntakeArgs(input, idempotencyKey) as unknown as Record<string, unknown>,
+  );
+  if (error) throw mapError(error);
+  if (!data) throw new BackendError('intake_inquiry returned no id');
+  return data;
+}
+
+/** Advance a pipeline entry to a new stage (append-only history server-side). */
+export async function moveStage(
+  pipelineEntryId: string,
+  toStage: PipelineStageKey,
+  client: BackendClient = getBackendClient(),
+): Promise<void> {
+  const { error } = await client.rpc<null>('move_stage', {
+    p_entry: pipelineEntryId,
+    p_to_stage_key: toStage,
+  });
+  if (error) throw mapError(error);
+}
+
+/**
+ * List contacts with their current pipeline stage, scoped by RLS to the
+ * caller's tenant/locations/role. Reads a tenant-scoped read model; the UI
+ * never widens its own scope.
+ */
+export async function listContacts(
+  client: BackendClient = getBackendClient(),
+): Promise<Contact[]> {
+  const { data, error } = await client
+    .from('contact_pipeline')
+    .select<ContactWithPipelineRow>('*')
+    .order('created_at', { ascending: false });
+  if (error) throw mapError(error);
+  return (data ?? []).map(toContact);
+}

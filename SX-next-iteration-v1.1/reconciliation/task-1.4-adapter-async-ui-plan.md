@@ -1,8 +1,24 @@
 # Task 1.4 — Backend Adapter & Async UI Wiring — IMPLEMENTATION PLAN (scoping only)
 
-**Branch:** `feat/inquiry-intake-adapter-async-ui` (based on `apply/inquiry-intake-backend-local`).
-**Status:** SCOPE ONLY — no implementation in this commit. Implementation requires explicit founder authorization.
-**Gate check:** local backend validation ✅ (real PG `supabase db reset` + RLS proven) · qualified-engineer RLS/tenant/transaction review ✅ (approved). Both preconditions met; this doc is the plan to execute next on approval.
+**Branch:** `feat/inquiry-intake-adapter-async-ui` (rebased on `main` after PR #3 merged).
+**Status:** IN PROGRESS — foundation implemented behind a default-off flag (demo untouched). Per-page async wiring staged next.
+**Gate check:** local backend validation ✅ (real PG `supabase db reset` + RLS proven) · qualified-engineer RLS/tenant/transaction review ✅ (approved) · independent security review + remediation merged ✅. Implementation authorized (founder approval #3).
+
+## Implemented this increment (foundation, flag-gated, default-off)
+- `src/lib/backend/env.ts` — `VITE_DATA_BACKEND` flag (`local` default) + client-safe env accessor (publishable key only).
+- `src/lib/backend/types.ts` — Postgres row types mirroring the migrations.
+- `src/lib/backend/mappers.ts` — pure row↔domain mappers (`toContact`, `toActivity`, `toIntakeArgs`); outcome never inferred from stage; names trimmed; empty contact fields → null.
+- `src/lib/backend/client.ts` — memoized Supabase client via a narrow `BackendClient` port (persist session + auto-refresh); test seam.
+- `src/lib/backend/adapter.ts` — async `intakeInquiry` (idempotency key, exactly-once), `moveStage` (append-only server history), `listContacts` (tenant-scoped read), with typed `PermissionError`/`ValidationError`/`BackendError` mapping from PG codes/messages.
+- `supabase/migrations/0004_read_models.sql` — `contact_pipeline` read model as a `security_invoker` view (RLS applies to the caller — cannot widen scope).
+- Tests: 13 adapter/mapper unit tests (fake client) + 3 read-model RLS tests. Verified on pglite **and** real Postgres (A sees own=1 / cross-tenant=0 / marketing=0). Full suite 49/49, typecheck + build green. Default flag keeps the existing demo and the frontend experience unchanged.
+
+## Remaining (staged, behind the flag)
+- Wire the inquiry form + pipeline pages to the adapter via TanStack Query when `VITE_DATA_BACKEND=supabase` (reads first, then writes), keeping the local path default.
+- Supabase Auth sign-in/session → `workspace_memberships` mapping (replace mock `session.tsx` backing calls).
+- State mapping to existing `Loading/Empty/Error/PermissionDenied/Stale` components; duplicate-submission UI using the idempotency key.
+- Integration test job running the adapter against the local stack; Playwright E2E of the wired slice.
+- (Deferred to its own review) Realtime.
 **Guiding constraints:** preserve the `store.ts` public interface and the current frontend experience wherever practical; preserve SX white-label-first architecture and existing design standards; no new design system; synthetic data only; no remote/production migrations in this task.
 
 ---
