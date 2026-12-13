@@ -1,0 +1,34 @@
+role,slug,priority,url,status
+Orchestration,master-orchestrator,P0,https://agensi.io/skills/master-orchestrator,owned_or_used_unvalidated
+Continuity,continuity-record,P0,https://agensi.io/skills/continuity-record,owned_or_used_unvalidated
+Budget,token-governor,P0,https://agensi.io/skills/token-governor,owned_or_used_unvalidated
+Registry,skill-pack-manager,P0,https://agensi.io/skills/skill-pack-manager,owned_or_used_unvalidated
+Product,senior-product-manager,P0,https://agensi.io/skills/senior-product-manager,owned_or_used_unvalidated
+Product alternate,gnosis-skill-product-management,P1,https://agensi.io/skills/gnosis-skill-product-management,owned_or_used_unvalidated
+Delivery,project-phase-manager,P0,https://agensi.io/skills/project-phase-manager,owned_or_used_unvalidated
+Delivery decisions,project-management-engine,P0,https://agensi.io/skills/project-management-engine,owned_or_used_unvalidated
+Delivery alternate,project-management,P1,https://agensi.io/skills/project-management,owned_or_used_unvalidated
+Risk,project-risk-register-analyst,P0,https://agensi.io/skills/project-risk-register-analyst,owned_or_used_unvalidated
+Architecture,engineering-workflow-skills-14-senior-engineer-workflows,P0,https://agensi.io/skills/engineering-workflow-skills-14-senior-engineer-workflows,owned_or_used_unvalidated
+Builder,dev-agents,P0,https://agensi.io/skills/dev-agents,owned_or_used_unvalidated
+Delivery review,build-review-deliver,P0,https://agensi.io/skills/build-review-deliver,owned_or_used_unvalidated
+Independent reviewer,production-code-readiness-reviewer,P0,https://agensi.io/skills/production-code-readiness-reviewer,owned_or_used_unvalidated
+QA,playwright-e2e-test-writer-and-flaky-test-fixer,P0,https://agensi.io/skills/playwright-e2e-test-writer-and-flaky-test-fixer,owned_or_used_unvalidated
+Security,security-agent-skills,P0,https://agensi.io/skills/security-agent-skills,owned_or_used_unvalidated
+Database review,supabase-rls-security-auditor,P0,https://agensi.io/skills/supabase-rls-security-auditor,owned_or_used_unvalidated
+Database audit alternate,supabase-production-rls-security-pack,P1,https://agensi.io/skills/supabase-production-rls-security-pack,owned_or_used_unvalidated
+Supply chain,agent-skill-security-scanner,P0,https://agensi.io/skills/agent-skill-security-scanner,owned_or_used_unvalidated
+Skill authoring,agent-workflow-skill-architect,P0,https://agensi.io/skills/agent-workflow-skill-architect,owned_or_used_unvalidated
+Design system,ui-library-router,P0,https://agensi.io/skills/ui-library-router,owned_or_used_unvalidated
+Marketing web,premium-web,P2,https://agensi.io/skills/premium-web,owned_or_used_unvalidated
+UX content,ux-content-designer,P0,https://agensi.io/skills/ux-content-designer,owned_or_used_unvalidated
+Accessibility,accessible-by-default-aria-keyboard-and-contrast,P0,https://agensi.io/skills/accessible-by-default-aria-keyboard-and-contrast,owned_or_used_unvalidated
+DevOps,infrastructure-devops,P0,https://agensi.io/skills/infrastructure-devops,owned_or_used_unvalidated
+Observability,observability-setup-opentelemetry-logs-traces-alerts,P0,https://agensi.io/skills/observability-setup-opentelemetry-logs-traces-alerts,owned_or_used_unvalidated
+Integration reliability,webhook-replay-idempotency-contract-gate,P0,https://agensi.io/skills/webhook-replay-idempotency-contract-gate,owned_or_used_unvalidated
+AI evaluation,hallucination-guard-design-ai-systems,P1,https://agensi.io/skills/hallucination-guard-design-ai-systems,owned_or_used_unvalidated
+Release audit,codebase-audit-production-readiness-suite,P1,https://agensi.io/skills/codebase-audit-production-readiness-suite,owned_or_used_unvalidated
+Documentation,technical-documentation-auditor-writer,P0,https://agensi.io/skills/technical-documentation-auditor-writer,owned_or_used_unvalidated
+Incident response,incident-runbook-builder,P1,https://agensi.io/skills/incident-runbook-builder,owned_or_used_unvalidated
+Incident starter,incident-runbook-starter,P1,https://agensi.io/skills/incident-runbook-starter,owned_or_used_unvalidated
+Client onboarding,freelance-client-onboarding-designer,P1,https://agensi.io/skills/freelance-client-onboarding-designer,owned_or_used_unvalidated
