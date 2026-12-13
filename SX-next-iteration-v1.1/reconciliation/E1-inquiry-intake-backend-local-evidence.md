@@ -17,13 +17,24 @@ Docker is unavailable here, so the **real** `supabase/migrations/*` + `seed.sql`
 ## Test evidence (this environment)
 | Check | Command | Result |
 |---|---|---|
-| DB suite (RLS + intake) | `npx vitest run tests/db` | **PASS — 13/13** |
-| Full suite (app + db) | `npm test` | **PASS — 23/23** |
+| DB suite (RLS + intake) | `npx vitest run tests/db` | **PASS — 19/19** |
+| Full suite (app + db) | `npm test` | **PASS — 29/29** |
 | Typecheck | `npm run typecheck` | **PASS** |
-| App build (unchanged) | `npm run build` | **PASS** — JS 944.82 kB (backend not in client bundle) |
+| App build (unchanged) | `npm run build` | **PASS** (backend not in client bundle) |
 
-**RLS negative tests (all DENY, 7/7):** cross-tenant read; forged `workspace_id` insert; cross-location read; role-without-module; 2nd+3rd-tenant isolation; append-only `activities` (update/delete affect 0 rows).
-**Intake (6/6):** atomic create (contact+opportunity+pipeline_entry+activity); idempotent same-key→one record; partial-failure rollback; invalid-input rejected; unknown consent stored unknown + inquiry≠patient; `move_stage` append-only + no outcome inference.
+**RLS negative tests (all DENY, 10/10):** cross-tenant read; forged `workspace_id` insert; cross-location read; role-without-module; 2nd+3rd-tenant isolation; append-only `activities` (update/delete affect 0 rows); **C1** `roles` write denied (no escalation); **H1** cross-tenant `workspace_branding` read + non-settings write denied; **M1** forged `activities.actor_id` rejected.
+**Intake (9/9):** atomic create (contact+opportunity+pipeline_entry+activity); idempotent same-key→one record; partial-failure rollback; invalid-input rejected; unknown consent stored unknown + inquiry≠patient; `move_stage` append-only + no outcome inference; **H2** module-denied intake; **H2** out-of-grant-location intake denied; **H3** module-denied `move_stage`.
+
+## Security remediation — independent review findings (2026-12-13)
+An independent security review flagged one Critical + three High + one Medium. All addressed on this branch and re-validated (pglite **and** real Postgres):
+| ID | Finding | Fix |
+|---|---|---|
+| **C1** (Critical) | `roles` RLS disabled → global privilege escalation via Data API | `enable row level security` + read-only `to authenticated` select policy, **no write policy** (migration/service-role writes only) |
+| **H1** (High) | `workspace_branding` RLS disabled → cross-tenant read/deface | `enable row level security` + tenant-scoped select + settings-gated write |
+| **H2** (High) | `intake_inquiry` (definer) skipped module/location gates | added `auth_has_module('patients')` + `auth_can_location()` checks |
+| **H3** (High) | `move_stage` (definer) skipped module/location gates | added the same checks after entry lookup |
+| **M1** (Medium) | `activities` insert allowed forged actor/location | with-check now requires `actor_id = auth.uid()` + allowed location |
+Verified-good items from the review (no client-trusted `workspace_id`, pinned `search_path`, append-only logs, atomic+idempotent intake, clean no-remote CI) were retained.
 
 ## Real local Supabase validation (Docker) — 2026-12-13
 Docker Desktop 29.10.1 verified. Ran the real stack (Postgres **17.12**) LOCAL-only (no remote link):
@@ -34,12 +45,14 @@ Docker Desktop 29.10.1 verified. Ran the real stack (Postgres **17.12**) LOCAL-o
   - Tenant A admin: sees 1 contact; sees tenant B by id = **0**.
   - Tenant B front: sees 1 contact; sees tenant A by id = **0**.
   - Marketing (no `patients` module): sees **0**.
+  - **C1** non-privileged `roles` update → **0 rows** (write denied). **H1** tenant B reads tenant A branding → **0**.
+  - **H2/H3** RPCs as marketing/out-of-grant-location raise **`module_denied`/`location_denied`** on real PG.
 - Validates the real `auth.uid()`/claims path (not just the pglite shim). Local demo keys printed by the CLI are Supabase's public per-install defaults — not real secrets, not stored.
 
 ## Reusable CI job
 `.github/workflows/backend-validation.yml` (push / PR / dispatch / `workflow_call`):
 - **unit** job (no Docker): `typecheck` + `npm test` (pglite DB suite) + `build`.
-- **migrations** job: `supabase start` → `supabase db reset` → asserts RLS tenant isolation on Postgres → `supabase stop`. LOCAL/synthetic only; never links or pushes to a remote project.
+- **migrations** job: `supabase start` → `supabase db reset` → asserts RLS tenant isolation **+ C1 `roles`-write-denied + H2/H3 RPC `module_denied`** on Postgres → `supabase stop`. LOCAL/synthetic only; never links or pushes to a remote project.
 
 ## NOT DONE / NOT COVERED (honest)
 - **Remote migrations — NOT APPLIED** (gated; needs founder authorization + human migration plan).

@@ -82,6 +82,53 @@ describe('tenant isolation (RLS)', () => {
     });
   });
 
+  it('roles is read-only over the API: non-privileged write affects no rows (C1)', async () => {
+    // Before: marketing has no 'patients' module.
+    await asUser(db, U.aFront, async (q) => {
+      const r = await q(`update roles set modules = array['*'] where key = 'marketing'`);
+      expect(r.affectedRows ?? 0).toBe(0); // RLS: no write policy => denied
+    });
+    // Escalation did not happen: marketing still cannot read contacts.
+    await asUser(db, U.aMkt, async (q) => {
+      const r = await q(`select id from contacts`);
+      expect(count(r)).toBe(0);
+    });
+  });
+
+  it('workspace_branding is tenant-scoped read + settings-gated write (H1)', async () => {
+    // Seed branding for tenant A as its admin (settings module).
+    await asUser(db, U.aAdmin, async (q) => {
+      const w = await q(
+        `insert into workspace_branding (workspace_id, tokens)
+         values ('a0000000-0000-0000-0000-000000000000', '{"brand":"A"}'::jsonb)
+         on conflict (workspace_id) do update set tokens = excluded.tokens`,
+      );
+      expect(w.affectedRows ?? 0).toBe(1);
+    });
+    // Tenant B cannot read tenant A branding.
+    await asUser(db, U.bFront, async (q) => {
+      const r = await q(`select workspace_id from workspace_branding where workspace_id = 'a0000000-0000-0000-0000-000000000000'`);
+      expect(count(r)).toBe(0);
+    });
+    // Non-settings user (front office) cannot overwrite branding.
+    await asUser(db, U.aFront, async (q) => {
+      const r = await q(`update workspace_branding set tokens = '{"brand":"HACK"}'::jsonb where workspace_id = 'a0000000-0000-0000-0000-000000000000'`);
+      expect(r.affectedRows ?? 0).toBe(0);
+    });
+  });
+
+  it('activities insert cannot forge the actor id (M1)', async () => {
+    await asUser(db, U.aAdmin, async (q) => {
+      await expect(
+        q(
+          `insert into activities (workspace_id, location_id, contact_id, kind, actor_id, summary)
+           values ('a0000000-0000-0000-0000-000000000000', $1, $2, 'note', $3, 'spoof')`,
+          [LOC.creekside, ROW.contactA, U.aFront], // actor != auth.uid()
+        ),
+      ).rejects.toThrow();
+    });
+  });
+
   it('activities are append-only (ordinary update/delete affects no rows)', async () => {
     await asUser(db, U.aAdmin, async (q) => {
       const before = await q(`select id, summary from activities where workspace_id = 'a0000000-0000-0000-0000-000000000000' limit 1`);

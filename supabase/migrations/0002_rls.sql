@@ -71,7 +71,12 @@ create policy tasks_update on tasks for update using (
 -- activities: read in scope, insert only, NO update/delete => append-only
 create policy act_select on activities for select using (
   workspace_id = auth_workspace() and (location_id is null or auth_can_location(location_id)));
-create policy act_insert on activities for insert with check (workspace_id = auth_workspace());
+-- Insert must be in-scope, in an allowed location, and attributed to the caller
+-- (finding M1: prevents forged actor/location poisoning the append-only log).
+create policy act_insert on activities for insert with check (
+  workspace_id = auth_workspace()
+  and (location_id is null or auth_can_location(location_id))
+  and (actor_id is null or actor_id = auth.uid()));
 
 create policy idem_rw on idempotency_keys for all using (
   workspace_id = auth_workspace() and created_by = auth.uid())
@@ -96,3 +101,21 @@ create policy ws_select  on workspaces      for select using (id = auth_workspac
 create policy loc_select on locations       for select using (workspace_id = auth_workspace());
 create policy pl_select  on pipelines       for select using (workspace_id = auth_workspace());
 create policy pls_select on pipeline_stages for select using (workspace_id = auth_workspace());
+
+-- Global reference data (finding C1). With auto_expose_new_tables=true every
+-- public table is reachable by the anon/authenticated Data API roles, so RLS
+-- must be ON explicitly. roles is global reference data read by
+-- auth_has_module(): authenticated may READ, nobody may write via the API
+-- (writes are migration/service-role only => no privilege escalation).
+alter table roles enable row level security;
+create policy roles_select on roles for select to authenticated using (true);
+-- no insert/update/delete policy => all API writes denied.
+
+-- workspace_branding (finding H1): tenant-scoped read; writes gated on the
+-- settings module so branding cannot be read or defaced across tenants.
+alter table workspace_branding enable row level security;
+create policy brand_select on workspace_branding for select using (
+  workspace_id = auth_workspace());
+create policy brand_write on workspace_branding for all using (
+  workspace_id = auth_workspace() and auth_has_module('settings'))
+  with check (workspace_id = auth_workspace() and auth_has_module('settings'));

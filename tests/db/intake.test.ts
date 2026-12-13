@@ -89,6 +89,33 @@ describe('intake_inquiry', () => {
     });
   });
 
+  it('denies intake for a role without the patients module (H2)', async () => {
+    const before = await n(db, 'contacts');
+    await asUser(db, U.aMkt, async (q) => {
+      await expect(
+        q(`select intake_inquiry($1,$2,'No','Module','555-3',null,'web_form','unknown')`, [
+          crypto.randomUUID(),
+          LOC.creekside,
+        ]),
+      ).rejects.toThrow(/module_denied/);
+    });
+    expect(await n(db, 'contacts')).toBe(before); // nothing created
+  });
+
+  it('denies intake in a location outside the caller grant (H2)', async () => {
+    const before = await n(db, 'contacts');
+    await asUser(db, U.aFront, async (q) => {
+      // front_office is Creekside-only; Research Forest is out of grant.
+      await expect(
+        q(`select intake_inquiry($1,$2,'Wrong','Loc','555-4',null,'web_form','unknown')`, [
+          crypto.randomUUID(),
+          LOC.researchForest,
+        ]),
+      ).rejects.toThrow(/location_denied/);
+    });
+    expect(await n(db, 'contacts')).toBe(before);
+  });
+
   it('unknown consent is stored as unknown (never opt-in); inquiry is not a patient', async () => {
     const id = await asUser(db, U.aFront, async (q) => {
       const r = await q(`select intake_inquiry($1,$2,'Un','Known',null,'u@e.com','unknown','unknown') id`, [
@@ -121,5 +148,19 @@ describe('move_stage', () => {
       const opp = await q(`select outcome from opportunities where id = 'a0000000-0000-0000-0000-0000000000e1'`);
       expect((opp.rows[0] as { outcome: string | null }).outcome).toBeNull();
     });
+  });
+
+  it('denies move_stage for a role without the patients module (H3)', async () => {
+    await asUser(db, U.aMkt, async (q) => {
+      await expect(
+        q(`select move_stage('a0000000-0000-0000-0000-0000000000d1','contacted')`),
+      ).rejects.toThrow(/module_denied/);
+    });
+    // Entry stage unchanged (still 'new').
+    const s = await asUser(db, U.aAdmin, (q) =>
+      q(`select ps.key from pipeline_entries pe join pipeline_stages ps on ps.id = pe.stage_id
+         where pe.id = 'a0000000-0000-0000-0000-0000000000d1'`),
+    );
+    expect((s.rows[0] as { key: string }).key).toBe('new');
   });
 });

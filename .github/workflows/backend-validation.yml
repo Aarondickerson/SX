@@ -58,13 +58,35 @@ jobs:
             select set_config('request.jwt.claims','{"sub":"aaaa0003-0000-0000-0000-000000000000"}',true);
             select 'marketing_sees_contacts='||count(*) from contacts;
           rollback;
+          begin;
+            set local role authenticated;
+            select set_config('request.jwt.claims','{"sub":"aaaa0002-0000-0000-0000-000000000000"}',true);
+            select 'roles_write_rows='||count(*) from (update roles set modules=array['*'] where key='marketing' returning 1) u;
+          rollback;
           SQL
           )"
           echo "$OUT"
           echo "$OUT" | grep -qx 'A_admin_sees_contacts=1'   || { echo 'FAIL: tenant read'; exit 1; }
           echo "$OUT" | grep -qx 'A_admin_sees_B_by_id=0'    || { echo 'FAIL: cross-tenant leak'; exit 1; }
           echo "$OUT" | grep -qx 'marketing_sees_contacts=0' || { echo 'FAIL: role-without-module leak'; exit 1; }
+          echo "$OUT" | grep -qx 'roles_write_rows=0'        || { echo 'FAIL: roles writable (C1 regression)'; exit 1; }
           echo 'RLS isolation OK'
+      - name: Assert RPC authorization gates (H2/H3)
+        run: |
+          set -euo pipefail
+          DBC="$(docker ps --filter name=supabase_db --format '{{.Names}}' | head -1)"
+          # marketing (no patients module) must be refused by intake_inquiry
+          ERR="$(docker exec -i "$DBC" psql -U postgres -d postgres -At <<'SQL' 2>&1 || true
+          begin;
+            set local role authenticated;
+            select set_config('request.jwt.claims','{"sub":"aaaa0003-0000-0000-0000-000000000000"}',true);
+            select intake_inquiry(gen_random_uuid(),'a1000000-0000-0000-0000-000000000000','No','Module','555-3',null,'web_form','unknown');
+          rollback;
+          SQL
+          )"
+          echo "$ERR"
+          echo "$ERR" | grep -q 'module_denied' || { echo 'FAIL: RPC did not enforce module gate (H2/H3 regression)'; exit 1; }
+          echo 'RPC authorization OK'
       - name: Stop local stack
         if: always()
         run: supabase stop --no-backup || true

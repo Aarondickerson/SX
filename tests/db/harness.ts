@@ -38,18 +38,23 @@ export async function freshDb() {
     create or replace function auth.uid() returns uuid language sql stable as $$
       select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid;
     $$;
+    -- Supabase ships these roles; create them BEFORE migrations so policies
+    -- that reference the authenticated role (roles_select) load cleanly.
+    create role authenticated nologin;
+    create role app_user nologin;
+    grant authenticated to app_user;
   `);
   await db.exec(sql('supabase/migrations/0001_schema.sql'));
   await db.exec(sql('supabase/migrations/0002_rls.sql'));
   await db.exec(sql('supabase/migrations/0003_intake_rpc.sql'));
   await db.exec(sql('supabase/seed.sql'));
-  // Non-superuser role so RLS applies to direct queries.
+  // Grant the (non-superuser) `authenticated` role access so RLS is actually
+  // enforced for direct queries; app_user inherits it.
   await db.exec(`
-    create role app_user nologin;
-    grant usage on schema public, auth to app_user;
-    grant select, insert, update, delete on all tables in schema public to app_user;
-    grant execute on all functions in schema public to app_user;
-    grant execute on function auth.uid() to app_user;
+    grant usage on schema public, auth to authenticated;
+    grant select, insert, update, delete on all tables in schema public to authenticated;
+    grant execute on all functions in schema public to authenticated;
+    grant execute on function auth.uid() to authenticated;
   `);
   return db;
 }

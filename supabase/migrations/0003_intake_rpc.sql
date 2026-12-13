@@ -30,6 +30,15 @@ begin
     raise exception 'no_workspace' using errcode = '42501';
   end if;
 
+  -- Authorization (finding H2): security definer bypasses RLS, so the RPC must
+  -- re-check the same module + location gates the table policies enforce.
+  if not auth_has_module('patients') then
+    raise exception 'module_denied' using errcode = '42501';
+  end if;
+  if not auth_can_location(p_location) then
+    raise exception 'location_denied' using errcode = '42501';
+  end if;
+
   -- Server-side validation (authoritative; client Zod is advisory).
   if coalesce(trim(p_first),'') = '' or coalesce(trim(p_last),'') = '' then
     raise exception 'missing_name' using errcode = '23514';
@@ -107,6 +116,15 @@ begin
 
   if v_opp is null then
     raise exception 'not_found_or_denied' using errcode = '42501';
+  end if;
+
+  -- Authorization (finding H3): re-check module + location gates (definer
+  -- rights bypass RLS, so the RPC cannot rely on pe_rw/opp_rw here).
+  if not auth_has_module('patients') then
+    raise exception 'module_denied' using errcode = '42501';
+  end if;
+  if not auth_can_location(v_loc) then
+    raise exception 'location_denied' using errcode = '42501';
   end if;
 
   select id into v_to from pipeline_stages
