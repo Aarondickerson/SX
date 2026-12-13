@@ -36,7 +36,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.6.0   # pinned: avoids the rate-limited `latest` API lookup
       - name: Start local stack (synthetic; no remote link)
         run: supabase start
       - name: Apply migrations + seed from scratch
@@ -61,7 +61,7 @@ jobs:
           begin;
             set local role authenticated;
             select set_config('request.jwt.claims','{"sub":"aaaa0002-0000-0000-0000-000000000000"}',true);
-            select 'roles_write_rows='||count(*) from (update roles set modules=array['*'] where key='marketing' returning 1) u;
+            with u as (update roles set modules=array['*'] where key='marketing' returning 1) select 'roles_write_rows='||count(*) from u;
           rollback;
           SQL
           )"
