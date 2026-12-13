@@ -1,7 +1,7 @@
 # E1 Apply Evidence — `adopt-untitled-ui-design-system`
 
 **Date:** 2026-12-13 · **Branch:** `apply/adopt-untitled-ui-design-system` (off main `2a2a02c`) · **Author:** builder agent.
-**Status:** implemented, self-tested green; **awaiting independent review + founder go/no-go (not self-approved, not archived).**
+**Status:** implemented, self-tested green. **Merged to `main` via PR #1 (merge commit `12fc6fb`) — founder GO 2026-12-13, independent review WAIVED by founder.** Follow-up items below are carried forward, not blockers.
 
 ## What changed (implementation)
 - Adopted **React Aria Components 1.23.0** (Untitled UI's free OSS foundation) for interactive behavior; no paid tier, no Untitled UI palette imported.

@@ -32,6 +32,6 @@
 - [ ] 5.3 Per-theme visual parity review — DEFERRED to reviewer (manual, both themes).
 
 ## 6. Review & handoff (no self-approval)
-- [ ] 6.1 Independent production-readiness + security review of new deps + token bridge (incl. dev-tooling npm-audit advisories and bundle-size +88KB).
+- [~] 6.1 Independent review **WAIVED by founder (2026-12-13, "skip review and go")**. Open items (dev-tooling npm-audit advisories, bundle +88KB, scored a11y gate, per-theme contrast/visual parity) carried forward as follow-ups.
 - [x] 6.2 Typecheck PASS, build PASS, Vitest 10/10 PASS; captured. NOT RUN: Playwright E2E, visual parity.
-- [ ] 6.3 Founder go/no-go; archive this change after approval + verified conformance.
+- [x] 6.3 Founder GO (2026-12-13). Merged to `main` via PR #1 (merge commit `12fc6fb`). Ready to archive.
