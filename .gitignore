@@ -16,3 +16,8 @@ npm-debug.log*
 
 # Binary archives / snapshots (source lives in tracked docs)
 *.zip
+
+# Supabase CLI local artifacts (never commit local stack state)
+supabase/.branches
+supabase/.temp
+

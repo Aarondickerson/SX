@@ -1,0 +1,73 @@
+// Runnable DB harness: loads the REAL supabase/migrations + seed into an
+// in-process Postgres (pglite), with a test-only shim for Supabase's
+// `auth.uid()` and a non-superuser role so RLS is actually enforced.
+// No Docker, no live Supabase, synthetic data only.
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, resolve } from 'node:path';
+import { PGlite } from '@electric-sql/pglite';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const root = resolve(here, '../..');
+const sql = (p: string) => readFileSync(resolve(root, p), 'utf8');
+
+// Synthetic user ids (match seed memberships).
+export const U = {
+  aAdmin: 'aaaa0001-0000-0000-0000-000000000000',
+  aFront: 'aaaa0002-0000-0000-0000-000000000000',
+  aMkt: 'aaaa0003-0000-0000-0000-000000000000',
+  bFront: 'bbbb0001-0000-0000-0000-000000000000',
+  cAdmin: 'cccc0001-0000-0000-0000-000000000000',
+};
+export const LOC = {
+  creekside: 'a1000000-0000-0000-0000-000000000000',
+  researchForest: 'a2000000-0000-0000-0000-000000000000',
+  downtown: 'b1000000-0000-0000-0000-000000000000',
+};
+export const ROW = {
+  contactA: 'a0000000-0000-0000-0000-0000000000c1',
+  contactB: 'b0000000-0000-0000-0000-0000000000c1',
+  entryA: 'a0000000-0000-0000-0000-0000000000d1',
+};
+
+export async function freshDb() {
+  const db = new PGlite();
+  // auth shim (test-only; Supabase provides the real auth.uid()).
+  await db.exec(`
+    create schema if not exists auth;
+    create or replace function auth.uid() returns uuid language sql stable as $$
+      select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid;
+    $$;
+  `);
+  await db.exec(sql('supabase/migrations/0001_schema.sql'));
+  await db.exec(sql('supabase/migrations/0002_rls.sql'));
+  await db.exec(sql('supabase/migrations/0003_intake_rpc.sql'));
+  await db.exec(sql('supabase/seed.sql'));
+  // Non-superuser role so RLS applies to direct queries.
+  await db.exec(`
+    create role app_user nologin;
+    grant usage on schema public, auth to app_user;
+    grant select, insert, update, delete on all tables in schema public to app_user;
+    grant execute on all functions in schema public to app_user;
+    grant execute on function auth.uid() to app_user;
+  `);
+  return db;
+}
+
+/** Run `fn` as the given user under the restricted (RLS-enforced) role. */
+export async function asUser<T>(
+  db: PGlite,
+  userId: string | null,
+  fn: (q: (text: string, params?: unknown[]) => Promise<{ rows: unknown[]; affectedRows?: number }>) => Promise<T>,
+): Promise<T> {
+  await db.exec(`set role postgres;`);
+  await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [userId ?? '']);
+  await db.exec(`set role app_user;`);
+  try {
+    const q = (text: string, params: unknown[] = []) =>
+      db.query(text, params) as Promise<{ rows: unknown[]; affectedRows?: number }>;
+    return await fn(q);
+  } finally {
+    await db.exec(`set role postgres;`);
+  }
+}

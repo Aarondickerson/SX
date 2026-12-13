@@ -1,0 +1,10 @@
+# SX — LOCAL Supabase config (synthetic/dev only). NOT linked to any remote
+# project. Remote migrations are NOT authorized by this file.
+project_id = "sx-local"
+
+[db]
+major_version = 16
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
