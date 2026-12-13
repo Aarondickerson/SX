@@ -25,14 +25,29 @@ Docker is unavailable here, so the **real** `supabase/migrations/*` + `seed.sql`
 **RLS negative tests (all DENY, 7/7):** cross-tenant read; forged `workspace_id` insert; cross-location read; role-without-module; 2nd+3rd-tenant isolation; append-only `activities` (update/delete affect 0 rows).
 **Intake (6/6):** atomic create (contact+opportunity+pipeline_entry+activity); idempotent same-key→one record; partial-failure rollback; invalid-input rejected; unknown consent stored unknown + inquiry≠patient; `move_stage` append-only + no outcome inference.
 
+## Real local Supabase validation (Docker) — 2026-12-13
+Docker Desktop 29.10.1 verified. Ran the real stack (Postgres **17.12**) LOCAL-only (no remote link):
+- `supabase start` → migrations `0001/0002/0003` **applied cleanly** + seed loaded.
+- `supabase db reset` → **re-applied from scratch cleanly** (the exact CI command).
+- Structural (real PG): **14 tables, 18 policies, 3 workspaces, 2 contacts, 14 stages**.
+- **RLS enforcement on real Postgres** via the `authenticated` role + JWT claims (how PostgREST runs):
+  - Tenant A admin: sees 1 contact; sees tenant B by id = **0**.
+  - Tenant B front: sees 1 contact; sees tenant A by id = **0**.
+  - Marketing (no `patients` module): sees **0**.
+- Validates the real `auth.uid()`/claims path (not just the pglite shim). Local demo keys printed by the CLI are Supabase's public per-install defaults — not real secrets, not stored.
+
+## Reusable CI job
+`.github/workflows/backend-validation.yml` (push / PR / dispatch / `workflow_call`):
+- **unit** job (no Docker): `typecheck` + `npm test` (pglite DB suite) + `build`.
+- **migrations** job: `supabase start` → `supabase db reset` → asserts RLS tenant isolation on Postgres → `supabase stop`. LOCAL/synthetic only; never links or pushes to a remote project.
+
 ## NOT DONE / NOT COVERED (honest)
 - **Remote migrations — NOT APPLIED** (gated; needs founder authorization + human migration plan).
-- **Supabase Auth integration** — pglite uses an `auth.uid()` shim; real JWT/Auth path NOT exercised.
-- **Realtime RLS** — NOT covered by pglite (needs a running Supabase).
+- **Realtime RLS** — not asserted (needs a Realtime-level channel test).
+- **Supabase Auth end-to-end** — RLS validated via `authenticated` + JWT claims; full GoTrue sign-in/session flow not yet wired.
 - **Data-access adapter + async UI rewiring** (`store.ts` → backend) — DEFERRED to the next slice to preserve the working demo (task 1.4).
 - **§4 duplicate-detection/merge flow** — not built.
-- **Playwright E2E of the full slice** — NOT RUN (no browsers; needs the wired UI).
-- **Full local `supabase start` / `db reset`** — NOT RUN here (no Docker); commands documented in `supabase/README.md` for a Docker-capable machine.
+- **Playwright E2E of the full slice** — NOT RUN (needs the wired UI).
 
 ## Recommended next step
-A qualified engineer runs `supabase start && supabase db reset` locally to confirm the migrations apply on real Postgres + Supabase Auth, then authorize the data-access adapter + async UI rewiring (task 1.4) as a separate reviewed slice. Still no remote push without an explicit migration plan + founder go.
+Authorize the data-access adapter + async UI rewiring (task 1.4) as a separate reviewed slice. Still no remote push without an explicit migration plan + founder go.
