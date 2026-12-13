@@ -1,28 +1,22 @@
-import { useEffect, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+import type { ReactNode } from 'react';
+import {
+  ModalOverlay,
+  Modal as AriaModal,
+  Dialog,
+  Heading,
+} from 'react-aria-components';
 import { Icon } from '@/components/icons';
 import { IconButton } from './primitives';
-import { cn } from '@/lib/cn';
 
-function useLockScroll(open: boolean) {
-  useEffect(() => {
-    if (!open) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = prev;
-    };
-  }, [open]);
-}
-
-function useEscape(open: boolean, onClose: () => void) {
-  useEffect(() => {
-    if (!open) return;
-    const h = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', h);
-    return () => window.removeEventListener('keydown', h);
-  }, [open, onClose]);
-}
+/**
+ * Overlays reimplemented on React Aria Components (Untitled UI foundation,
+ * ADR-R0-07). React Aria provides focus trap, Escape-to-close, outside-click
+ * dismiss, return-focus-to-trigger, scroll lock and aria-modal wiring.
+ *
+ * Public API is unchanged (controlled `open` / `onClose`) so no page changes.
+ * All styling uses SX semantic tokens only — no hardcoded brand colors — so
+ * white-labeling is preserved (token bridge, not token replacement).
+ */
 
 export function Drawer({
   open,
@@ -31,6 +25,7 @@ export function Drawer({
   children,
   footer,
   width = 440,
+  label = 'Panel',
 }: {
   open: boolean;
   onClose: () => void;
@@ -38,30 +33,37 @@ export function Drawer({
   children: ReactNode;
   footer?: ReactNode;
   width?: number;
+  /** Accessible name for the dialog (title can be arbitrary markup). */
+  label?: string;
 }) {
-  useLockScroll(open);
-  useEscape(open, onClose);
-  if (!open) return null;
-  return createPortal(
-    <div className="fixed inset-0 z-50 flex justify-end">
-      <div className="absolute inset-0 animate-fade-in bg-scrim/70" onClick={onClose} />
-      <div
-        role="dialog"
-        aria-modal="true"
-        className="relative flex h-full animate-slide-in flex-col border-l border-line bg-surface shadow-drawer"
+  return (
+    <ModalOverlay
+      isOpen={open}
+      onOpenChange={(isOpen) => {
+        if (!isOpen) onClose();
+      }}
+      isDismissable
+      className="fixed inset-0 z-50 flex justify-end bg-scrim/70 data-[entering]:animate-fade-in"
+    >
+      <AriaModal
+        className="h-full data-[entering]:animate-slide-in"
         style={{ width: `min(${width}px, 92vw)` }}
       >
-        <div className="flex items-center justify-between border-b border-line px-5 py-4">
-          <div className="min-w-0">{title}</div>
-          <IconButton label="Close" onClick={onClose}>
-            <Icon.close size={16} />
-          </IconButton>
-        </div>
-        <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
-        {footer && <div className="border-t border-line p-4">{footer}</div>}
-      </div>
-    </div>,
-    document.body,
+        <Dialog
+          aria-label={label}
+          className="flex h-full flex-col border-l border-line bg-surface shadow-drawer outline-none"
+        >
+          <div className="flex items-center justify-between border-b border-line px-5 py-4">
+            <div className="min-w-0">{title}</div>
+            <IconButton label="Close" onClick={onClose}>
+              <Icon.close size={16} />
+            </IconButton>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
+          {footer && <div className="border-t border-line p-4">{footer}</div>}
+        </Dialog>
+      </AriaModal>
+    </ModalOverlay>
   );
 }
 
@@ -82,33 +84,40 @@ export function Modal({
   footer?: ReactNode;
   width?: number;
 }) {
-  useLockScroll(open);
-  useEscape(open, onClose);
-  if (!open) return null;
-  return createPortal(
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-4 sm:p-8">
-      <div className="fixed inset-0 animate-fade-in bg-scrim/70" onClick={onClose} />
-      <div
-        role="dialog"
-        aria-modal="true"
-        className={cn(
-          'relative my-auto flex max-h-[92vh] w-full animate-fade-in flex-col rounded-2xl border border-line bg-surface shadow-pop',
-        )}
+  return (
+    <ModalOverlay
+      isOpen={open}
+      onOpenChange={(isOpen) => {
+        if (!isOpen) onClose();
+      }}
+      isDismissable
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-scrim/70 p-4 data-[entering]:animate-fade-in sm:p-8"
+    >
+      <AriaModal
+        className="relative my-auto w-full data-[entering]:animate-fade-in"
         style={{ maxWidth: width }}
       >
-        <div className="flex items-start justify-between border-b border-line px-6 py-4">
-          <div>
-            {title && <h2 className="font-display text-xl font-bold text-ink-pri">{title}</h2>}
-            {subtitle && <p className="mt-0.5 text-sm text-ink-sec">{subtitle}</p>}
+        <Dialog className="flex max-h-[92vh] flex-col rounded-2xl border border-line bg-surface shadow-pop outline-none">
+          <div className="flex items-start justify-between border-b border-line px-6 py-4">
+            <div>
+              {title && (
+                <Heading
+                  slot="title"
+                  className="font-display text-xl font-bold text-ink-pri"
+                >
+                  {title}
+                </Heading>
+              )}
+              {subtitle && <p className="mt-0.5 text-sm text-ink-sec">{subtitle}</p>}
+            </div>
+            <IconButton label="Close" onClick={onClose}>
+              <Icon.close size={16} />
+            </IconButton>
           </div>
-          <IconButton label="Close" onClick={onClose}>
-            <Icon.close size={16} />
-          </IconButton>
-        </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">{children}</div>
-        {footer && <div className="border-t border-line px-6 py-4">{footer}</div>}
-      </div>
-    </div>,
-    document.body,
+          <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">{children}</div>
+          {footer && <div className="border-t border-line px-6 py-4">{footer}</div>}
+        </Dialog>
+      </AriaModal>
+    </ModalOverlay>
   );
 }

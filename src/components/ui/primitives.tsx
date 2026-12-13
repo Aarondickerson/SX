@@ -5,7 +5,19 @@ import {
   type ReactNode,
   type TextareaHTMLAttributes,
 } from 'react';
+import {
+  RadioGroup as AriaRadioGroup,
+  Radio as AriaRadio,
+  Switch as AriaSwitch,
+} from 'react-aria-components';
 import { cn } from '@/lib/cn';
+
+/**
+ * Shared focus-visible ring (SX tokens only) so keyboard focus is clearly
+ * visible across both themes without affecting pointer interactions.
+ */
+const focusRing =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plum-bright focus-visible:ring-offset-2 focus-visible:ring-offset-canvas';
 
 /* ---------------------------------- Button --------------------------------- */
 
@@ -44,6 +56,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       ref={ref}
       className={cn(
         'inline-flex items-center justify-center font-medium whitespace-nowrap transition-colors disabled:opacity-40 disabled:pointer-events-none',
+        focusRing,
         btnVariants[variant],
         btnSizes[size],
         block && 'w-full',
@@ -71,6 +84,7 @@ export const IconButton = forwardRef<
       title={label}
       className={cn(
         'inline-flex h-9 w-9 items-center justify-center rounded-[10px] border border-line bg-surface text-ink-sec transition-colors hover:bg-elev hover:text-ink-pri',
+        focusRing,
         className,
       )}
       {...rest}
@@ -228,26 +242,37 @@ export function Segmented<T extends string>({
   options,
   value,
   onChange,
+  label = 'Options',
 }: {
   options: { value: T; label: ReactNode }[];
   value: T;
   onChange: (v: T) => void;
+  label?: string;
 }) {
   return (
-    <div className="inline-flex items-center gap-1 rounded-full border border-line bg-surface p-1">
+    <AriaRadioGroup
+      aria-label={label}
+      orientation="horizontal"
+      value={value}
+      onChange={(v) => onChange(v as T)}
+      className="inline-flex items-center gap-1 rounded-full border border-line bg-surface p-1"
+    >
       {options.map((o) => (
-        <button
+        <AriaRadio
           key={o.value}
-          onClick={() => onChange(o.value)}
-          className={cn(
-            'rounded-full px-3 py-1 text-[13px] font-medium transition-colors',
-            value === o.value ? 'bg-plum-dim text-plum-bright' : 'text-ink-sec hover:text-ink-pri',
-          )}
+          value={o.value}
+          className={({ isSelected }) =>
+            cn(
+              'cursor-pointer rounded-full px-3 py-1 text-[13px] font-medium transition-colors outline-none',
+              'data-[focus-visible]:ring-2 data-[focus-visible]:ring-plum-bright',
+              isSelected ? 'bg-plum-dim text-plum-bright' : 'text-ink-sec hover:text-ink-pri',
+            )
+          }
         >
           {o.label}
-        </button>
+        </AriaRadio>
       ))}
-    </div>
+    </AriaRadioGroup>
   );
 }
 
@@ -261,23 +286,36 @@ export function Skeleton({ className }: { className?: string }) {
   return <div className={cn('skeleton', className)} />;
 }
 
-export function Toggle({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
+export function Toggle({
+  checked,
+  onChange,
+  label = 'Toggle',
+}: {
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  label?: string;
+}) {
   return (
-    <button
-      role="switch"
-      aria-checked={checked}
-      onClick={() => onChange(!checked)}
-      className={cn(
-        'relative h-6 w-11 rounded-full transition-colors',
-        checked ? 'bg-plum' : 'bg-elev',
-      )}
+    <AriaSwitch
+      isSelected={checked}
+      onChange={onChange}
+      aria-label={label}
+      className="group inline-flex cursor-pointer items-center outline-none"
     >
       <span
         className={cn(
-          'absolute top-0.5 h-5 w-5 rounded-full bg-white transition-transform',
-          checked ? 'translate-x-[22px]' : 'translate-x-0.5',
+          'relative h-6 w-11 rounded-full transition-colors',
+          'group-data-[focus-visible]:ring-2 group-data-[focus-visible]:ring-plum-bright group-data-[focus-visible]:ring-offset-2 group-data-[focus-visible]:ring-offset-canvas',
+          checked ? 'bg-plum' : 'bg-elev',
         )}
-      />
-    </button>
+      >
+        <span
+          className={cn(
+            'absolute top-0.5 h-5 w-5 rounded-full bg-white transition-transform',
+            checked ? 'translate-x-[22px]' : 'translate-x-0.5',
+          )}
+        />
+      </span>
+    </AriaSwitch>
   );
 }
