@@ -1,0 +1,197 @@
+[
+  {
+    "name": "ward-orchestrator",
+    "priority": "P0",
+    "scope": "global",
+    "purpose": "Task routing, bounded DAG, budget and approvals",
+    "acceptance": "Reject task missing scope; stop on denied action; detect cycle",
+    "owner": "Orchestrator",
+    "status": "planned"
+  },
+  {
+    "name": "ward-skill-evaluator",
+    "priority": "P0",
+    "scope": "global",
+    "purpose": "Quarantine, provenance, permission inspection, sandbox assessment",
+    "acceptance": "Flag injected instruction and unexpected outbound host",
+    "owner": "Risk & Security",
+    "status": "planned"
+  },
+  {
+    "name": "ward-project-delivery",
+    "priority": "P0",
+    "scope": "global",
+    "purpose": "Convert approved scope into tasks, milestones and blockers",
+    "acceptance": "No invented dependencies or approval",
+    "owner": "Delivery Manager",
+    "status": "planned"
+  },
+  {
+    "name": "ward-qa-debugging",
+    "priority": "P0",
+    "scope": "global",
+    "purpose": "Reproduce, isolate, test negative paths and verify fixes",
+    "acceptance": "Regression fails before fix and passes after; skipped tests flagged",
+    "owner": "QA Engineer",
+    "status": "planned"
+  },
+  {
+    "name": "ward-devops-sre",
+    "priority": "P0",
+    "scope": "technology",
+    "purpose": "CI/CD, logs, rollback, backup and incident procedures",
+    "acceptance": "Dry-run deployment; restore synthetic backup; denied prod action",
+    "owner": "Infrastructure",
+    "status": "planned"
+  },
+  {
+    "name": "sx-product-architect",
+    "priority": "P0",
+    "scope": "technology",
+    "purpose": "Shared CRM architecture, API contracts, domain boundaries",
+    "acceptance": "Second tenant without fork; approved ADR for new dependency",
+    "owner": "Architect",
+    "status": "planned"
+  },
+  {
+    "name": "sx-design-system",
+    "priority": "P0",
+    "scope": "technology",
+    "purpose": "Untitled UI, accessible tokens and reusable React patterns",
+    "acceptance": "No hardcoded customer brand; keyboard and contrast tests",
+    "owner": "Builder",
+    "status": "planned"
+  },
+  {
+    "name": "sx-white-label-builder",
+    "priority": "P0",
+    "scope": "technology",
+    "purpose": "Workspace branding, terminology, domain and feature flags",
+    "acceptance": "Two synthetic tenants with distinct brand and no crossover",
+    "owner": "Builder",
+    "status": "drafted",
+    "skill_id": "WARD-SKILL-WL-001",
+    "artifact": "ward-skills/sx-white-label-builder/SKILL.md"
+  },
+  {
+    "name": "sx-tenant-security",
+    "priority": "P0",
+    "scope": "technology",
+    "purpose": "Tenant/location RLS, backend auth, storage and cache isolation",
+    "acceptance": "Cross-tenant API/SQL/storage/realtime negative cases",
+    "owner": "Risk & Security",
+    "status": "planned"
+  },
+  {
+    "name": "sx-integration-engineer",
+    "priority": "P0",
+    "scope": "technology",
+    "purpose": "Authorized adapters, contracts, webhook signatures, reconciliation",
+    "acceptance": "Replay dedupe, outage, stale data and conflict tests",
+    "owner": "Architect",
+    "status": "planned"
+  },
+  {
+    "name": "sx-release-assurance",
+    "priority": "P0",
+    "scope": "technology",
+    "purpose": "Independent spec and release verification",
+    "acceptance": "Block missing test, unresolved high risk or hash mismatch",
+    "owner": "Reviewer",
+    "status": "planned"
+  },
+  {
+    "name": "wfd-healthcare-governance",
+    "priority": "P0",
+    "scope": "industry",
+    "purpose": "Qualified-approved healthcare policy overlay",
+    "acceptance": "PHI in unapproved context blocked; access and BAA gate required",
+    "owner": "Risk & Security",
+    "status": "planned"
+  },
+  {
+    "name": "wfd-dental-workflows",
+    "priority": "P0",
+    "scope": "industry",
+    "purpose": "Eaglesoft authority, patient inquiry vs verified identity, routing",
+    "acceptance": "Pending booking never labeled confirmed; no duplicate clinical patient",
+    "owner": "Architect",
+    "status": "drafted",
+    "skill_id": "WARD-SKILL-DENTAL-001",
+    "artifact": "ward-skills/wfd-dental-workflows/SKILL.md"
+  },
+  {
+    "name": "ward-brand-governance",
+    "priority": "P1",
+    "scope": "global",
+    "purpose": "Customer brand guidelines and visual consistency",
+    "acceptance": "No SX attribution on customer UI except required disclosures",
+    "owner": "Experience",
+    "status": "drafted",
+    "skill_id": "WARD-SKILL-BRANDGOV-001",
+    "artifact": "ward-skills/ward-brand-governance/SKILL.md"
+  },
+  {
+    "name": "ward-human-editorial",
+    "priority": "P1",
+    "scope": "global",
+    "purpose": "Natural writing, source verification and brand voice",
+    "acceptance": "Reject fabricated testimony; citations and editorial review",
+    "owner": "Editorial & Growth",
+    "status": "planned"
+  },
+  {
+    "name": "ward-tci-analyst",
+    "priority": "P1",
+    "scope": "global",
+    "purpose": "Technology cost and utilization analysis",
+    "acceptance": "Separate annual/monthly costs and disclose exclusions",
+    "owner": "Product Manager",
+    "status": "planned"
+  },
+  {
+    "name": "ward-experience-review",
+    "priority": "P1",
+    "scope": "global",
+    "purpose": "UX, accessibility and research evidence",
+    "acceptance": "Keyboard issue reproduced; hypotheses marked as such",
+    "owner": "Experience",
+    "status": "planned"
+  },
+  {
+    "name": "ward-knowledge-support",
+    "priority": "P1",
+    "scope": "global",
+    "purpose": "Technical docs, training and support triage",
+    "acceptance": "Verify commands; redact sensitive logs; escalate incident",
+    "owner": "Knowledge & Support",
+    "status": "planned"
+  },
+  {
+    "name": "sx-usage-cost-analyst",
+    "priority": "P1",
+    "scope": "technology",
+    "purpose": "FinOps, usage ledger, caps and unit economics",
+    "acceptance": "Reconcile duplicate usage; unknown cost not zero",
+    "owner": "Infrastructure",
+    "status": "planned"
+  },
+  {
+    "name": "sx-customer-onboarding",
+    "priority": "P1",
+    "scope": "technology",
+    "purpose": "Repeatable workspace configuration and migration",
+    "acceptance": "Synthetic onboarding and export/delete rehearsal",
+    "owner": "Knowledge & Support",
+    "status": "planned"
+  },
+  {
+    "name": "sx-ai-evaluation",
+    "priority": "P1",
+    "scope": "technology",
+    "purpose": "AI reliability, safety and quality evaluation",
+    "acceptance": "Test hallucination, unsafe action, fallback and budget exhaustion",
+    "owner": "QA Engineer",
+    "status": "planned"
+  }
+]

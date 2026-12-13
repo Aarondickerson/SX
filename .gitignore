@@ -13,3 +13,6 @@ npm-debug.log*
 .idea
 .vscode/*
 !.vscode/extensions.json
+
+# Binary archives / snapshots (source lives in tracked docs)
+*.zip
