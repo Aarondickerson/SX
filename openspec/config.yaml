@@ -1,0 +1,64 @@
+schema: spec-driven
+skillsScope: project
+
+context: |
+  Product: WFD Connect — a white-label front-office operating workspace,
+  powered internally by SX Core. One React+TypeScript+Vite codebase renders
+  under two brand skins (WFD Connect = dark plum; SX = Chalk + Carbon light);
+  never hardcode brand colors — use the CSS-variable design tokens.
+
+  Source-of-truth rules (non-negotiable):
+  - Eaglesoft is the clinical and official appointment source of truth. Never
+    show pending/external work (bookings, syncs, payments) as confirmed/complete.
+  - Inquiry, patient, appointment and conversation are distinct but linked.
+    Never auto-create a clinical patient and never auto-merge records; matches
+    require authorized review.
+  - "unknown != zero": show source, freshness and consent; unknown consent is
+    never treated as opt-in.
+
+  UX principles: work queues before dashboards; every metric links to an
+  authorized action; full state coverage (loading/empty/stale/error/
+  permission-denied); keyboard + screen-reader + contrast; no reliance on
+  drag/hover/color alone.
+
+  AI ("SX Intelligence") is always labeled, advisory and reviewable — no
+  diagnosis, no invented availability.
+
+  Demo isolation: all data is synthetic. No real PHI, no live outbound
+  messaging, no production integrations. The data layer (src/lib/store.ts →
+  actions.ts) is an isolated stand-in for the SX API + Postgres and must stay
+  swappable for a real Supabase/REST backend without UI changes.
+
+  Permissions in the UI are convenience only; real authorization is enforced
+  server-side (tenant + location scoping).
+
+# Project context (optional)
+# Add only constraints that should guide OpenSpec artifacts and workflows.
+# Include constraints an agent cannot infer by reading the code.
+# Keep general project documentation and discoverable codebase facts out.
+# Example:
+#   context: |
+#     Designs and tasks must cover Windows, macOS, and Linux
+#     Write all artifacts in Spanish
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+# Example:
+#   rules:
+#     proposal:
+#       - Keep proposals under 500 words
+#       - Always state what is out of scope
+#     tasks:
+#       - Break tasks into chunks of max 2 hours
+
+# Per-operation guidance (optional)
+# Add advisory guidance for how apply and archive work should be conducted.
+# This is separate from artifact rules above.
+# Example:
+#   operations:
+#     apply:
+#       guidance:
+#         - Keep test summaries concise
+#     archive:
+#       guidance:
+#         - Summarize the archive outcome before finishing
