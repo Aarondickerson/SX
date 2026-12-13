@@ -3,21 +3,26 @@ import { useNavigate } from 'react-router-dom';
 import {
   DndContext,
   DragOverlay,
+  KeyboardSensor,
   PointerSensor,
   useDraggable,
   useDroppable,
   useSensor,
   useSensors,
+  type Announcements,
   type DragEndEvent,
   type DragStartEvent,
+  type ScreenReaderInstructions,
 } from '@dnd-kit/core';
 import { Page, PageHeader } from '@/components/PageHeader';
 import { Avatar, Badge, ConfidenceBar } from '@/components/ui/primitives';
 import { Segmented } from '@/components/ui/primitives';
+import { EmptyState } from '@/components/ui/states';
+import { Icon } from '@/components/icons';
 import { TypeBadge } from '@/components/contact-bits';
 import { useDb } from '@/lib/useStore';
 import { useSession } from '@/lib/session';
-import { STAGES } from '@/lib/config';
+import { STAGES, STAGE_LABEL } from '@/lib/config';
 import { scopedContacts } from '@/lib/selectors';
 import { moveStage } from '@/lib/actions';
 import { fullName, initials, relTime } from '@/lib/format';
@@ -34,6 +39,7 @@ function Card({ c, onOpen }: { c: Contact; onOpen: () => void }) {
       onClick={onOpen}
       className={cn(
         'cursor-grab rounded-xl border border-line bg-surface p-3 active:cursor-grabbing',
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plum-bright focus-visible:ring-offset-2 focus-visible:ring-offset-canvas',
         isDragging && 'opacity-30',
       )}
     >
@@ -100,12 +106,42 @@ export default function Pipeline() {
   const [filter, setFilter] = useState<'all' | 'inquiry' | 'patient'>('all');
   const [activeId, setActiveId] = useState<string | null>(null);
 
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    // Keyboard operability (WFD-02.04 / acquisition-pipeline spec): pick up with
+    // Space/Enter, move with arrow keys, drop with Space/Enter, cancel with Escape.
+    useSensor(KeyboardSensor),
+  );
 
   let contacts = scopedContacts(db, locationId);
   if (filter !== 'all') contacts = contacts.filter((c) => c.type === filter);
 
   const active = contacts.find((c) => c.id === activeId) ?? null;
+
+  const cardName = (id: unknown) => {
+    const c = contacts.find((x) => x.id === String(id));
+    return c ? fullName(c) : 'card';
+  };
+  const stageName = (id: unknown) =>
+    STAGE_LABEL[id as PipelineStageKey] ?? String(id ?? '');
+
+  const screenReaderInstructions: ScreenReaderInstructions = {
+    draggable:
+      'To move a record between stages, press Space or Enter to pick it up, use the arrow keys to choose a stage, then press Space or Enter to drop. Press Escape to cancel.',
+  };
+
+  const announcements: Announcements = {
+    onDragStart: ({ active }) => `Picked up ${cardName(active.id)}.`,
+    onDragOver: ({ active, over }) =>
+      over
+        ? `${cardName(active.id)} is over the ${stageName(over.id)} stage.`
+        : `${cardName(active.id)} is no longer over a stage.`,
+    onDragEnd: ({ active, over }) =>
+      over
+        ? `Moved ${cardName(active.id)} to the ${stageName(over.id)} stage.`
+        : `${cardName(active.id)} was dropped.`,
+    onDragCancel: ({ active }) => `Move cancelled. ${cardName(active.id)} returned.`,
+  };
 
   function onDragStart(e: DragStartEvent) {
     setActiveId(String(e.active.id));
@@ -115,6 +151,8 @@ export default function Pipeline() {
     const overId = e.over?.id as PipelineStageKey | undefined;
     const c = contacts.find((x) => x.id === e.active.id);
     if (c && overId && STAGES.some((s) => s.key === overId)) {
+      // Stage history (actor + time) recorded in moveStage. Booked/attended are
+      // never inferred from a move — they reconcile to Eaglesoft.
       moveStage(c, overId, user?.id);
     }
   }
@@ -138,7 +176,23 @@ export default function Pipeline() {
         }
       />
 
-      <DndContext sensors={sensors} onDragStart={onDragStart} onDragEnd={onDragEnd}>
+      {contacts.length === 0 ? (
+        <EmptyState
+          icon={<Icon.patients size={26} />}
+          title={filter === 'all' ? 'No records in the pipeline' : `No ${filter === 'inquiry' ? 'inquiries' : 'patients'} here yet`}
+          body={
+            filter === 'all'
+              ? 'New inquiries appear here as they come in. Nothing to show for this location yet.'
+              : 'Switch the filter or add a new inquiry to populate this view.'
+          }
+        />
+      ) : (
+      <DndContext
+        sensors={sensors}
+        onDragStart={onDragStart}
+        onDragEnd={onDragEnd}
+        accessibility={{ announcements, screenReaderInstructions }}
+      >
         <div className="flex gap-3 overflow-x-auto pb-4">
           {STAGES.map((s) => (
             <Column
@@ -158,6 +212,7 @@ export default function Pipeline() {
           )}
         </DragOverlay>
       </DndContext>
+      )}
     </Page>
   );
 }
