@@ -1,0 +1,11 @@
+# Keep the deployment upload lean: only the frontend app is built on Vercel.
+# Backend, tests, specs and planning docs never ship to the frontend host.
+supabase/
+tests/
+e2e/
+openspec/
+SX-next-iteration-v1.1/
+.github/
+*.zip
+playwright.config.ts
+vitest.config.ts
