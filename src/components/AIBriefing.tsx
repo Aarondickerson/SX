@@ -8,22 +8,19 @@ import { useBrand } from '@/lib/brand';
  *
  * Response-first (U14): the default view is the Sixth label + the answer, on the
  * neutral `--ai-*` surface, with the accent reserved for the Sparkle and
- * primary action. Provenance is a scaffolded slot that stays hidden by default;
- * the on-demand, authorization-enforced "View sources" control is layered on in
- * a later slice. The data contract stays independent of this presentation.
+ * primary action. The optional `footer` slot carries response-first extras such
+ * as the on-demand "View sources" disclosure (see SixthAnswer); the data/
+ * authorization contract stays independent of this presentation.
  */
 export function AIBriefing({
   children,
   action,
-  provenance,
-  sourcesOpen = false,
+  footer,
 }: {
   children: ReactNode;
   action?: { label: string; onClick?: () => void };
-  /** Optional evidence/provenance content. Hidden by default (response-first). */
-  provenance?: ReactNode;
-  /** Reserved for the later "View sources" control; provenance shows only when true. */
-  sourcesOpen?: boolean;
+  /** Optional slot rendered inside the card, below the body/action. */
+  footer?: ReactNode;
 }) {
   const { brand } = useBrand();
   return (
@@ -45,11 +42,7 @@ export function AIBriefing({
           {action.label}
         </button>
       )}
-      {provenance && sourcesOpen && (
-        <div className="mt-3 border-t border-ai-border pt-3 text-sm text-ai-text-2">
-          {provenance}
-        </div>
-      )}
+      {footer}
     </div>
   );
 }
