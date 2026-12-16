@@ -21,3 +21,8 @@ npm-debug.log*
 supabase/.branches
 supabase/.temp
 
+# Playwright / test artifacts
+test-results/
+playwright-report/
+.playwright/
+
