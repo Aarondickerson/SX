@@ -11,6 +11,14 @@ on:
   workflow_dispatch: {}
   workflow_call: {}       # reusable from other workflows
 
+# Dedupe the push + pull_request runs for the same head commit so two
+# `supabase start` invocations don't race for the stack's fixed host ports
+# (54322/54324) on the runner ("address already in use"). Keyed on the head
+# SHA so the push- and PR-triggered runs of one commit collapse to one.
+concurrency:
+  group: backend-validation-${{ github.event.pull_request.head.sha || github.sha }}
+  cancel-in-progress: true
+
 jobs:
   # Fast gate — no Docker. App + DB (pglite) tests + typecheck + build.
   unit:
