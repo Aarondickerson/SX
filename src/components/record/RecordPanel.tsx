@@ -1,10 +1,13 @@
-import { useState } from 'react';
-import { Icon } from '@/components/icons';
+import { useCallback, useRef, useState } from 'react';
+import { Icon, Sparkle } from '@/components/icons';
 import { Avatar, Badge, Button, Input, StatusDot } from '@/components/ui/primitives';
 import { Textarea } from '@/components/ui/primitives';
 import { SyncChip } from '@/components/ui/states';
 import { WriteStatus } from '@/components/ui/WriteStatus';
-import { AIBriefing } from '@/components/AIBriefing';
+import { SixthInsight } from '@/components/sixth/SixthInsight';
+import { SixthAnswer } from '@/components/sixth/SixthAnswer';
+import { DraftWithSixth } from '@/components/sixth/DraftWithSixth';
+import { SixthDocked } from '@/components/sixth/SixthDocked';
 import { ConsentBadge, TypeBadge, sourceLabel } from '@/components/contact-bits';
 import { useDb } from '@/lib/useStore';
 import { useSession } from '@/lib/session';
@@ -37,14 +40,40 @@ export function RecordPanel({ contactId, compact = false }: { contactId: ID; com
   const [tab, setTab] = useState<Tab>('overview');
   const [noteText, setNoteText] = useState('');
   const [noteSaved, setNoteSaved] = useState(false);
+  const [noteDraftOpen, setNoteDraftOpen] = useState(false);
   const [taskTitle, setTaskTitle] = useState('');
   const [taskSaved, setTaskSaved] = useState(false);
+  const [dockOpen, setDockOpen] = useState(false);
+  const draftIdx = useRef(0);
 
   const { setStatus } = useSetTaskStatus();
   const { add: addNote, isPending: noteSaving, error: noteError } = useAddNote();
   const { create: createTask, isPending: taskSaving, error: taskError } = useCreateTask();
 
   const contact = db.contacts.find((c) => c.id === contactId);
+
+  // "Draft with Sixth" seed drafts (synthetic in the local demo; a backend would
+  // ground these). Memoized on the contact's stable fields so the composer does
+  // not re-draft over the user's edits on unrelated re-renders.
+  const cName = contact ? fullName(contact) : '';
+  const cType = contact?.type;
+  const cInterest = contact?.serviceInterest;
+  const genNoteDraft = useCallback(() => {
+    const drafts =
+      cType === 'patient'
+        ? [
+            `Called ${cName} about the upcoming recall and January insurance renewal; left a voicemail and will try again tomorrow.`,
+            `Reached out to ${cName} to rebook before benefits lapse; awaiting a callback.`,
+          ]
+        : [
+            `Followed up on ${cName}'s ${cInterest ?? 'inquiry'}; shared next steps and offered two appointment windows.`,
+            `Contacted ${cName} about their inquiry; left a message with scheduling options.`,
+          ];
+    const text = drafts[draftIdx.current % drafts.length];
+    draftIdx.current += 1;
+    return text;
+  }, [cName, cType, cInterest]);
+
   if (!contact) return <div className="p-6 text-sm text-ink-sec">Record not found.</div>;
 
   // Operation E — note create. Strict pending; the composer text is preserved
@@ -153,12 +182,35 @@ export function RecordPanel({ contactId, compact = false }: { contactId: ID; com
         <Button variant="secondary" leading={<Icon.calendar size={17} />}>Schedule</Button>
       </div>
 
-      {/* AI */}
-      <AIBriefing action={{ label: 'Call to reschedule recall' }}>
-        {contact.type === 'patient'
-          ? `Last activity ${relTime(contact.lastActivityAt)}. ${overdueNote ? 'Overdue on recall — ' : ''}insurance renews in January, a good moment to rebook before benefits lapse.`
-          : `New ${sourceLabel(contact.source, contact.sourceProvenance)} inquiry about “${contact.serviceInterest ?? 'a visit'}”. Respond within the hour for the best conversion.`}
-      </AIBriefing>
+      {/* Sixth — inline insight (§5) + a contextual docked launcher. */}
+      <div className="flex flex-col gap-2">
+        <SixthInsight action={{ label: 'Call to reschedule recall' }}>
+          {contact.type === 'patient'
+            ? `Last activity ${relTime(contact.lastActivityAt)}. ${overdueNote ? 'Overdue on recall — ' : ''}insurance renews in January, a good moment to rebook before benefits lapse.`
+            : `New ${sourceLabel(contact.source, contact.sourceProvenance)} inquiry about “${contact.serviceInterest ?? 'a visit'}”. Respond within the hour for the best conversion.`}
+        </SixthInsight>
+        <button
+          type="button"
+          onClick={() => setDockOpen((v) => !v)}
+          aria-expanded={dockOpen}
+          className="inline-flex items-center gap-1.5 self-start rounded text-sm font-medium text-ink-sec transition-colors hover:text-ink-pri"
+        >
+          <Sparkle size={14} className="text-ai-accent" aria-hidden />
+          {dockOpen ? 'Hide Sixth' : 'Ask Sixth'}
+        </button>
+        {dockOpen && (
+          <SixthDocked
+            recordContext={`${fullName(contact)} · ${contact.type === 'patient' ? 'Patient' : 'Inquiry'}`}
+            answer={
+              <SixthAnswer>
+                {`${overdueNote ? 'Overdue on recall. ' : ''}Last activity ${relTime(contact.lastActivityAt)}.`}
+              </SixthAnswer>
+            }
+            prompts={['What’s the next best action?', 'Summarize recent activity']}
+            onClose={() => setDockOpen(false)}
+          />
+        )}
+      </div>
 
       {/* tabs */}
       <div className="flex gap-1 border-b border-line">
@@ -283,16 +335,44 @@ export function RecordPanel({ contactId, compact = false }: { contactId: ID; com
               aria-label="Add a note"
               className="min-h-[72px]"
             />
+            {noteDraftOpen && (
+              <DraftWithSixth
+                generate={genNoteDraft}
+                context={`note for ${fullName(contact)}`}
+                onInsert={(text) => {
+                  // Insert only hands the draft to the field — it never sends or
+                  // saves. The explicit "Add note" below performs the write through
+                  // the adopted server-write standard (useAddNote: strict-pending,
+                  // idempotent, honest rollback).
+                  setNoteText(text);
+                  setNoteSaved(false);
+                  setNoteDraftOpen(false);
+                }}
+                onDiscard={() => setNoteDraftOpen(false)}
+              />
+            )}
             <div className="flex items-center justify-between gap-3">
               <WriteStatus state={noteState} />
-              <Button
-                size="sm"
-                disabled={!noteText.trim() || noteSaving}
-                aria-busy={noteSaving}
-                onClick={() => void submitNote()}
-              >
-                {noteSaving ? 'Adding…' : 'Add note'}
-              </Button>
+              <div className="flex items-center gap-2">
+                {!noteDraftOpen && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    leading={<Sparkle size={14} className="text-ai-accent" aria-hidden />}
+                    onClick={() => setNoteDraftOpen(true)}
+                  >
+                    Draft with Sixth
+                  </Button>
+                )}
+                <Button
+                  size="sm"
+                  disabled={!noteText.trim() || noteSaving}
+                  aria-busy={noteSaving}
+                  onClick={() => void submitNote()}
+                >
+                  {noteSaving ? 'Adding…' : 'Add note'}
+                </Button>
+              </div>
             </div>
           </div>
 
