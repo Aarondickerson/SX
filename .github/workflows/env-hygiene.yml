@@ -1,0 +1,55 @@
+name: Env & secret hygiene
+
+# Fails the build if a secret could ship to the client or is committed.
+# Runs on every push/PR. Uses NO secrets and makes NO network calls — safe,
+# offline, deterministic. See docs/sx-env-secret-strategy.md.
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  hygiene:
+    name: No client-exposed or committed secrets
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: No secret behind a public (VITE_/NEXT_PUBLIC_/EXPO_PUBLIC_) prefix
+        run: |
+          set -euo pipefail
+          # A public-prefixed var whose NAME implies a secret would be inlined
+          # into the shipped bundle. Block it in source and in any tracked env file.
+          if git grep -nIE '\b(VITE_|NEXT_PUBLIC_|EXPO_PUBLIC_|PUBLIC_|REACT_APP_)[A-Z0-9_]*(SERVICE_ROLE|SECRET|DB_URL|DATABASE_URL|PASSWORD)[A-Z0-9_]*' -- . ; then
+            echo "::error::A secret-implying value is behind a public env prefix; it would ship to the browser."
+            exit 1
+          fi
+          echo "OK: no secret-prefixed public env names."
+
+      - name: No real Supabase secret key / service-role JWT / password'd DB URL committed
+        run: |
+          set -euo pipefail
+          # Exclude the template; placeholders there are fine.
+          if git grep -nIE 'sb_secret_[A-Za-z0-9_-]{20,}|eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}' -- . ':!.env.example' ; then
+            echo "::error::A Supabase secret key or JWT appears to be committed. Rotate it and remove from history."
+            exit 1
+          fi
+          # Postgres URL with a non-placeholder, non-local password.
+          if git grep -nIE 'postgres(ql)?://[^:@/\s]+:[^@/\s]{4,}@' -- . ':!.env.example' \
+             | grep -vE '@(localhost|127\.0\.0\.1|host\.docker\.internal|db|postgres)' \
+             | grep -vE ':(<[^>]*>|\$\{[^}]*\}|\$[A-Z_]+|password|\[YOUR-PASSWORD\])@' ; then
+            echo "::error::A Postgres connection string with a real password appears to be committed."
+            exit 1
+          fi
+          echo "OK: no committed secret keys / DB passwords."
+
+      - name: .env.local and .env.* stay gitignored (only .env.example tracked)
+        run: |
+          set -euo pipefail
+          tracked_env="$(git ls-files | grep -E '(^|/)\.env($|\.)' | grep -v '\.env\.example$' || true)"
+          if [ -n "$tracked_env" ]; then
+            echo "::error::These env files are tracked but must be gitignored:"; echo "$tracked_env"; exit 1
+          fi
+          echo "OK: only .env.example is tracked."
