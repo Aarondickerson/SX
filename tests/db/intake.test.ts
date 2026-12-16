@@ -163,4 +163,32 @@ describe('move_stage', () => {
     );
     expect((s.rows[0] as { key: string }).key).toBe('new');
   });
+
+  it('rejects a stale expected version and leaves the stage unchanged (D1)', async () => {
+    await asUser(db, U.aAdmin, async (q) => {
+      // Seed version is 0; passing a mismatched expected version must conflict.
+      await expect(
+        q(`select move_stage('a0000000-0000-0000-0000-0000000000d1','contacted', 99)`),
+      ).rejects.toThrow(/stale_version/);
+      const s = await q(
+        `select ps.key from pipeline_entries pe join pipeline_stages ps on ps.id = pe.stage_id
+         where pe.id = 'a0000000-0000-0000-0000-0000000000d1'`,
+      );
+      expect((s.rows[0] as { key: string }).key).toBe('new');
+    });
+  });
+
+  it('accepts a matching expected version and increments the row version (D1)', async () => {
+    await asUser(db, U.aAdmin, async (q) => {
+      const v0 = await q(
+        `select version from pipeline_entries where id = 'a0000000-0000-0000-0000-0000000000d1'`,
+      );
+      const before = (v0.rows[0] as { version: number }).version;
+      await q(`select move_stage('a0000000-0000-0000-0000-0000000000d1','contacted', $1)`, [before]);
+      const v1 = await q(
+        `select version from pipeline_entries where id = 'a0000000-0000-0000-0000-0000000000d1'`,
+      );
+      expect((v1.rows[0] as { version: number }).version).toBe(before + 1);
+    });
+  });
 });

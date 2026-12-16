@@ -75,6 +75,9 @@ export async function freshDb() {
   await db.exec(sql('supabase/migrations/0007_tasks_activity.sql'));
   // 0008 adds the append-only note write RPC (U02 operation E).
   await db.exec(sql('supabase/migrations/0008_note_rpc.sql'));
+  // 0009 adds the set_task_status module gate (D2) + move_stage optimistic
+  // concurrency guard and the read-model version column (D1).
+  await db.exec(sql('supabase/migrations/0009_authz_concurrency.sql'));
   await db.exec(sql('supabase/seed.sql'));
   return db;
 }

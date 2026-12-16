@@ -37,6 +37,7 @@ export interface ContactWithPipelineRow extends ContactRow {
   stage_key: PipelineStageKey | null;
   pipeline_entry_id: string | null;
   updated_at: string | null;
+  pipeline_entry_version: number | null;
 }
 
 export interface ActivityRow {

@@ -160,8 +160,15 @@ export function useMoveStage(): MoveStageResult {
   const { user } = useSession();
 
   const mutation = useMutation({
-    mutationFn: ({ entryId, to }: { entryId: string; to: PipelineStageKey }) =>
-      rpcMoveStage(entryId, to),
+    mutationFn: ({
+      entryId,
+      to,
+      expectedVersion,
+    }: {
+      entryId: string;
+      to: PipelineStageKey;
+      expectedVersion: number | null;
+    }) => rpcMoveStage(entryId, to, expectedVersion),
     onSuccess: () => qc.invalidateQueries({ queryKey: CONTACTS_KEY }),
   });
 
@@ -174,7 +181,13 @@ export function useMoveStage(): MoveStageResult {
       if (!contact.pipelineEntryId) {
         throw new Error('No pipeline entry for this contact');
       }
-      await mutation.mutateAsync({ entryId: contact.pipelineEntryId, to });
+      // Pass the version we last read so a concurrent move is detected
+      // server-side (optimistic concurrency) rather than silently overwritten.
+      await mutation.mutateAsync({
+        entryId: contact.pipelineEntryId,
+        to,
+        expectedVersion: contact.pipelineEntryVersion ?? null,
+      });
     },
     [supabase, mutation, user?.id],
   );

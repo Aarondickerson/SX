@@ -32,17 +32,25 @@ import type {
 export class PermissionError extends Error {}
 /** Thrown when server-side validation rejects the input. */
 export class ValidationError extends Error {}
+/** Thrown when an optimistic-concurrency check fails (the row changed under us). */
+export class ConflictError extends Error {}
 /** Any other backend/transport failure. */
 export class BackendError extends Error {}
 
 const PERMISSION_CODES = new Set(['42501']);
 const VALIDATION_CODES = new Set(['23514', '23505', '22P02']);
+// 40001 (serialization_failure) carries the move_stage stale-version conflict.
+const CONFLICT_CODES = new Set(['40001']);
 const PERMISSION_MSGS = ['no_workspace', 'module_denied', 'location_denied', 'denied'];
 const VALIDATION_MSGS = ['missing_', 'invalid_', 'bad_stage'];
+const CONFLICT_MSGS = ['stale_version', 'conflict'];
 
 function mapError(error: PostgrestError): Error {
   const code = error.code ?? '';
   const msg = error.message ?? '';
+  if (CONFLICT_CODES.has(code) || CONFLICT_MSGS.some((m) => msg.includes(m))) {
+    return new ConflictError(msg || 'This record changed');
+  }
   if (PERMISSION_CODES.has(code) || PERMISSION_MSGS.some((m) => msg.includes(m))) {
     return new PermissionError(msg || 'Permission denied');
   }
@@ -71,15 +79,23 @@ export async function intakeInquiry(
   return data;
 }
 
-/** Advance a pipeline entry to a new stage (append-only history server-side). */
+/**
+ * Advance a pipeline entry to a new stage (append-only history server-side).
+ * When `expectedVersion` is supplied, the server refuses the move if the entry
+ * has advanced since it was read (optimistic concurrency) — surfaced as a
+ * ConflictError so the UI can revert → refresh → compare instead of silently
+ * overwriting a concurrent move.
+ */
 export async function moveStage(
   pipelineEntryId: string,
   toStage: PipelineStageKey,
+  expectedVersion?: number | null,
   client: BackendClient = getBackendClient(),
 ): Promise<void> {
   const { error } = await client.rpc<null>('move_stage', {
     p_entry: pipelineEntryId,
     p_to_stage_key: toStage,
+    p_expected_version: expectedVersion ?? null,
   });
   if (error) throw mapError(error);
 }

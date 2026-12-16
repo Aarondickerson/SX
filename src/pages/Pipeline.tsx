@@ -24,7 +24,7 @@ import { TypeBadge } from '@/components/contact-bits';
 import { useSession } from '@/lib/session';
 import { STAGES, STAGE_LABEL, ROLES } from '@/lib/config';
 import { useContactsData, useMoveStage } from '@/lib/data';
-import { PermissionError } from '@/lib/backend';
+import { ConflictError, PermissionError } from '@/lib/backend';
 import { writeReducer, IDLE } from '@/lib/writeState';
 import { fullName, initials, relTime } from '@/lib/format';
 import type { Contact, PipelineStageKey } from '@/lib/types';
@@ -171,6 +171,12 @@ export default function Pipeline() {
           // refresh-to-compare affordance; a denial reports its own reason.
           if (e instanceof PermissionError) {
             moveDispatch({ type: 'deny', message: `You can’t move ${fullName(c)} here.` });
+          } else if (e instanceof ConflictError) {
+            // A concurrent move advanced this card; reconcile, don't overwrite.
+            moveDispatch({
+              type: 'conflict',
+              message: `${fullName(c)} was moved elsewhere — refreshed to the latest. Compare and try again.`,
+            });
           } else {
             moveDispatch({
               type: 'fail',
@@ -202,10 +208,14 @@ export default function Pipeline() {
       />
 
       <WriteStatus state={moveState} className="px-1 pb-2" />
-      {moveState.status === 'error' && (
+      {(moveState.status === 'error' || moveState.status === 'conflict') && (
         <div className="pb-3">
           <StaleBanner
-            message="The board was refreshed to the latest. Compare and try the move again."
+            message={
+              moveState.status === 'conflict'
+                ? 'This card was moved elsewhere. The board was refreshed — compare and try the move again.'
+                : 'The board was refreshed to the latest. Compare and try the move again.'
+            }
             onRetry={() => {
               refetch();
               moveDispatch({ type: 'reset' });

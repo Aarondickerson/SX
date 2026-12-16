@@ -9,6 +9,7 @@ import {
   getMyMembership,
   listLocations,
   PermissionError,
+  ConflictError,
 } from '../../src/lib/backend/adapter';
 import type { BackendClient, PostgrestResponse, SelectBuilder } from '../../src/lib/backend/client';
 import type { NewInquiryInput } from '../../src/lib/actions';
@@ -173,15 +174,36 @@ describe('adapter.intakeInquiry (through the RPC)', () => {
 describe('adapter.moveStage (through the RPC)', () => {
   it('advances the entry stage for an authorized user', async () => {
     const client = pgliteClient(db, U.aAdmin);
-    await moveStage(ROW.entryA, 'contacted', client);
+    await moveStage(ROW.entryA, 'contacted', null, client);
     const a = (await listContacts(client)).find((c) => c.id === ROW.contactA)!;
     expect(a.stage).toBe('contacted');
   });
 
   it('denies move_stage for a role without the patients module', async () => {
     await expect(
-      moveStage(ROW.entryA, 'contacted', pgliteClient(db, U.aMkt)),
+      moveStage(ROW.entryA, 'contacted', null, pgliteClient(db, U.aMkt)),
     ).rejects.toBeInstanceOf(PermissionError);
+  });
+
+  it('accepts a move when the expected version matches the read-model version', async () => {
+    const client = pgliteClient(db, U.aAdmin);
+    const before = (await listContacts(client)).find((c) => c.id === ROW.contactA)!;
+    await moveStage(ROW.entryA, 'contacted', before.pipelineEntryVersion ?? 0, client);
+    const after = (await listContacts(client)).find((c) => c.id === ROW.contactA)!;
+    expect(after.stage).toBe('contacted');
+    // The version advanced, so a repeat with the stale version must conflict.
+    await expect(
+      moveStage(ROW.entryA, 'booked', before.pipelineEntryVersion ?? 0, client),
+    ).rejects.toBeInstanceOf(ConflictError);
+  });
+
+  it('rejects a stale expected version (optimistic concurrency) as ConflictError', async () => {
+    const client = pgliteClient(db, U.aAdmin);
+    const current = (await listContacts(client)).find((c) => c.id === ROW.contactA)!;
+    const stale = (current.pipelineEntryVersion ?? 0) + 99;
+    await expect(
+      moveStage(ROW.entryA, 'contacted', stale, client),
+    ).rejects.toBeInstanceOf(ConflictError);
   });
 });
 

@@ -112,6 +112,13 @@ export interface Contact {
    * RPC. Undefined in the local demo store (which moves stage on the contact).
    */
   pipelineEntryId?: ID;
+  /**
+   * Version of the server pipeline-entry row when this contact was read. Passed
+   * back to `move_stage` as the expected version for optimistic concurrency, so
+   * a concurrent move is detected instead of silently overwritten. Undefined in
+   * the local demo store.
+   */
+  pipelineEntryVersion?: number;
   /** 0..1 AI match/quality confidence. */
   confidence: number;
   createdAt: ISODate;

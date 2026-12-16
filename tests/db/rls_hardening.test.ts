@@ -14,7 +14,7 @@ import { freshDb, asUser, asAnon, U } from './harness';
  */
 
 const INTAKE_SIG = 'intake_inquiry(uuid,uuid,text,text,text,text,text,text,text,boolean,text)';
-const MOVE_SIG = 'move_stage(uuid,text)';
+const MOVE_SIG = 'move_stage(uuid,text,integer)';
 
 let db: PGlite;
 beforeEach(async () => {
