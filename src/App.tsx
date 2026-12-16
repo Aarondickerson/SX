@@ -10,7 +10,6 @@ import LocationSelect from '@/pages/LocationSelect';
 import Home from '@/pages/Home';
 import Patients from '@/pages/Patients';
 import Record from '@/pages/Record';
-import Pipeline from '@/pages/Pipeline';
 import Tasks from '@/pages/Tasks';
 import Growth from '@/pages/Growth';
 import Performance from '@/pages/Performance';
@@ -35,9 +34,12 @@ export default function App() {
         <Route index element={<Navigate to="/home" replace />} />
         <Route path="/home" element={<Home />} />
         <Route path="/patients" element={<Guard module="patients"><Patients /></Guard>} />
-        <Route path="/patients/pipeline" element={<Guard module="patients"><Pipeline /></Guard>} />
+        {/* Standalone pipeline retired (SX-DESIGN-NAV-001 §9.2): the board is now
+            a "group by stage" view inside the Patients directory. Preserve
+            existing bookmarks/deep links via redirects. */}
+        <Route path="/patients/pipeline" element={<Navigate to="/patients?view=board" replace />} />
+        <Route path="/pipeline" element={<Navigate to="/patients?view=board" replace />} />
         <Route path="/patients/:id" element={<Guard module="patients"><Record /></Guard>} />
-        <Route path="/pipeline" element={<Guard module="patients"><Pipeline /></Guard>} />
         <Route path="/schedule" element={<Guard module="schedule"><Schedule /></Guard>} />
         <Route path="/inbox" element={<Guard module="inbox"><Tasks /></Guard>} />
         <Route path="/smile" element={<Guard module="smile"><SmileStudio /></Guard>} />

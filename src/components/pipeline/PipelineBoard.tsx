@@ -1,5 +1,4 @@
 import { useReducer, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import {
   DndContext,
   DragOverlay,
@@ -14,21 +13,33 @@ import {
   type DragStartEvent,
   type ScreenReaderInstructions,
 } from '@dnd-kit/core';
-import { Page, PageHeader } from '@/components/PageHeader';
 import { Avatar, Badge, ConfidenceBar } from '@/components/ui/primitives';
-import { Segmented } from '@/components/ui/primitives';
-import { EmptyState, ErrorState, LoadingRows, PermissionDenied, StaleBanner } from '@/components/ui/states';
+import { StaleBanner } from '@/components/ui/states';
 import { WriteStatus } from '@/components/ui/WriteStatus';
-import { Icon } from '@/components/icons';
 import { TypeBadge } from '@/components/contact-bits';
 import { useSession } from '@/lib/session';
-import { STAGES, STAGE_LABEL, ROLES } from '@/lib/config';
-import { useContactsData, useMoveStage } from '@/lib/data';
+import { STAGES, STAGE_LABEL } from '@/lib/config';
+import { useMoveStage } from '@/lib/data';
 import { ConflictError, PermissionError } from '@/lib/backend';
 import { writeReducer, IDLE } from '@/lib/writeState';
 import { fullName, initials, relTime } from '@/lib/format';
 import type { Contact, PipelineStageKey } from '@/lib/types';
 import { cn } from '@/lib/cn';
+
+/**
+ * Reusable, industry-neutral acquisition-pipeline board.
+ *
+ * Extracted from the retired standalone `/pipeline` page so the "group by
+ * stage" board survives as a *view inside* the records directory (Patients)
+ * per SX-DESIGN-NAV-001 §9.2. The architecture is deliberately generic: it
+ * renders any `Contact[]` into stage columns with drag-and-drop + a full
+ * keyboard-equivalent stage control, and never hardcodes a vertical's copy —
+ * so Guest/Member/Patient tenants reuse it unchanged.
+ *
+ * Server-authoritative move: the board renders from the caller's query data,
+ * so a failed move reverts by `refetch()` (never a silent overwrite) and a
+ * refresh-to-compare affordance is surfaced (DS server-write standard §2/§4).
+ */
 
 function Card({ c, onOpen }: { c: Contact; onOpen: () => void }) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: c.id });
@@ -100,14 +111,18 @@ function Column({
   );
 }
 
-export default function Pipeline() {
-  const { locationId, user } = useSession();
-  const nav = useNavigate();
-  const [filter, setFilter] = useState<'all' | 'inquiry' | 'patient'>('all');
-  const [activeId, setActiveId] = useState<string | null>(null);
+export interface PipelineBoardProps {
+  /** Records to group into stage columns (already scoped/filtered by the caller). */
+  contacts: Contact[];
+  /** Open a record (e.g. navigate to its detail route). */
+  onOpenRecord: (id: string) => void;
+  /** Reconcile to the server after a failed/stale move (query invalidation). */
+  refetch: () => void;
+}
 
-  const { contacts: all, isLoading, isError, isPermissionDenied, error, refetch } =
-    useContactsData(locationId);
+export function PipelineBoard({ contacts, onOpenRecord, refetch }: PipelineBoardProps) {
+  const { user } = useSession();
+  const [activeId, setActiveId] = useState<string | null>(null);
   const { move } = useMoveStage();
   // Move write-state (server-authoritative; the board renders from query data,
   // so a failed move reverts by refetch — never a silent overwrite).
@@ -119,9 +134,6 @@ export default function Pipeline() {
     // Space/Enter, move with arrow keys, drop with Space/Enter, cancel with Escape.
     useSensor(KeyboardSensor),
   );
-
-  let contacts = all;
-  if (filter !== 'all') contacts = contacts.filter((c) => c.type === filter);
 
   const active = contacts.find((c) => c.id === activeId) ?? null;
 
@@ -189,24 +201,7 @@ export default function Pipeline() {
   }
 
   return (
-    <Page className="max-w-none">
-      <PageHeader
-        eyebrow="Patients · Acquisition pipeline"
-        title="Pipeline"
-        subtitle="Drag cards between stages. Booked & attended reconcile to Eaglesoft — never inferred from a note."
-        actions={
-          <Segmented
-            value={filter}
-            onChange={setFilter}
-            options={[
-              { value: 'all', label: 'All' },
-              { value: 'inquiry', label: 'Inquiries' },
-              { value: 'patient', label: 'Patients' },
-            ]}
-          />
-        }
-      />
-
+    <div>
       <WriteStatus state={moveState} className="px-1 pb-2" />
       {(moveState.status === 'error' || moveState.status === 'conflict') && (
         <div className="pb-3">
@@ -224,27 +219,6 @@ export default function Pipeline() {
         </div>
       )}
 
-      {isPermissionDenied ? (
-        <PermissionDenied role={user ? ROLES[user.role]?.label : undefined} />
-      ) : isLoading ? (
-        <LoadingRows rows={4} />
-      ) : isError ? (
-        <ErrorState
-          body="We couldn’t load the pipeline from the server."
-          errorRef={error?.name}
-          onRetry={refetch}
-        />
-      ) : contacts.length === 0 ? (
-        <EmptyState
-          icon={<Icon.patients size={26} />}
-          title={filter === 'all' ? 'No records in the pipeline' : `No ${filter === 'inquiry' ? 'inquiries' : 'patients'} here yet`}
-          body={
-            filter === 'all'
-              ? 'New inquiries appear here as they come in. Nothing to show for this location yet.'
-              : 'Switch the filter or add a new inquiry to populate this view.'
-          }
-        />
-      ) : (
       <DndContext
         sensors={sensors}
         onDragStart={onDragStart}
@@ -258,7 +232,7 @@ export default function Pipeline() {
               stage={s.key}
               label={s.label}
               cards={contacts.filter((c) => c.stage === s.key)}
-              onOpen={(id) => nav(`/patients/${id}`)}
+              onOpen={onOpenRecord}
             />
           ))}
         </div>
@@ -270,7 +244,6 @@ export default function Pipeline() {
           )}
         </DragOverlay>
       </DndContext>
-      )}
-    </Page>
+    </div>
   );
 }
