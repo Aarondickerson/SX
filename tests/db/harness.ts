@@ -39,23 +39,36 @@ export async function freshDb() {
       select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid;
     $$;
     -- Supabase ships these roles; create them BEFORE migrations so policies
-    -- that reference the authenticated role (roles_select) load cleanly.
+    -- that reference the authenticated/anon roles load cleanly. app_user and
+    -- app_anon inherit them so the tests can run under each (mirroring how
+    -- PostgREST switches to authenticated/anon after validating the JWT).
+    create role anon nologin;
     create role authenticated nologin;
     create role app_user nologin;
+    create role app_anon nologin;
     grant authenticated to app_user;
+    grant anon to app_anon;
   `);
   await db.exec(sql('supabase/migrations/0001_schema.sql'));
   await db.exec(sql('supabase/migrations/0002_rls.sql'));
   await db.exec(sql('supabase/migrations/0003_intake_rpc.sql'));
-  await db.exec(sql('supabase/seed.sql'));
-  // Grant the (non-superuser) `authenticated` role access so RLS is actually
-  // enforced for direct queries; app_user inherits it.
+  await db.exec(sql('supabase/migrations/0004_read_models.sql'));
+  await db.exec(sql('supabase/migrations/0005_my_membership.sql'));
+  // Baseline grants mirror Supabase's permissive defaults for BOTH the anon and
+  // authenticated API roles (anon can read tables/execute public functions),
+  // so the hardening migration below (0006) is exercised against the real
+  // pre-hardening state: its revokes must actually remove anon's access.
   await db.exec(`
-    grant usage on schema public, auth to authenticated;
-    grant select, insert, update, delete on all tables in schema public to authenticated;
-    grant execute on all functions in schema public to authenticated;
-    grant execute on function auth.uid() to authenticated;
+    grant usage on schema public, auth to anon, authenticated;
+    grant select on all tables in schema public to anon, authenticated;
+    grant insert, update, delete on all tables in schema public to authenticated;
+    grant execute on all functions in schema public to anon, authenticated;
+    grant execute on function auth.uid() to anon, authenticated;
   `);
+  // 0006 relocates the scope helpers to `private`, scopes every policy to
+  // `authenticated`, and revokes write-RPC EXECUTE from anon/public (M1–M3).
+  await db.exec(sql('supabase/migrations/0006_rls_hardening.sql'));
+  await db.exec(sql('supabase/seed.sql'));
   return db;
 }
 
@@ -68,6 +81,27 @@ export async function asUser<T>(
   await db.exec(`set role postgres;`);
   await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [userId ?? '']);
   await db.exec(`set role app_user;`);
+  try {
+    const q = (text: string, params: unknown[] = []) =>
+      db.query(text, params) as Promise<{ rows: unknown[]; affectedRows?: number }>;
+    return await fn(q);
+  } finally {
+    await db.exec(`set role postgres;`);
+  }
+}
+
+/**
+ * Run `fn` as an unauthenticated `anon` caller (null auth.uid()) under the
+ * restricted anon role, so policies scoped `to authenticated` and RPC EXECUTE
+ * revoked from anon are actually enforced.
+ */
+export async function asAnon<T>(
+  db: PGlite,
+  fn: (q: (text: string, params?: unknown[]) => Promise<{ rows: unknown[]; affectedRows?: number }>) => Promise<T>,
+): Promise<T> {
+  await db.exec(`set role postgres;`);
+  await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, ['']);
+  await db.exec(`set role app_anon;`);
   try {
     const q = (text: string, params: unknown[] = []) =>
       db.query(text, params) as Promise<{ rows: unknown[]; affectedRows?: number }>;

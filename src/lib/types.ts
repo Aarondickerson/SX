@@ -106,6 +106,12 @@ export interface Contact {
   ownerId?: ID;
   stage: PipelineStageKey;
   outcome: Outcome;
+  /**
+   * Server pipeline-entry id for this contact's current opportunity, when the
+   * contact comes from the Supabase backend. Used by the server `move_stage`
+   * RPC. Undefined in the local demo store (which moves stage on the contact).
+   */
+  pipelineEntryId?: ID;
   /** 0..1 AI match/quality confidence. */
   confidence: number;
   createdAt: ISODate;
