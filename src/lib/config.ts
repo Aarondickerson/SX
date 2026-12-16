@@ -234,6 +234,35 @@ export const USERS: User[] = [
     role: 'leadership',
     locationIds: ['creekside', 'research_forest', 'west_university'],
   },
+  // Added for the v1.2 internal alpha so every supported role is exercisable via
+  // the demo role switcher (local mode). Synthetic identities only — no PHI.
+  {
+    id: 'u_clin',
+    name: 'Dr. Alex Reyes',
+    initials: 'AR',
+    email: 'alex.reyes@woodlandsfamilydental.com',
+    title: 'Clinician / TC',
+    role: 'clinician',
+    locationIds: ['creekside'],
+  },
+  {
+    id: 'u_mkt',
+    name: 'Sam Whitfield',
+    initials: 'SW',
+    email: 'sam.whitfield@woodlandsfamilydental.com',
+    title: 'Marketing / The Ward',
+    role: 'marketing',
+    locationIds: ['creekside', 'research_forest'],
+  },
+  {
+    id: 'u_sxs',
+    name: 'Robin Vance',
+    initials: 'RV',
+    email: 'robin.vance@sx.support',
+    title: 'SX support',
+    role: 'sx_support',
+    locationIds: ['creekside'],
+  },
 ];
 
 export const DEFAULT_USER_ID = 'u_aadi';
