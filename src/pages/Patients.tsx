@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   createColumnHelper,
   flexRender,
@@ -17,31 +17,63 @@ import { Drawer } from '@/components/ui/overlay';
 import { EmptyState, ErrorState, LoadingRows, PermissionDenied } from '@/components/ui/states';
 import { RecordPanel } from '@/components/record/RecordPanel';
 import { NewInquiryModal } from '@/components/NewInquiryModal';
+import { PipelineBoard } from '@/components/pipeline/PipelineBoard';
 import { TypeBadge, sourceLabel } from '@/components/contact-bits';
 import { useSession } from '@/lib/session';
-import { ROLES } from '@/lib/config';
+import { ROLES, STAGES, STAGE_LABEL } from '@/lib/config';
 import { useContactsData } from '@/lib/data';
 import { fullName, initials, relTime } from '@/lib/format';
-import type { Contact } from '@/lib/types';
+import type { Contact, PipelineStageKey } from '@/lib/types';
 
 const col = createColumnHelper<Contact>();
+
+type ViewMode = 'list' | 'board';
 
 export default function Patients() {
   const { locationId, user } = useSession();
   const nav = useNavigate();
+  const [params, setParams] = useSearchParams();
+  // View + stage filter live in the URL so the retired `/pipeline` bookmark
+  // (now redirected to `/patients?view=board`) and stage deep links resolve.
+  const view: ViewMode = params.get('view') === 'board' ? 'board' : 'list';
+  const stageFilter = (params.get('stage') as PipelineStageKey | null) ?? 'all';
   const [tab, setTab] = useState<'all' | 'patient' | 'inquiry'>('all');
   const [query, setQuery] = useState('');
   const [sorting, setSorting] = useState<SortingState>([{ id: 'lastActivityAt', desc: true }]);
   const [openId, setOpenId] = useState<string | null>(null);
   const [newOpen, setNewOpen] = useState(false);
 
+  const setView = (v: ViewMode) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (v === 'board') next.set('view', 'board');
+        else next.delete('view');
+        return next;
+      },
+      { replace: true },
+    );
+
+  const setStage = (s: PipelineStageKey | 'all') =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (s === 'all') next.delete('stage');
+        else next.set('stage', s);
+        return next;
+      },
+      { replace: true },
+    );
+
   const { contacts, isLoading, isError, isPermissionDenied, error, refetch } =
     useContactsData(locationId);
 
   const data = useMemo(() => {
-    if (tab === 'all') return contacts;
-    return contacts.filter((c) => c.type === tab);
-  }, [contacts, tab]);
+    let rows = contacts;
+    if (tab !== 'all') rows = rows.filter((c) => c.type === tab);
+    if (stageFilter !== 'all') rows = rows.filter((c) => c.stage === stageFilter);
+    return rows;
+  }, [contacts, tab, stageFilter]);
 
   const columns = useMemo(
     () => [
@@ -110,15 +142,21 @@ export default function Patients() {
   };
 
   return (
-    <Page className="max-w-[1280px]">
+    <Page className={view === 'board' ? 'max-w-none' : 'max-w-[1280px]'}>
       <PageHeader
         title="People"
         subtitle={`${counts.all} inquiries & patients`}
         actions={
           <>
-            <Button variant="secondary" leading={<Icon.growth size={16} />} onClick={() => nav('/pipeline')}>
-              Pipeline
-            </Button>
+            <Segmented
+              label="View"
+              value={view}
+              onChange={(v) => setView(v)}
+              options={[
+                { value: 'list', label: 'List' },
+                { value: 'board', label: 'Board' },
+              ]}
+            />
             <IconButton label="Filter">
               <Icon.filter size={18} />
             </IconButton>
@@ -130,14 +168,34 @@ export default function Patients() {
       />
 
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative max-w-sm flex-1">
-          <Icon.search size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-ter" />
-          <Input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search people…"
-            className="w-full pl-10"
-          />
+        <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center">
+          {view === 'list' && (
+            <div className="relative max-w-sm flex-1">
+              <Icon.search size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-ter" />
+              <Input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search people…"
+                className="w-full pl-10"
+              />
+            </div>
+          )}
+          <label className="flex items-center gap-2 text-sm text-ink-sec">
+            <span className="eyebrow">Stage</span>
+            <select
+              aria-label="Filter by pipeline stage"
+              value={stageFilter}
+              onChange={(e) => setStage(e.target.value as PipelineStageKey | 'all')}
+              className="h-9 rounded-[10px] border border-line bg-surface px-2.5 text-sm text-ink-pri transition-colors hover:border-ink-ter focus:border-plum-bright focus:outline-none"
+            >
+              <option value="all">All stages</option>
+              {STAGES.map((s) => (
+                <option key={s.key} value={s.key}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
         <Segmented
           value={tab}
@@ -160,6 +218,24 @@ export default function Patients() {
           errorRef={error?.name}
           onRetry={refetch}
         />
+      ) : view === 'board' ? (
+        data.length === 0 ? (
+          <EmptyState
+            icon={<Icon.patients size={26} />}
+            title={
+              stageFilter === 'all'
+                ? 'No records in the pipeline'
+                : `No records in ${STAGE_LABEL[stageFilter as PipelineStageKey]}`
+            }
+            body="New inquiries appear here as they come in. Drag cards between stages, or use the keyboard to move them."
+          />
+        ) : (
+          <PipelineBoard
+            contacts={data}
+            onOpenRecord={(id) => nav(`/patients/${id}`)}
+            refetch={refetch}
+          />
+        )
       ) : rows.length === 0 ? (
         <EmptyState
           icon={<Icon.search size={24} />}
