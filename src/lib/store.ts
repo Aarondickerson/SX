@@ -16,17 +16,42 @@ import type {
  * fetch calls, without touching the UI.
  */
 
-const KEY = 'wfd-connect:db:v1';
+// v2: older persisted shapes are discarded rather than trusted (see isDb). A
+// partial/stale store from an earlier build used to blank the app because
+// selectors call .filter/.map on collections it lacked.
+const KEY = 'wfd-connect:db:v2';
 
 export interface Db extends SeedBundle {}
+
+/**
+ * Guard against a stale, partial, or corrupt persisted store. Every collection
+ * the app reads must be present and an array; otherwise we must not trust the
+ * value (a missing collection would crash a selector with no error boundary).
+ */
+function isDb(value: unknown): value is Db {
+  if (!value || typeof value !== 'object') return false;
+  const d = value as Record<string, unknown>;
+  return (
+    Array.isArray(d.contacts) &&
+    Array.isArray(d.tasks) &&
+    Array.isArray(d.notes) &&
+    Array.isArray(d.activities) &&
+    Array.isArray(d.appointments) &&
+    Array.isArray(d.campaigns)
+  );
+}
 
 function load(): Db {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return JSON.parse(raw) as Db;
+    if (raw) {
+      const parsed: unknown = JSON.parse(raw);
+      if (isDb(parsed)) return parsed;
+    }
   } catch {
     /* fall through to seed */
   }
+  // Nothing valid stored (first run, older build, or corrupt) → reseed fresh.
   const seeded = buildSeed();
   save(seeded);
   return seeded;
