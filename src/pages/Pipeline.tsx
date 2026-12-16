@@ -17,14 +17,12 @@ import {
 import { Page, PageHeader } from '@/components/PageHeader';
 import { Avatar, Badge, ConfidenceBar } from '@/components/ui/primitives';
 import { Segmented } from '@/components/ui/primitives';
-import { EmptyState } from '@/components/ui/states';
+import { EmptyState, ErrorState, LoadingRows, PermissionDenied } from '@/components/ui/states';
 import { Icon } from '@/components/icons';
 import { TypeBadge } from '@/components/contact-bits';
-import { useDb } from '@/lib/useStore';
 import { useSession } from '@/lib/session';
-import { STAGES, STAGE_LABEL } from '@/lib/config';
-import { scopedContacts } from '@/lib/selectors';
-import { moveStage } from '@/lib/actions';
+import { STAGES, STAGE_LABEL, ROLES } from '@/lib/config';
+import { useContactsData, useMoveStage } from '@/lib/data';
 import { fullName, initials, relTime } from '@/lib/format';
 import type { Contact, PipelineStageKey } from '@/lib/types';
 import { cn } from '@/lib/cn';
@@ -100,11 +98,14 @@ function Column({
 }
 
 export default function Pipeline() {
-  const db = useDb();
   const { locationId, user } = useSession();
   const nav = useNavigate();
   const [filter, setFilter] = useState<'all' | 'inquiry' | 'patient'>('all');
   const [activeId, setActiveId] = useState<string | null>(null);
+
+  const { contacts: all, isLoading, isError, isPermissionDenied, error, refetch } =
+    useContactsData(locationId);
+  const { move } = useMoveStage();
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -113,7 +114,7 @@ export default function Pipeline() {
     useSensor(KeyboardSensor),
   );
 
-  let contacts = scopedContacts(db, locationId);
+  let contacts = all;
   if (filter !== 'all') contacts = contacts.filter((c) => c.type === filter);
 
   const active = contacts.find((c) => c.id === activeId) ?? null;
@@ -150,10 +151,10 @@ export default function Pipeline() {
     setActiveId(null);
     const overId = e.over?.id as PipelineStageKey | undefined;
     const c = contacts.find((x) => x.id === e.active.id);
-    if (c && overId && STAGES.some((s) => s.key === overId)) {
-      // Stage history (actor + time) recorded in moveStage. Booked/attended are
-      // never inferred from a move — they reconcile to Eaglesoft.
-      moveStage(c, overId, user?.id);
+    if (c && overId && c.stage !== overId && STAGES.some((s) => s.key === overId)) {
+      // Stage history (actor + time) is recorded server-side. Booked/attended
+      // are never inferred from a move — they reconcile to Eaglesoft.
+      void move(c, overId, user?.id).catch(() => refetch());
     }
   }
 
@@ -176,7 +177,17 @@ export default function Pipeline() {
         }
       />
 
-      {contacts.length === 0 ? (
+      {isPermissionDenied ? (
+        <PermissionDenied role={user ? ROLES[user.role]?.label : undefined} />
+      ) : isLoading ? (
+        <LoadingRows rows={4} />
+      ) : isError ? (
+        <ErrorState
+          body="We couldn’t load the pipeline from the server."
+          errorRef={error?.name}
+          onRetry={refetch}
+        />
+      ) : contacts.length === 0 ? (
         <EmptyState
           icon={<Icon.patients size={26} />}
           title={filter === 'all' ? 'No records in the pipeline' : `No ${filter === 'inquiry' ? 'inquiries' : 'patients'} here yet`}

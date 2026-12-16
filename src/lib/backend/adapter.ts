@@ -11,7 +11,7 @@ import type { Contact, PipelineStageKey } from '../types';
 import type { NewInquiryInput } from '../actions';
 import { getBackendClient, type BackendClient, type PostgrestError } from './client';
 import { toContact, toIntakeArgs } from './mappers';
-import type { ContactWithPipelineRow } from './types';
+import type { ContactWithPipelineRow, LocationRow, MembershipRow } from './types';
 
 /** Thrown when the server refuses on RLS / module / location / session grounds. */
 export class PermissionError extends Error {}
@@ -83,4 +83,31 @@ export async function listContacts(
     .order('created_at', { ascending: false });
   if (error) throw mapError(error);
   return (data ?? []).map(toContact);
+}
+
+/**
+ * The authenticated caller's own workspace membership (tenant, role, allowed
+ * locations) joined with the role's module list. RLS + the `my_membership`
+ * view scope this to `auth.uid()`; returns null when there is no membership.
+ */
+export async function getMyMembership(
+  client: BackendClient = getBackendClient(),
+): Promise<MembershipRow | null> {
+  const { data, error } = await client
+    .from('my_membership')
+    .select<MembershipRow>('*');
+  if (error) throw mapError(error);
+  return data?.[0] ?? null;
+}
+
+/** Locations visible to the caller (RLS-scoped to their tenant). */
+export async function listLocations(
+  client: BackendClient = getBackendClient(),
+): Promise<LocationRow[]> {
+  const { data, error } = await client
+    .from('locations')
+    .select<LocationRow>('*')
+    .order('name', { ascending: true });
+  if (error) throw mapError(error);
+  return data ?? [];
 }

@@ -5,9 +5,8 @@ import { Modal } from './ui/overlay';
 import { Avatar, Badge, Button, ConfidenceBar, Field, Input } from './ui/primitives';
 import { Icon, Sparkle } from './icons';
 import { TypeBadge } from './contact-bits';
-import { useDb } from '@/lib/useStore';
 import { useSession } from '@/lib/session';
-import { createInquiry } from '@/lib/actions';
+import { useContactsData, useIntakeInquiry } from '@/lib/data';
 import { fullName, initials } from '@/lib/format';
 import type { ConsentStatus, LeadSource } from '@/lib/types';
 
@@ -32,8 +31,9 @@ const sources: { value: LeadSource; label: string }[] = [
 ];
 
 export function NewInquiryModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const db = useDb();
   const { locationId, location, user } = useSession();
+  const { contacts } = useContactsData(locationId);
+  const { submit: submitInquiry, isPending, error: submitError } = useIntakeInquiry();
   const nav = useNavigate();
 
   const [firstName, setFirstName] = useState('');
@@ -50,7 +50,7 @@ export function NewInquiryModal({ open, onClose }: { open: boolean; onClose: () 
   const matches = useMemo(() => {
     const q = `${firstName} ${lastName}`.trim().toLowerCase();
     if (q.length < 3) return [];
-    return db.contacts
+    return contacts
       .map((c) => {
         const name = fullName(c).toLowerCase();
         let score = 0;
@@ -64,7 +64,7 @@ export function NewInquiryModal({ open, onClose }: { open: boolean; onClose: () 
       .filter((m) => m.score >= 0.5)
       .sort((a, b) => b.score - a.score)
       .slice(0, 3);
-  }, [db.contacts, firstName, lastName, phone]);
+  }, [contacts, firstName, lastName, phone]);
 
   const scopeLoc = locationId && locationId !== 'all' ? locationId : 'creekside';
 
@@ -80,7 +80,7 @@ export function NewInquiryModal({ open, onClose }: { open: boolean; onClose: () 
     setLinkedId(null);
   }
 
-  function submit() {
+  async function submit() {
     const parsed = schema.safeParse({ firstName, lastName, phone, email, source, serviceInterest, consent });
     if (!parsed.success) {
       const errs: Record<string, string> = {};
@@ -88,20 +88,27 @@ export function NewInquiryModal({ open, onClose }: { open: boolean; onClose: () 
       setErrors(errs);
       return;
     }
-    const c = createInquiry({
-      locationId: scopeLoc,
-      firstName,
-      lastName,
-      phone,
-      email,
-      source,
-      serviceInterest,
-      consent,
-      ownerId: user?.id,
-    });
-    reset();
-    onClose();
-    nav(`/patients/${c.id}`);
+    try {
+      // Server re-validates and processes exactly once (idempotency key); the
+      // demo path writes synchronously. Both return the new contact id.
+      const id = await submitInquiry({
+        locationId: scopeLoc,
+        firstName,
+        lastName,
+        phone,
+        email,
+        source,
+        serviceInterest,
+        consent,
+        ownerId: user?.id,
+      });
+      reset();
+      onClose();
+      nav(`/patients/${id}`);
+    } catch {
+      // Error surfaced inline via submitError; nothing was persisted on a
+      // server-side rollback, so the form state is preserved for retry.
+    }
   }
 
   const unresolved = matches.some((m) => m.score >= 0.75) && !linkedId;
@@ -123,6 +130,12 @@ export function NewInquiryModal({ open, onClose }: { open: boolean; onClose: () 
               Resolve possible matches before saving
             </div>
           )}
+          {submitError && (
+            <div className="flex items-center gap-2 text-sm text-bad">
+              <span className="inline-block h-1.5 w-1.5 rounded-full bg-bad" />
+              Couldn’t save the inquiry — nothing was created. Please retry.
+            </div>
+          )}
           <div className="flex justify-end gap-2.5">
             <Button
               variant="ghost"
@@ -133,8 +146,8 @@ export function NewInquiryModal({ open, onClose }: { open: boolean; onClose: () 
             >
               Cancel
             </Button>
-            <Button onClick={submit} disabled={unresolved}>
-              Create inquiry
+            <Button onClick={submit} disabled={unresolved || isPending}>
+              {isPending ? 'Saving…' : 'Create inquiry'}
             </Button>
           </div>
         </div>

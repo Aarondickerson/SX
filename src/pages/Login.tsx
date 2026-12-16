@@ -8,7 +8,7 @@ import { useBrand } from '@/lib/brand';
 import { DEFAULT_USER_ID } from '@/lib/config';
 
 export default function Login() {
-  const { login, completeMfa, session } = useSession();
+  const { login, completeMfa, session, authMode, signIn } = useSession();
   const { brand } = useBrand();
   const nav = useNavigate();
   const [step, setStep] = useState<'creds' | 'mfa'>('creds');
@@ -16,14 +16,28 @@ export default function Login() {
   const [password, setPassword] = useState('demo');
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
 
-  function submitCreds(e: React.FormEvent) {
+  async function submitCreds(e: React.FormEvent) {
     e.preventDefault();
     if (!email || !password) {
       setError('Enter your email and password.');
       return;
     }
     setError('');
+    if (authMode === 'supabase') {
+      // Real Supabase Auth: the session + tenant/role come from the server.
+      setBusy(true);
+      try {
+        await signIn(email, password);
+        nav('/select-location');
+      } catch {
+        setError('Sign-in failed. Check your email and password.');
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     login(DEFAULT_USER_ID);
     setStep('mfa');
   }
@@ -71,8 +85,8 @@ export default function Login() {
                 />
               </Field>
               {error && <p className="text-sm text-bad">{error}</p>}
-              <Button type="submit" size="lg" block trailing={<Icon.arrow size={16} />}>
-                Continue
+              <Button type="submit" size="lg" block disabled={busy} trailing={<Icon.arrow size={16} />}>
+                {busy ? 'Signing in…' : 'Continue'}
               </Button>
               <button type="button" className="text-center text-sm text-ink-sec hover:text-ink-pri">
                 Forgot password?

@@ -21,6 +21,7 @@ export function toContact(row: ContactWithPipelineRow): Contact {
     consent: row.consent,
     ownerId: row.created_by ?? undefined,
     stage: row.stage_key ?? 'new',
+    pipelineEntryId: row.pipeline_entry_id ?? undefined,
     // Outcome is never inferred from stage; it is only set when reconciled.
     outcome: null,
     confidence: row.confidence ?? 0.4,

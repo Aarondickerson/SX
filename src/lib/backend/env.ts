@@ -21,17 +21,21 @@ export function isSupabaseBackend(): boolean {
 
 export interface SupabaseEnv {
   url: string;
-  publishableKey: string;
+  /** The anon/publishable key. RLS-bound; safe for the browser bundle. */
+  anonKey: string;
 }
 
 /** Returns the client-safe Supabase env, or throws a clear error if missing. */
 export function requireSupabaseEnv(): SupabaseEnv {
   const url = import.meta.env.VITE_SUPABASE_URL;
-  const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !publishableKey) {
+  // Accept VITE_SUPABASE_ANON_KEY (preferred) or the older PUBLISHABLE name.
+  const anonKey =
+    import.meta.env.VITE_SUPABASE_ANON_KEY ??
+    import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !anonKey) {
     throw new Error(
-      'Supabase backend selected but VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY are not set.',
+      'Supabase backend selected but VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY are not set.',
     );
   }
-  return { url, publishableKey };
+  return { url, anonKey };
 }

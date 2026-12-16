@@ -5,7 +5,9 @@ interface ImportMetaEnv {
   readonly VITE_DATA_BACKEND?: 'local' | 'supabase';
   /** Supabase project URL (client-safe). */
   readonly VITE_SUPABASE_URL?: string;
-  /** Supabase publishable/anon key (client-safe; RLS-gated). */
+  /** Supabase anon key (client-safe; RLS-gated). Preferred name. */
+  readonly VITE_SUPABASE_ANON_KEY?: string;
+  /** Deprecated alias for the anon key; kept for backward compatibility. */
   readonly VITE_SUPABASE_PUBLISHABLE_KEY?: string;
 }
 

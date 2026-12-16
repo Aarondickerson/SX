@@ -14,21 +14,20 @@ import { Avatar, Button, ConfidenceBar, IconButton, Segmented, StatusDot } from 
 import { Input } from '@/components/ui/primitives';
 import { Icon } from '@/components/icons';
 import { Drawer } from '@/components/ui/overlay';
-import { EmptyState } from '@/components/ui/states';
+import { EmptyState, ErrorState, LoadingRows, PermissionDenied } from '@/components/ui/states';
 import { RecordPanel } from '@/components/record/RecordPanel';
 import { NewInquiryModal } from '@/components/NewInquiryModal';
 import { TypeBadge, sourceLabel } from '@/components/contact-bits';
-import { useDb } from '@/lib/useStore';
 import { useSession } from '@/lib/session';
-import { scopedContacts } from '@/lib/selectors';
+import { ROLES } from '@/lib/config';
+import { useContactsData } from '@/lib/data';
 import { fullName, initials, relTime } from '@/lib/format';
 import type { Contact } from '@/lib/types';
 
 const col = createColumnHelper<Contact>();
 
 export default function Patients() {
-  const db = useDb();
-  const { locationId } = useSession();
+  const { locationId, user } = useSession();
   const nav = useNavigate();
   const [tab, setTab] = useState<'all' | 'patient' | 'inquiry'>('all');
   const [query, setQuery] = useState('');
@@ -36,11 +35,13 @@ export default function Patients() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [newOpen, setNewOpen] = useState(false);
 
+  const { contacts, isLoading, isError, isPermissionDenied, error, refetch } =
+    useContactsData(locationId);
+
   const data = useMemo(() => {
-    let rows = scopedContacts(db, locationId);
-    if (tab !== 'all') rows = rows.filter((c) => c.type === tab);
-    return rows;
-  }, [db, locationId, tab]);
+    if (tab === 'all') return contacts;
+    return contacts.filter((c) => c.type === tab);
+  }, [contacts, tab]);
 
   const columns = useMemo(
     () => [
@@ -103,9 +104,9 @@ export default function Patients() {
 
   const rows = table.getRowModel().rows;
   const counts = {
-    all: scopedContacts(db, locationId).length,
-    patient: scopedContacts(db, locationId).filter((c) => c.type === 'patient').length,
-    inquiry: scopedContacts(db, locationId).filter((c) => c.type === 'inquiry').length,
+    all: contacts.length,
+    patient: contacts.filter((c) => c.type === 'patient').length,
+    inquiry: contacts.filter((c) => c.type === 'inquiry').length,
   };
 
   return (
@@ -149,7 +150,17 @@ export default function Patients() {
         />
       </div>
 
-      {rows.length === 0 ? (
+      {isPermissionDenied ? (
+        <PermissionDenied role={user ? ROLES[user.role]?.label : undefined} />
+      ) : isLoading ? (
+        <LoadingRows rows={6} />
+      ) : isError ? (
+        <ErrorState
+          body="We couldn’t load people from the server."
+          errorRef={error?.name}
+          onRetry={refetch}
+        />
+      ) : rows.length === 0 ? (
         <EmptyState
           icon={<Icon.search size={24} />}
           title="No people found"

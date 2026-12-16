@@ -68,3 +68,19 @@ export interface MoveStageArgs {
   p_entry: string;
   p_to_stage_key: PipelineStageKey;
 }
+
+/** The caller's own membership joined with its role modules (my_membership view). */
+export interface MembershipRow {
+  workspace_id: string;
+  user_id: string;
+  role_key: string;
+  location_ids: string[];
+  all_locations: boolean;
+  modules: string[];
+}
+
+export interface LocationRow {
+  id: string;
+  workspace_id: string;
+  name: string;
+}

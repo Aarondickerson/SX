@@ -5,7 +5,7 @@
  * type) so it can be exercised with a lightweight fake in unit tests, and so a
  * different transport could be substituted without touching the adapter.
  */
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { requireSupabaseEnv } from './env';
 
 export interface PostgrestError {
@@ -29,17 +29,24 @@ export interface BackendClient {
 }
 
 let cached: BackendClient | null = null;
+let cachedSupabase: SupabaseClient | null = null;
+
+/** Lazily create (and memoize) the real Supabase client. */
+export function getSupabaseClient(): SupabaseClient {
+  if (cachedSupabase) return cachedSupabase;
+  const { url, anonKey } = requireSupabaseEnv();
+  // auth: persist the session so a reload keeps the user signed in; refresh
+  // tokens automatically. RLS is enforced server-side regardless.
+  cachedSupabase = createClient(url, anonKey, {
+    auth: { persistSession: true, autoRefreshToken: true },
+  });
+  return cachedSupabase;
+}
 
 /** Lazily create (and memoize) the real Supabase client as a BackendClient. */
 export function getBackendClient(): BackendClient {
   if (cached) return cached;
-  const { url, publishableKey } = requireSupabaseEnv();
-  // auth: persist the session so a reload keeps the user signed in; refresh
-  // tokens automatically. RLS is enforced server-side regardless.
-  const supabase = createClient(url, publishableKey, {
-    auth: { persistSession: true, autoRefreshToken: true },
-  });
-  cached = supabase as unknown as BackendClient;
+  cached = getSupabaseClient() as unknown as BackendClient;
   return cached;
 }
 

@@ -48,6 +48,7 @@ export async function freshDb() {
   await db.exec(sql('supabase/migrations/0002_rls.sql'));
   await db.exec(sql('supabase/migrations/0003_intake_rpc.sql'));
   await db.exec(sql('supabase/migrations/0004_read_models.sql'));
+  await db.exec(sql('supabase/migrations/0005_my_membership.sql'));
   await db.exec(sql('supabase/seed.sql'));
   // Grant the (non-superuser) `authenticated` role access so RLS is actually
   // enforced for direct queries; app_user inherits it.
