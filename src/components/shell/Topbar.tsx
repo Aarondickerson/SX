@@ -2,9 +2,6 @@ import { useNavigate } from 'react-router-dom';
 import { Icon } from '@/components/icons';
 import { IconButton } from '@/components/ui/primitives';
 import { Logo } from '@/components/ui/Logo';
-import { LocationSwitcher } from './LocationSwitcher';
-import { BrandSwitcher } from './BrandSwitcher';
-import { DemoTag } from '@/components/ui/states';
 import { useBrand } from '@/lib/brand';
 
 export function Topbar({ onOpenMenu }: { onOpenMenu: () => void }) {
@@ -37,14 +34,9 @@ export function Topbar({ onOpenMenu }: { onOpenMenu: () => void }) {
         </button>
       </div>
 
+      {/* Workspace identity, location and white-label skin now live consolidated
+          in the sidebar header (WorkspaceSwitcher). */}
       <div className="flex flex-1 items-center justify-end gap-2 lg:flex-none">
-        <div className="hidden md:block">
-          <BrandSwitcher />
-        </div>
-        <DemoTag />
-        <div className="hidden sm:block">
-          <LocationSwitcher compact />
-        </div>
         <IconButton label="Search" className="lg:hidden" onClick={() => nav('/patients')}>
           <Icon.search size={18} />
         </IconButton>

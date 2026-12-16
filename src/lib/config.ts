@@ -38,11 +38,21 @@ export const LOCATIONS: Location[] = [
   },
 ];
 
+/**
+ * Role → module + capability matrix (SX-DESIGN-NAV-001 §6a, Aaron ruling
+ * 2026-12-16). `modules` controls destination visibility (role-denied nodes are
+ * hidden, never dimmed); `capabilities` gates privileged actions. Front-office
+ * staff can raise and track Service requests, but financial approvals, ad spend,
+ * paid-service authorization and subscription management are reserved for
+ * explicitly authorized roles. Server authorization is authoritative; this only
+ * shapes the UI (reflects, never grants).
+ */
 export const ROLES: Record<RoleKey, Role> = {
   front_office: {
     key: 'front_office',
     label: 'Front office',
     modules: ['home', 'patients', 'tasks', 'schedule', 'smile', 'services', 'support'],
+    capabilities: ['service.submit', 'service.track'],
   },
   office_manager: {
     key: 'office_manager',
@@ -59,33 +69,42 @@ export const ROLES: Record<RoleKey, Role> = {
       'settings',
       'support',
     ],
+    capabilities: ['service.submit', 'service.track', 'service.authorize', 'ad_spend.authorize'],
   },
   leadership: {
     key: 'leadership',
     label: 'Leadership',
     modules: '*',
+    capabilities: '*',
     allLocations: true,
   },
   clinician: {
     key: 'clinician',
     label: 'Clinician / TC',
     modules: ['home', 'patients', 'tasks', 'schedule', 'smile'],
+    // No Services module → no service capabilities; no privileged finance/ad authority.
+    capabilities: [],
   },
   marketing: {
     key: 'marketing',
     label: 'Marketing / The Ward',
     modules: ['home', 'growth', 'performance'],
+    // Owns campaign spend, but has no Services module (cannot raise/track requests).
+    capabilities: ['ad_spend.authorize'],
   },
   workspace_admin: {
     key: 'workspace_admin',
     label: 'Workspace admin',
     modules: '*',
+    capabilities: '*',
     allLocations: true,
   },
   sx_support: {
     key: 'sx_support',
     label: 'SX support',
     modules: ['home', 'settings', 'support'],
+    // Platform support surface only; no Services module, no privileged actions.
+    capabilities: [],
   },
 };
 

@@ -18,11 +18,27 @@ export type RoleKey =
   | 'workspace_admin'
   | 'sx_support';
 
+/**
+ * Fine-grained action capabilities, enforced *in addition to* module access.
+ * Module access (`modules`) governs whether a destination is visible; a
+ * capability governs whether a privileged action inside it is permitted.
+ * Server authorization remains the source of truth — these only shape the UI.
+ */
+export type Capability =
+  | 'service.submit' // raise a service request
+  | 'service.track' // view/track requests relevant to the user
+  | 'service.authorize' // authorize a paid service / managed-service engagement
+  | 'finance.approve' // approve financials (refunds, write-offs, payouts)
+  | 'ad_spend.authorize' // authorize advertising / campaign spend
+  | 'subscription.manage'; // manage the workspace subscription / plan
+
 export interface Role {
   key: RoleKey;
   label: string;
   /** Module keys this role may see. '*' = all. */
   modules: ModuleKey[] | '*';
+  /** Privileged action capabilities this role holds. '*' = all. */
+  capabilities?: Capability[] | '*';
   /** True if this role can access all locations (leadership). */
   allLocations?: boolean;
 }

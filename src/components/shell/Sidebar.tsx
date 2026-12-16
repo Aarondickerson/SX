@@ -2,8 +2,8 @@ import { Fragment, useCallback, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { Icon, Sparkle, type IconName } from '@/components/icons';
-import { Logo } from '@/components/ui/Logo';
 import { UserMenu } from './UserMenu';
+import { WorkspaceSwitcher } from './WorkspaceSwitcher';
 import { ADMIN_NAV, NAV_GROUPS, type NavItem } from '@/lib/config';
 import { useBrand } from '@/lib/brand';
 import { useSession } from '@/lib/session';
@@ -85,12 +85,18 @@ function Item({
 }) {
   const { canAccess, moduleAvailable } = useSession();
   const IconCmp = Icon[iconFor[item.key]];
-  const available = moduleAvailable(item.key);
   const allowed = canAccess(item.key);
+  const available = moduleAvailable(item.key);
 
-  // Gated/unavailable module: locked, aria-disabled, "in discovery" (never
+  // Role-denied destinations are hidden entirely — never dimmed (Aaron ruling
+  // 2026-12-16, SX-DESIGN-NAV-001 §6a). Server authorization is authoritative;
+  // the UI only reflects it. Empty domains are dropped by SidebarContent.
+  if (!allowed) return null;
+
+  // Entitled, but the module is unavailable / in development / requires an extra
+  // subscription: retain a locked, aria-disabled "in discovery" state (never
   // opacity-only — disabled text is contrast-exempt). SX-DESIGN-NAV-001 §7.
-  if (item.gated && !available) {
+  if (!available) {
     const gatedLabel = `${item.label} — not available yet, in discovery`;
     if (collapsed) {
       return (
@@ -121,7 +127,6 @@ function Item({
   const stateClasses = ({ isActive }: { isActive: boolean }) =>
     cn(
       'transition-colors',
-      !allowed && 'opacity-40 pointer-events-none',
       isActive
         ? 'bg-plum-dim font-semibold text-plum-bright'
         : 'text-ink-sec hover:bg-elev hover:text-ink-pri',
@@ -207,6 +212,14 @@ export function SidebarContent({
   const { tip, api } = useRailTip();
   const collapsed = variant === 'rail';
 
+  // Role-scoped IA: keep only destinations the role may access, then drop any
+  // primary domain left with no accessible destinations (Aaron ruling
+  // 2026-12-16). Entitled-but-unavailable items stay (they render locked).
+  const groups = NAV_GROUPS.map((g) => ({
+    ...g,
+    items: g.items.filter((i) => canAccess(i.key)),
+  })).filter((g) => g.items.length > 0);
+
   // Global contextual-intelligence launcher (never a nav tab). For now it opens
   // the global search surface; relabels per tenant via brand.ai.
   const onLaunch = useCallback(() => {
@@ -220,7 +233,7 @@ export function SidebarContent({
     return (
       <div className="flex h-full w-[72px] flex-col items-center bg-surface">
         <div className="flex flex-col items-center gap-2 pb-2 pt-5">
-          <Logo size={28} showText={false} />
+          <WorkspaceSwitcher collapsed />
           {collapsible && (
             <button
               type="button"
@@ -238,7 +251,7 @@ export function SidebarContent({
         </div>
         <div className="mx-auto my-2 h-px w-6 bg-line" aria-hidden="true" />
         <nav aria-label="Primary" className="flex flex-1 flex-col items-center gap-0.5 overflow-y-auto px-2">
-          {NAV_GROUPS.map((g, idx) => (
+          {groups.map((g, idx) => (
             <Fragment key={g.key}>
               {idx > 0 && <div className="my-1 h-px w-6 bg-line" aria-hidden="true" />}
               {g.items.map((i) => (
@@ -265,15 +278,17 @@ export function SidebarContent({
 
   return (
     <div className="flex h-full w-[248px] flex-col bg-surface">
-      <div className="flex items-center justify-between px-4 pb-2 pt-5">
-        <Logo size={28} />
+      <div className="flex items-center gap-1 px-3 pb-2 pt-4">
+        <div className="min-w-0 flex-1">
+          <WorkspaceSwitcher />
+        </div>
         {collapsible && (
           <button
             type="button"
             onClick={onToggleCollapse}
             aria-label={toggleLabel ?? 'Collapse sidebar'}
             title={`${toggleLabel ?? 'Collapse sidebar'} (⌘\\)`}
-            className="flex h-9 w-9 items-center justify-center rounded-[10px] text-ink-sec transition-colors hover:bg-elev hover:text-ink-pri"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] text-ink-sec transition-colors hover:bg-elev hover:text-ink-pri"
           >
             <Icon.chevLeft size={18} />
           </button>
@@ -284,7 +299,7 @@ export function SidebarContent({
       </div>
       <div className="mx-4 my-3 h-px bg-line" />
       <nav aria-label="Primary" className="flex-1 space-y-0.5 overflow-y-auto px-3">
-        {NAV_GROUPS.map((g) => (
+        {groups.map((g) => (
           <div key={g.key} role="group" aria-label={g.label}>
             <div className="eyebrow px-3 pb-1 pt-3">{g.label}</div>
             {g.items.map((i) => (
