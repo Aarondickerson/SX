@@ -1,7 +1,8 @@
 import { useNavigate } from 'react-router-dom';
 import { Page } from '@/components/PageHeader';
 import { Avatar, Button, Card, StatusDot } from '@/components/ui/primitives';
-import { AIBriefing } from '@/components/AIBriefing';
+import { SixthAnswer } from '@/components/sixth/SixthAnswer';
+import type { SixthSource } from '@/lib/sixth/sources';
 import { Icon } from '@/components/icons';
 import { useDb } from '@/lib/useStore';
 import { useSession } from '@/lib/session';
@@ -28,6 +29,15 @@ export default function Home() {
   const queue = workQueue(db, locationId).slice(0, 6);
   const exc = exceptions(db, locationId);
   const sync = latestSync(db, locationId);
+
+  // Grounding evidence for the Sixth answer — revealed only on demand via
+  // "View sources" and gated by server-enforced module access.
+  const groundingSources: SixthSource[] = queue.slice(0, 4).map(({ task, contact }) => ({
+    id: task.id,
+    label: contact ? `${contact.firstName} ${contact.lastName} — ${task.title}` : task.title,
+    kind: 'task',
+    freshness: isOverdue(task.dueAt) ? 'overdue' : `due ${relTime(task.dueAt)}`,
+  }));
 
   const firstName = user?.name.split(' ')[0] ?? 'there';
   const scopeLabel = locationId === 'all' ? 'All locations' : location?.name ?? '';
@@ -57,12 +67,22 @@ export default function Home() {
       </div>
 
       <div className="mb-5">
-        <AIBriefing action={{ label: 'Review what needs attention', onClick: () => nav('/inbox') }}>
+        <SixthAnswer
+          actions={[
+            { label: 'Review what needs attention', onClick: () => nav('/inbox'), primary: true },
+          ]}
+          limitation={
+            sync
+              ? undefined
+              : 'Eaglesoft sync status is unavailable, so some counts may be out of date.'
+          }
+          sources={{ module: 'patients', candidates: groundingSources }}
+        >
           {k.followUpsOverdue + k.unconfirmed} items need attention: {k.followUpsOverdue} overdue follow-up
           {k.followUpsOverdue === 1 ? '' : 's'}, {k.unconfirmed} unconfirmed visit
           {k.unconfirmed === 1 ? '' : 's'}.{' '}
-          {sync ? `Eaglesoft synced ${relTime(sync)}.` : 'Eaglesoft sync status unavailable.'}
-        </AIBriefing>
+          {sync ? `Eaglesoft synced ${relTime(sync)}.` : ''}
+        </SixthAnswer>
       </div>
 
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">

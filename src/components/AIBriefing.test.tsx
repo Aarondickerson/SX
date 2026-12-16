@@ -41,19 +41,15 @@ describe('AIBriefing (Sixth, U14)', () => {
     expect(onClick).toHaveBeenCalledOnce();
   });
 
-  it('keeps provenance hidden by default (response-first) and shows it only when opened', () => {
-    const { rerender } = renderBriefing(
-      <AIBriefing provenance={<span>Source: appointments</span>}>Answer.</AIBriefing>,
+  it('renders the optional footer slot inside the card', () => {
+    renderBriefing(
+      <AIBriefing footer={<span>Footer slot content</span>}>Answer.</AIBriefing>,
     );
-    expect(screen.queryByText('Source: appointments')).not.toBeInTheDocument();
+    expect(screen.getByText('Footer slot content')).toBeInTheDocument();
+  });
 
-    rerender(
-      <BrandProvider>
-        <AIBriefing provenance={<span>Source: appointments</span>} sourcesOpen>
-          Answer.
-        </AIBriefing>
-      </BrandProvider>,
-    );
-    expect(screen.getByText('Source: appointments')).toBeInTheDocument();
+  it('omits the footer region when no footer is provided', () => {
+    renderBriefing(<AIBriefing>Answer only.</AIBriefing>);
+    expect(screen.queryByText('Footer slot content')).not.toBeInTheDocument();
   });
 });
