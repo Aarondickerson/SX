@@ -1,0 +1,58 @@
+name: Deploy (Vercel) — TEMPLATE
+
+# TEMPLATE / INERT until the secrets + GitHub Environments below are configured.
+# Manual-trigger only (workflow_dispatch) — it never runs on push, so it causes
+# no live effect by default. It references secrets BY NAME only; no values live
+# here. See docs/sx-env-secret-strategy.md and .github/SECRETS.md.
+#
+# Prerequisites before enabling:
+#   - GitHub Environments `staging` and `production` created (production with
+#     required reviewers / protection rules).
+#   - Per-Environment variables: VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY.
+#   - Repo secrets: VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID.
+#   - The service-role key / DB URL are NOT used here (client build only).
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment
+        required: true
+        type: choice
+        options: [staging, production]
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Build & deploy (${{ inputs.environment }})
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}   # selects that Environment's vars/secrets
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Build client (PUBLIC vars only — no secret enters this step)
+        run: npm run build:${{ inputs.environment }}
+        env:
+          VITE_APP_ENV: ${{ inputs.environment }}
+          VITE_DATA_BACKEND: supabase
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+          # Intentionally absent: SUPABASE_SERVICE_ROLE_KEY, SUPABASE_DB_URL.
+
+      - name: Deploy to Vercel
+        run: |
+          npx vercel pull --yes --environment="${{ inputs.environment == 'production' && 'production' || 'preview' }}" --token "$VERCEL_TOKEN"
+          npx vercel build ${{ inputs.environment == 'production' && '--prod' || '' }} --token "$VERCEL_TOKEN"
+          npx vercel deploy --prebuilt ${{ inputs.environment == 'production' && '--prod' || '' }} --token "$VERCEL_TOKEN"
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
