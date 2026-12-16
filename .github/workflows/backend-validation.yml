@@ -98,6 +98,48 @@ jobs:
           echo "$ERR"
           echo "$ERR" | grep -q 'module_denied' || { echo 'FAIL: RPC did not enforce module gate (H2/H3 regression)'; exit 1; }
           echo 'RPC authorization OK'
+      - name: Assert tasks/activity read models + RPCs (U01/U02)
+        run: |
+          set -euo pipefail
+          DBC="$(docker ps --filter name=supabase_db --format '{{.Names}}' | head -1)"
+          # task_board is tenant-scoped (A admin sees A's task, not B's).
+          OUT="$(docker exec -i "$DBC" psql -U postgres -d postgres -At <<'SQL'
+          begin;
+            set local role authenticated;
+            select set_config('request.jwt.claims','{"sub":"aaaa0001-0000-0000-0000-000000000000"}',true);
+            select 'A_tasks='||count(*) from task_board where title='Call Ada back';
+            select 'A_sees_B_task='||count(*) from task_board where title='Email Bob';
+          rollback;
+          SQL
+          )"
+          echo "$OUT"
+          echo "$OUT" | grep -qx 'A_tasks=1'       || { echo 'FAIL: task_board tenant read'; exit 1; }
+          echo "$OUT" | grep -qx 'A_sees_B_task=0' || { echo 'FAIL: task_board cross-tenant leak'; exit 1; }
+          # create_task is idempotent (same key => exactly one new task).
+          IDEM="$(docker exec -i "$DBC" psql -U postgres -d postgres -At <<'SQL'
+          begin;
+            set local role authenticated;
+            select set_config('request.jwt.claims','{"sub":"aaaa0002-0000-0000-0000-000000000000"}',true);
+            select create_task('11111111-1111-1111-1111-111111111111','a0000000-0000-0000-0000-0000000000c1','Idem task','followup',null);
+            select create_task('11111111-1111-1111-1111-111111111111','a0000000-0000-0000-0000-0000000000c1','Idem task','followup',null);
+            select 'idem_rows='||count(*) from tasks where title='Idem task';
+          rollback;
+          SQL
+          )"
+          echo "$IDEM"
+          echo "$IDEM" | grep -qx 'idem_rows=1' || { echo 'FAIL: create_task not idempotent'; exit 1; }
+          # marketing (no patients module) must be refused by create_task.
+          ERR2="$(docker exec -i "$DBC" psql -U postgres -d postgres -At <<'SQL' 2>&1 || true
+          begin;
+            set local role authenticated;
+            select set_config('request.jwt.claims','{"sub":"aaaa0003-0000-0000-0000-000000000000"}',true);
+            select create_task(gen_random_uuid(),'a0000000-0000-0000-0000-0000000000c1','No module','followup',null);
+          rollback;
+          SQL
+          )"
+          echo "$ERR2"
+          echo "$ERR2" | grep -q 'module_denied' || { echo 'FAIL: create_task did not enforce module gate'; exit 1; }
+          echo 'Tasks/activity read models + RPCs OK'
       - name: Stop local stack
         if: always()
         run: supabase stop --no-backup || true

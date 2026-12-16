@@ -10,6 +10,8 @@ import type {
   LeadSource,
   PipelineStageKey,
   Provenance,
+  TaskKind,
+  TaskStatus,
 } from '../types';
 
 export interface ContactRow {
@@ -67,6 +69,32 @@ export interface IntakeInquiryArgs {
 export interface MoveStageArgs {
   p_entry: string;
   p_to_stage_key: PipelineStageKey;
+}
+
+/** A task joined with its contact's name (task_board read model). */
+export interface TaskBoardRow {
+  id: string;
+  workspace_id: string;
+  location_id: string;
+  contact_id: string | null;
+  title: string;
+  kind: string;
+  status: TaskStatus;
+  assignee_id: string | null;
+  due_at: string | null;
+  created_at: string;
+  completed_at: string | null;
+  contact_first_name: string | null;
+  contact_last_name: string | null;
+}
+
+/** Arguments for the create_task RPC (server-authoritative; idempotent). */
+export interface CreateTaskArgs {
+  p_key: string;
+  p_contact: string;
+  p_title: string;
+  p_kind: TaskKind;
+  p_due: string | null;
 }
 
 /** The caller's own membership joined with its role modules (my_membership view). */

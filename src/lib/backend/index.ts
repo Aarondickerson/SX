@@ -11,4 +11,6 @@ export type {
   MoveStageArgs,
   MembershipRow,
   LocationRow,
+  TaskBoardRow,
+  CreateTaskArgs,
 } from './types';

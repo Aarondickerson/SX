@@ -7,11 +7,24 @@
  * caller's workspace/location/role. This layer never sends a client-supplied
  * workspace_id — scope is derived from the authenticated session.
  */
-import type { Contact, PipelineStageKey } from '../types';
+import type { Activity, Contact, PipelineStageKey, Task } from '../types';
 import type { NewInquiryInput } from '../actions';
 import { getBackendClient, type BackendClient, type PostgrestError } from './client';
-import { toContact, toIntakeArgs } from './mappers';
-import type { ContactWithPipelineRow, LocationRow, MembershipRow } from './types';
+import {
+  toContact,
+  toActivity,
+  toIntakeArgs,
+  toTask,
+  toCreateTaskArgs,
+  type NewTaskInput,
+} from './mappers';
+import type {
+  ActivityRow,
+  ContactWithPipelineRow,
+  LocationRow,
+  MembershipRow,
+  TaskBoardRow,
+} from './types';
 
 /** Thrown when the server refuses on RLS / module / location / session grounds. */
 export class PermissionError extends Error {}
@@ -83,6 +96,72 @@ export async function listContacts(
     .order('created_at', { ascending: false });
   if (error) throw mapError(error);
   return (data ?? []).map(toContact);
+}
+
+/**
+ * List tasks with their contact's name, scoped by RLS to the caller's
+ * tenant/locations. Reads the `task_board` read model (security_invoker), so
+ * the UI never widens its own scope.
+ */
+export async function listTasks(
+  client: BackendClient = getBackendClient(),
+): Promise<Task[]> {
+  const { data, error } = await client
+    .from('task_board')
+    .select<TaskBoardRow>('*')
+    .order('created_at', { ascending: false });
+  if (error) throw mapError(error);
+  return (data ?? []).map(toTask);
+}
+
+/**
+ * List the activity feed (append-only), scoped by RLS to the caller's
+ * tenant/locations. Reads the `activity_feed` read model (security_invoker).
+ */
+export async function listActivities(
+  client: BackendClient = getBackendClient(),
+): Promise<Activity[]> {
+  const { data, error } = await client
+    .from('activity_feed')
+    .select<ActivityRow>('*')
+    .order('created_at', { ascending: false });
+  if (error) throw mapError(error);
+  return (data ?? []).map(toActivity);
+}
+
+/**
+ * Create a task against a contact atomically + idempotently (logs a
+ * 'task_created' activity server-side). `idempotencyKey` must be stable across
+ * retries of the same submission. Returns the new task id.
+ */
+export async function createTask(
+  input: NewTaskInput,
+  idempotencyKey: string,
+  client: BackendClient = getBackendClient(),
+): Promise<string> {
+  const { data, error } = await client.rpc<string>(
+    'create_task',
+    toCreateTaskArgs(input, idempotencyKey) as unknown as Record<string, unknown>,
+  );
+  if (error) throw mapError(error);
+  if (!data) throw new BackendError('create_task returned no id');
+  return data;
+}
+
+/**
+ * Toggle a task open/done (append-only completion history server-side). Mirrors
+ * the local toggleTask: 'task_completed' on done, 'task_created' on reopen.
+ */
+export async function setTaskStatus(
+  taskId: string,
+  done: boolean,
+  client: BackendClient = getBackendClient(),
+): Promise<void> {
+  const { error } = await client.rpc<null>('set_task_status', {
+    p_task: taskId,
+    p_done: done,
+  });
+  if (error) throw mapError(error);
 }
 
 /**
