@@ -43,7 +43,7 @@ npm run typecheck   # tsc --noEmit
 |---|---|---|
 | **WFD-01** Identity & shell | Login + MFA, Location selector, app shell | Role + location context, responsive sidebar/drawer, permission-guarded routes |
 | **WFD-02** Patients & inquiries | Directory, Record (drawer + full page), New inquiry, Pipeline, Tasks & activity | Create inquiry (Zod + live duplicate detection), drag stages (dnd-kit), complete tasks, notes, activity timeline — all persist |
-| **WFD-04** Home | Daily work queue | KPIs, SX Intelligence briefing, prioritized queue, exception alerts |
+| **WFD-04** Home | Daily work queue | KPIs, Sixth briefing, prioritized queue, exception alerts |
 | **WFD-08** Growth | Marketing + paid ads | SMS/email blasts, Google/Meta spend, reconciled acquisition funnel |
 | Performance | Reporting | Production, booked-vs-attended (Recharts) |
 | Schedule | Eaglesoft mirror | Read-only, stale/offline banner, pending ≠ confirmed |
@@ -58,7 +58,7 @@ npm run typecheck   # tsc --noEmit
 - Inquiry ≠ patient ≠ appointment; **no auto-create of a clinical patient, no auto-merge**.
 - Source / freshness / confidence shown; **unknown ≠ zero**; external pending work is never shown as complete.
 - Full state coverage: loading / empty / stale / error / permission-denied.
-- AI (**SX Intelligence**) is labeled, advisory, reviewable — no diagnosis, no invented availability.
+- AI (**Sixth**) is labeled, advisory, reviewable — no diagnosis, no invented availability.
 
 ## Project layout
 
