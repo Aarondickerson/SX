@@ -4,10 +4,13 @@ name: Backend validation
 # LOCAL/synthetic only — this workflow NEVER links or pushes to a remote
 # Supabase project. No production migrations.
 on:
+  # Run on every PR (and every push to main) regardless of changed paths, so the
+  # "Unit & DB (pglite)" and "Migrations + RLS on Postgres" checks ALWAYS report.
+  # Required status checks that never run would otherwise block path-unrelated PRs
+  # (docs-only / workflow-only) forever ("Expected — Waiting for status to report").
   push:
-    paths: ['supabase/**', 'tests/**', 'src/**', 'package.json', 'package-lock.json', '.github/workflows/backend-validation.yml']
+    branches: [main]
   pull_request:
-    paths: ['supabase/**', 'tests/**', 'src/**', 'package.json', 'package-lock.json']
   workflow_dispatch: {}
   workflow_call: {}       # reusable from other workflows
 
