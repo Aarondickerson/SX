@@ -29,7 +29,12 @@ export interface Brand {
   tagline: string;
   /** <html> theme class. */
   themeClass: string;
-  /** AI assistant label. */
+  /**
+   * AI assistant display name. Canonical default is "Sixth" across brands;
+   * a tenant-specific name is supported only as an explicit white-label
+   * exception (never auto-derived per tenant). Product-naming only — this does
+   * not rename DB tables, API identifiers, the Intelligence architecture, or routes.
+   */
   ai: string;
 }
 
@@ -42,7 +47,7 @@ export const BRANDS: Record<BrandId, Brand> = {
     product: 'WFD Connect',
     tagline: 'White-label front-office workspace for Woodlands Family Dental.',
     themeClass: 'theme-wfd',
-    ai: 'SX Intelligence',
+    ai: 'Sixth',
   },
   sx: {
     id: 'sx',
@@ -52,7 +57,7 @@ export const BRANDS: Record<BrandId, Brand> = {
     product: 'SX Core',
     tagline: 'The business experience platform. One operating workspace for every front office.',
     themeClass: 'theme-sx',
-    ai: 'SX Intelligence',
+    ai: 'Sixth',
   },
 };
 

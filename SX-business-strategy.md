@@ -71,7 +71,7 @@ SX is one extensible platform, not five independent codebases. Shared services s
 |---|---|
 | SX Core | Customer records, CRM, tasks, accounts, permissions and workspaces |
 | SX Connect | External APIs, integrations and synchronization |
-| SX Intelligence | AI assistants, specialized engines and recommendations |
+| Sixth | AI assistants, specialized engines and recommendations |
 | SX Automate | Workflows, triggers and automated actions |
 | SX Insights | Reporting, analytics and performance |
 | SX Meter | Credits, usage, subscriptions and cost controls |
