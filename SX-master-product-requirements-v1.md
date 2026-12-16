@@ -205,7 +205,7 @@ SX corporate brand / Experts / Academy / TCI acquisition
                          |
                   SX Control (internal)
                          |
-       SX Core + Connect + Intelligence + Automate
+       SX Core + Connect + Sixth + Automate
                  + Insights + Meter
                          |
          Industry templates and specialized modules
@@ -219,7 +219,7 @@ SX corporate brand / Experts / Academy / TCI acquisition
 |---|---|---|
 | SX Core | Tenant provisioning, brand configuration, roles, records, tasks, pipelines, shell and reusable components | P0 |
 | SX Connect | Integration registry, adapter contracts, mapping, synchronization, retries and monitoring | P0 foundation; provider-specific scope conditional |
-| SX Intelligence | Governed AI orchestration, voice agents, summaries, specialized AI engines, approved knowledge retrieval | P0 sandbox; P1 production modules |
+| Sixth (contextual AI capability; formerly "SX Intelligence") | Governed AI orchestration, voice agents, summaries, specialized AI engines, approved knowledge retrieval | P0 sandbox; P1 production modules |
 | SX Automate | Deterministic workflows, triggers, reminders, human approvals, deduplication | P0 basic tasks; P1 integrations |
 | SX Insights | Operational reports, KPI definitions, source attribution, data freshness and financial views | P0 aggregate; P1 reconciled domain metrics |
 | SX Meter | Consumption ledger, credits, budgets, notifications, hard caps and cost reconciliation | P0 controls before metered usage |

@@ -608,9 +608,9 @@ For appointment writes, use an authorized Eaglesoft integration and confirm the 
 
 Use approved providers and contracts for PMS, voice, SMS/email, insurance, payments and AI generation. Validate capability-level API access, licensing, security, pricing, rate limits and failure behavior before production. No live patient data during unapproved demonstrations. Clinical workflows, insurance, payment reconciliation, call recording and media retention require separate validation and acceptance.
 
-## 11. SX Intelligence
+## 11. Sixth
 
-AI is embedded in workflows, not just an isolated chatbot.
+Sixth (the contextual AI capability, formerly "SX Intelligence") is embedded in workflows, not just an isolated chatbot.
 
 | Intelligence area | Function |
 |---|---|

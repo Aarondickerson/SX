@@ -28,7 +28,7 @@ One location context; permission/module-aware nav; global search returns only au
 - Show source, freshness, confidence; "unknown != zero"; never show pending external work as complete.
 - Human fallback for failed integrations, uncertain AI, urgent requests, denied access.
 - Full state coverage: loading / empty / stale / error / permission-denied / pending / conflict / success. Keyboard + screen-reader + contrast; never rely on drag/hover/color alone.
-- AI (SX Intelligence) is labeled, reviewable, advisory. No diagnosis, no invented availability.
+- AI (Sixth) is labeled, reviewable, advisory. No diagnosis, no invented availability.
 
 ## Data authority (source of truth)
 Eaglesoft: clinical identity/chart/schedule. SX: inquiries, tasks, acquisition process, operational history. Providers: calls, messages, media, ad spend, eligibility/payment (reference + reconciliation only).

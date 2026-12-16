@@ -58,25 +58,25 @@
     },
     "stage04Screens": {
       "patientsList": { "screenId": "59:2", "contentId": "59:88", "x": 13000, "y": 0, "theme": "SX plum light", "demo": "WFD dental" },
-      "darkL1_recordsIntel": { "screenId": "61:2", "x": 13000, "y": 1200, "theme": "dark", "note": "Patients list + Intelligence rail" },
-      "darkL2_customer360": { "screenId": "62:2", "x": 14750, "y": 1200, "theme": "dark", "note": "Customer 360 detail + inline Intelligence" },
-      "darkL3_intelHome": { "screenId": "63:2", "x": 16500, "y": 1200, "theme": "dark", "note": "Intelligence-forward Overview/Home" }
+      "darkL1_recordsIntel": { "screenId": "61:2", "x": 13000, "y": 1200, "theme": "dark", "note": "Patients list + Sixth rail" },
+      "darkL2_customer360": { "screenId": "62:2", "x": 14750, "y": 1200, "theme": "dark", "note": "Customer 360 detail + inline Sixth" },
+      "darkL3_intelHome": { "screenId": "63:2", "x": 16500, "y": 1200, "theme": "dark", "note": "Sixth-forward Overview/Home" }
     },
     "wfdConnectSlice": {
       "note": "High-fi P0 vertical slice S01-S08, dark-first, SX plum, 1600x1024 (login/loc 1440). Brief: /Users/aadicker/Desktop/SX/WFD-Connect-design-alignment-v1.md",
       "S01_login": { "screenId": "71:2", "x": 13000, "y": 2600 },
       "S02_locationSelector": { "screenId": "71:36", "x": 14650, "y": 2600 },
-      "S03_home": { "screenId": "72:2", "x": 13000, "y": 3800, "note": "Daily work queue, SX Intelligence briefing, KPIs, schedule preview, exceptions" },
+      "S03_home": { "screenId": "72:2", "x": 13000, "y": 3800, "note": "Daily work queue, Sixth briefing, KPIs, schedule preview, exceptions" },
       "S04_directory": { "screenId": "74:2", "x": 14750, "y": 3800, "note": "People directory table; inquiry vs patient type badge, source/freshness/confidence columns; header has no divider line, 20px vertical padding" },
-      "S05_newInquiry": { "screenId": "78:2", "x": 16500, "y": 3800, "note": "Centered modal over scrim; left form, right SX Intelligence duplicate-review with match confidence + link/create-new; never auto-merge" },
-      "S06a_recordDrawer": { "screenId": "79:2", "x": 13000, "y": 5000, "note": "Right-side 452px drawer over scrim; header+status+freshness, Intelligence suggestion, details facts, recent activity, footer Call/Message/Open full record" },
-      "S06b_record360": { "screenId": "80:2", "x": 14600, "y": 5000, "note": "Full Customer-360 page; sidebar+topbar breadcrumb, profile header+actions, left Overview/Appointments(Eaglesoft SoT)/Activity, right Intelligence+NBA/Tasks/Record details" },
-      "S07_growth": { "screenId": "83:2", "x": 13000, "y": 6200, "note": "Growth = Marketing & campaigns (REPLACED pipeline Kanban 81:2, removed). SX Intelligence campaign suggestion, KPIs (leads/CPL/ad spend/SMS reply), 4 channel cards (SMS/Email/Meta Ads/Google Ads), campaigns table w/ channel+status+reach+leads+spend" },
+      "S05_newInquiry": { "screenId": "78:2", "x": 16500, "y": 3800, "note": "Centered modal over scrim; left form, right Sixth duplicate-review with match confidence + link/create-new; never auto-merge" },
+      "S06a_recordDrawer": { "screenId": "79:2", "x": 13000, "y": 5000, "note": "Right-side 452px drawer over scrim; header+status+freshness, Sixth suggestion, details facts, recent activity, footer Call/Message/Open full record" },
+      "S06b_record360": { "screenId": "80:2", "x": 14600, "y": 5000, "note": "Full Customer-360 page; sidebar+topbar breadcrumb, profile header+actions, left Overview/Appointments(Eaglesoft SoT)/Activity, right Sixth+NBA/Tasks/Record details" },
+      "S07_growth": { "screenId": "83:2", "x": 13000, "y": 6200, "note": "Growth = Marketing & campaigns (REPLACED pipeline Kanban 81:2, removed). Sixth campaign suggestion, KPIs (leads/CPL/ad spend/SMS reply), 4 channel cards (SMS/Email/Meta Ads/Google Ads), campaigns table w/ channel+status+reach+leads+spend" },
       "S08_tasks": { "screenId": "82:2", "x": 14920, "y": 6200, "note": "Tasks & activity; tabs My tasks/Team/Notes/Activity; grouped Overdue/Due today/Upcoming w/ patient chips+priority+owner; right rail quick-note composer + team activity feed (incl AI)" }
     },
     "navChange": "Renamed left-nav 'Inbox' -> 'Tasks & activity' across all screens (8 nodes). Pipeline Kanban (was S07, 81:2) removed; Growth refocused on marketing/campaigns.",
     "wfdSkin": {
-      "note": "White-label WFD brand skin (light, luxury editorial) of the SX platform. Demonstrates theming. Per WFD-05 proposal: no SX marks, AI relabeled 'WFD Intelligence', nav adds 'Insurance & Payments', 'DEMO DATA' gold tag shown. Row y=8800.",
+      "note": "White-label WFD brand skin (light, luxury editorial) of the SX platform. Demonstrates theming. Per WFD-05 proposal: no SX marks, AI labeled 'Sixth' (canonical default; no per-tenant relabel), nav adds 'Insurance & Payments', 'DEMO DATA' gold tag shown. Row y=8800.",
       "palette": { "canvas": "#F4F3ED", "surface": "#FFFFFF", "elev": "#ECEBE2", "line": "#DEE3DF", "soft": "#F1F0E9", "tPri_deepTeal": "#18383F", "tSec_muted": "#52696D", "tTer": "#95A3A2", "teal_mid": "#438F99", "tealDim": "#E4EDEC", "tealLine": "#C9DAD8", "gold": "#B28A37", "green": "#2F8F66", "amber": "#B07E22", "red": "#BF4D3A" },
       "home": { "screenId": "100:2", "x": 13000, "y": 8800 },
       "directory": { "screenId": "101:2", "x": 14750, "y": 8800 },
@@ -85,9 +85,9 @@
     "mobile": {
       "note": "Mobile = RESPONSIVE WEB VIEW of the desktop site (per user correction), NOT a native app. SX dark brand, 390x844 phone frames, row y=10200. Web chrome: webHeader() = hamburger (collapses desktop sidebar) + WFD Connect wordmark + search/bell/avatar; bottom border. NO iOS status bar, NO bottom tab nav, NO FAB. Content stacks full-width; desktop table reflows to stacked row-blocks. Native prototype frames (104:2/104:54/104:176/105:2/105:124) were DELETED and replaced.",
       "login": { "screenId": "106:2", "x": 13000, "note": "centered responsive card, no webHeader; wordmark(46) + email/password + Continue + 2-step note" },
-      "home": { "screenId": "106:38", "x": 13510, "note": "webHeader + stacked: greeting+Creekside chip, WFD Intelligence briefing, 2x2 KPI grid, work queue, Needs attention" },
+      "home": { "screenId": "106:38", "x": 13510, "note": "webHeader + stacked: greeting+Creekside chip, Sixth briefing, 2x2 KPI grid, work queue, Needs attention" },
       "directory": { "screenId": "106:172", "x": 14020, "note": "webHeader + People head (search+filter+plus, All/Patients/Inquiries tabs) + table REFLOWED to stacked row-blocks (avatar+name+badge, status line, Source/Last activity/Confidence meta)" },
-      "record": { "screenId": "107:2", "x": 14530, "note": "webHeader + breadcrumb (back People / Jamie Lee) + stacked profile, Call/Message/Schedule, WFD Intelligence, Overview, Appointments" },
+      "record": { "screenId": "107:2", "x": 14530, "note": "webHeader + breadcrumb (back People / Jamie Lee) + stacked profile, Call/Message/Schedule, Sixth, Overview, Appointments" },
       "newInquiry": { "screenId": "107:128", "x": 15040, "note": "fullscreen modal: title+close header, stacked form, Possible matches (link), sticky footer Create inquiry" },
       "menuDrawer": { "screenId": "107:191", "x": 15550, "note": "collapsed-sidebar open state: 310w off-canvas drawer (wordmark+close, Creekside switcher, 7 nav items Home active, user row) + scrim over content" }
     },
