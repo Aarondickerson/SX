@@ -38,11 +38,21 @@ export const LOCATIONS: Location[] = [
   },
 ];
 
+/**
+ * Role → module + capability matrix (SX-DESIGN-NAV-001 §6a, Aaron ruling
+ * 2026-12-16). `modules` controls destination visibility (role-denied nodes are
+ * hidden, never dimmed); `capabilities` gates privileged actions. Front-office
+ * staff can raise and track Service requests, but financial approvals, ad spend,
+ * paid-service authorization and subscription management are reserved for
+ * explicitly authorized roles. Server authorization is authoritative; this only
+ * shapes the UI (reflects, never grants).
+ */
 export const ROLES: Record<RoleKey, Role> = {
   front_office: {
     key: 'front_office',
     label: 'Front office',
-    modules: ['home', 'patients', 'schedule', 'inbox', 'smile', 'support'],
+    modules: ['home', 'patients', 'tasks', 'schedule', 'smile', 'services', 'support'],
+    capabilities: ['service.submit', 'service.track'],
   },
   office_manager: {
     key: 'office_manager',
@@ -50,41 +60,51 @@ export const ROLES: Record<RoleKey, Role> = {
     modules: [
       'home',
       'patients',
+      'tasks',
       'schedule',
-      'inbox',
       'smile',
       'growth',
       'performance',
+      'services',
       'settings',
       'support',
     ],
+    capabilities: ['service.submit', 'service.track', 'service.authorize', 'ad_spend.authorize'],
   },
   leadership: {
     key: 'leadership',
     label: 'Leadership',
     modules: '*',
+    capabilities: '*',
     allLocations: true,
   },
   clinician: {
     key: 'clinician',
     label: 'Clinician / TC',
-    modules: ['home', 'patients', 'schedule', 'smile'],
+    modules: ['home', 'patients', 'tasks', 'schedule', 'smile'],
+    // No Services module → no service capabilities; no privileged finance/ad authority.
+    capabilities: [],
   },
   marketing: {
     key: 'marketing',
     label: 'Marketing / The Ward',
     modules: ['home', 'growth', 'performance'],
+    // Owns campaign spend, but has no Services module (cannot raise/track requests).
+    capabilities: ['ad_spend.authorize'],
   },
   workspace_admin: {
     key: 'workspace_admin',
     label: 'Workspace admin',
     modules: '*',
+    capabilities: '*',
     allLocations: true,
   },
   sx_support: {
     key: 'sx_support',
     label: 'SX support',
     modules: ['home', 'settings', 'support'],
+    // Platform support surface only; no Services module, no privileged actions.
+    capabilities: [],
   },
 };
 
@@ -96,21 +116,69 @@ export interface NavItem {
   gated?: boolean;
 }
 
-export const NAV: NavItem[] = [
-  { key: 'home', label: 'Home', path: '/home' },
-  { key: 'patients', label: 'Patients', path: '/patients' },
-  { key: 'schedule', label: 'Schedule', path: '/schedule' },
-  { key: 'inbox', label: 'Tasks & activity', path: '/inbox' },
-  { key: 'smile', label: 'Smile Studio', path: '/smile' },
-  { key: 'growth', label: 'Growth', path: '/growth' },
-  { key: 'performance', label: 'Performance', path: '/performance' },
-  { key: 'insurance', label: 'Insurance & Payments', path: '/insurance', gated: true },
+export interface NavGroup {
+  /** Stable id for the primary domain. */
+  key: string;
+  /** Group eyebrow (expanded) / tooltip domain label (collapsed). */
+  label: string;
+  items: NavItem[];
+}
+
+/**
+ * Two-level IA (SX-DESIGN-NAV-001 §2, approved): six icon-only primary domains
+ * (Work, Operations, Growth & Marketing, Analytics, Services, Admin) each with a
+ * text-based secondary navigation. Admin renders separately in the footer /
+ * rail-above-user (see ADMIN_NAV). The contextual intelligence ("Sixth") is a
+ * global launcher, never a nav tab (§3).
+ */
+export const NAV_GROUPS: NavGroup[] = [
+  {
+    key: 'work',
+    label: 'Work',
+    items: [
+      { key: 'home', label: 'Home', path: '/home' },
+      { key: 'patients', label: 'Patients', path: '/patients' },
+      { key: 'tasks', label: 'Tasks & activity', path: '/tasks' },
+    ],
+  },
+  {
+    key: 'operations',
+    label: 'Operations',
+    items: [
+      { key: 'schedule', label: 'Schedule', path: '/schedule' },
+      // Comms Inbox (U05/U06) is not yet available; it renders gated ("in
+      // discovery"). The interim `/inbox` → `/tasks` redirect lives in App.
+      { key: 'inbox', label: 'Inbox', path: '/inbox', gated: true },
+      { key: 'insurance', label: 'Insurance & payments', path: '/insurance', gated: true },
+    ],
+  },
+  {
+    key: 'growth',
+    label: 'Growth & marketing',
+    items: [
+      { key: 'growth', label: 'Growth', path: '/growth' },
+      { key: 'smile', label: 'Smile Studio', path: '/smile' },
+    ],
+  },
+  {
+    key: 'analytics',
+    label: 'Analytics',
+    items: [{ key: 'performance', label: 'Performance', path: '/performance' }],
+  },
+  {
+    key: 'services',
+    label: 'Services',
+    items: [
+      { key: 'services', label: 'Service requests', path: '/services' },
+      { key: 'support', label: 'Support', path: '/support' },
+    ],
+  },
 ];
 
-export const SECONDARY_NAV: NavItem[] = [
+/** Admin domain — rendered in the expanded footer and the collapsed rail (above the user). */
+export const ADMIN_NAV: NavItem[] = [
   { key: 'settings', label: 'Settings', path: '/settings' },
-  { key: 'billing', label: 'Usage & Billing', path: '/billing' },
-  { key: 'support', label: 'Support', path: '/support' },
+  { key: 'billing', label: 'Usage & billing', path: '/billing' },
 ];
 
 export const STAGES: { key: PipelineStageKey; label: string }[] = [
@@ -174,12 +242,14 @@ export const DEFAULT_USER_ID = 'u_aadi';
 export const AVAILABLE_MODULES: Record<ModuleKey, boolean> = {
   home: true,
   patients: true,
+  tasks: true,
   schedule: true,
-  inbox: true,
+  inbox: false, // comms Inbox (U05/U06) — in discovery; distinct from Tasks & activity
   smile: true,
   growth: true,
   performance: true,
   insurance: false, // P2 — discovery only
+  services: true,
   settings: true,
   billing: true,
   support: true,

@@ -14,7 +14,7 @@ import {
   ROLES,
   USERS,
 } from './config';
-import type { ID, Location, ModuleKey, RoleKey, Session, User } from './types';
+import type { Capability, ID, Location, ModuleKey, RoleKey, Session, User } from './types';
 import { isSupabaseBackend } from './backend/env';
 
 const SKEY = 'wfd-connect:session:v1';
@@ -45,6 +45,8 @@ interface SessionCtx {
   switchUser: (id: ID) => void;
   canAccess: (module: ModuleKey) => boolean;
   moduleAvailable: (module: ModuleKey) => boolean;
+  /** Privileged action capability check (UI reflection of server authz). */
+  can: (capability: Capability) => boolean;
 }
 
 const Ctx = createContext<SessionCtx | null>(null);
@@ -220,6 +222,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  // Capability check. Server authorization remains authoritative; this only
+  // mirrors it so the UI can hide/disable privileged actions the role lacks.
+  const can = useCallback(
+    (capability: Capability) => {
+      if (!user) return false;
+      const caps = ROLES[user.role]?.capabilities;
+      return caps === '*' || !!caps?.includes(capability);
+    },
+    [user],
+  );
+
   const value: SessionCtx = {
     session,
     user,
@@ -236,6 +249,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     switchUser,
     canAccess,
     moduleAvailable,
+    can,
   };
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

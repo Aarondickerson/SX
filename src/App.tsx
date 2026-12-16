@@ -16,7 +16,7 @@ import Performance from '@/pages/Performance';
 import Schedule from '@/pages/Schedule';
 import Settings from '@/pages/Settings';
 import NotFound from '@/pages/NotFound';
-import { Billing, Insurance, SmileStudio, Support } from '@/pages/stubs';
+import { Billing, Insurance, ServiceRequests, SmileStudio, Support } from '@/pages/stubs';
 
 function Guard({ module, children }: { module: ModuleKey; children: JSX.Element }) {
   const { canAccess, user } = useSession();
@@ -40,12 +40,17 @@ export default function App() {
         <Route path="/patients/pipeline" element={<Navigate to="/patients?view=board" replace />} />
         <Route path="/pipeline" element={<Navigate to="/patients?view=board" replace />} />
         <Route path="/patients/:id" element={<Guard module="patients"><Record /></Guard>} />
+        {/* Tasks & activity is canonical at /tasks (Work). Interim redirect keeps
+            the old /inbox bookmark resolving until the comms Inbox (U05/U06)
+            ships and reclaims /inbox. SX-DESIGN-NAV-001 §4/§9.1. */}
+        <Route path="/tasks" element={<Guard module="tasks"><Tasks /></Guard>} />
+        <Route path="/inbox" element={<Navigate to="/tasks" replace />} />
         <Route path="/schedule" element={<Guard module="schedule"><Schedule /></Guard>} />
-        <Route path="/inbox" element={<Guard module="inbox"><Tasks /></Guard>} />
         <Route path="/smile" element={<Guard module="smile"><SmileStudio /></Guard>} />
         <Route path="/growth" element={<Guard module="growth"><Growth /></Guard>} />
         <Route path="/performance" element={<Guard module="performance"><Performance /></Guard>} />
         <Route path="/insurance" element={<Insurance />} />
+        <Route path="/services" element={<Guard module="services"><ServiceRequests /></Guard>} />
         <Route path="/settings" element={<Guard module="settings"><Settings /></Guard>} />
         <Route path="/billing" element={<Guard module="billing"><Billing /></Guard>} />
         <Route path="/support" element={<Guard module="support"><Support /></Guard>} />

@@ -54,6 +54,8 @@ export const Icon = {
   settings: (p: IconProps) => base({ ...p, children: <><circle cx="10" cy="10" r="2.5" /><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M15.3 4.7l-1.4 1.4M6.1 13.9l-1.4 1.4" /></> }),
   billing: (p: IconProps) => base({ ...p, children: <><rect x="3" y="4.5" width="14" height="11" rx="2" /><path d="M3 8h14" /></> }),
   support: (p: IconProps) => base({ ...p, children: <><circle cx="10" cy="10" r="7.5" /><path d="M8 8a2 2 0 0 1 3.4 1.4c0 1.3-1.9 1.6-1.9 2.6M10 14h.01" /></> }),
+  inbox: (p: IconProps) => base({ ...p, children: <><rect x="3.5" y="4" width="13" height="12" rx="2" /><path d="M3.5 11.5h3a1 1 0 0 1 1 .72l.25.96a1 1 0 0 0 .97.82h2.56a1 1 0 0 0 .97-.82l.25-.96a1 1 0 0 1 1-.72h3" /></> }),
+  service: (p: IconProps) => base({ ...p, children: <><path d="M3.5 15.5h13" /><path d="M5 15.5a5 5 0 0 1 10 0" /><path d="M10 5.5V4.2" /><circle cx="10" cy="3.3" r="0.9" /></> }),
   logout: (p: IconProps) => base({ ...p, children: <><path d="M12 6V4.5a1.5 1.5 0 0 0-1.5-1.5h-5A1.5 1.5 0 0 0 4 4.5v11A1.5 1.5 0 0 0 5.5 17h5A1.5 1.5 0 0 0 12 15.5V14" /><path d="M8 10h8M14 7l3 3-3 3" /></> }),
   lock: (p: IconProps) => base({ ...p, children: <><rect x="4" y="8.5" width="12" height="8" rx="2" /><path d="M6.5 8.5V6a3.5 3.5 0 0 1 7 0v2.5" /></> }),
   dots: (p: IconProps) => base({ ...p, children: <><circle cx="4.5" cy="10" r="1.2" /><circle cx="10" cy="10" r="1.2" /><circle cx="15.5" cy="10" r="1.2" /></> }),
