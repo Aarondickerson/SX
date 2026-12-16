@@ -11,7 +11,7 @@
  * Keeping both behind one interface means pages have no backend conditionals
  * and the rollout is reversible by flipping the flag.
  */
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isSupabaseBackend } from './backend/env';
 import {
@@ -89,14 +89,28 @@ export interface IntakeResult {
   error: Error | null;
 }
 
+function newIdempotencyKey(): string {
+  return (
+    globalThis.crypto?.randomUUID?.() ??
+    `idem-${Date.now()}-${Math.random().toString(36).slice(2)}`
+  );
+}
+
 /**
  * Intake an inquiry. Local mode calls the synchronous demo action. Supabase
- * mode calls the atomic, idempotent RPC with a per-attempt idempotency key so a
- * double-click/retry creates exactly one record, then refreshes the cache.
+ * mode calls the atomic, idempotent RPC.
+ *
+ * The idempotency key is stable per *logical submission* (finding M4): it is
+ * generated once and reused across retries, so if the first request succeeds
+ * server-side but its response is lost (network drop) and the user retries, the
+ * RPC dedupes on `(workspace_id, key)` and returns the original record instead
+ * of creating a duplicate. The key rotates only after a confirmed success, so
+ * the next distinct submission gets a fresh key.
  */
 export function useIntakeInquiry(): IntakeResult {
   const supabase = isSupabaseBackend();
   const qc = useQueryClient();
+  const keyRef = useRef<string | null>(null);
 
   const mutation = useMutation({
     mutationFn: ({ input, key }: { input: NewInquiryInput; key: string }) =>
@@ -107,10 +121,13 @@ export function useIntakeInquiry(): IntakeResult {
   const submit = useCallback(
     async (input: NewInquiryInput): Promise<string> => {
       if (!supabase) return createInquiry(input).id;
-      const key =
-        globalThis.crypto?.randomUUID?.() ??
-        `idem-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-      return mutation.mutateAsync({ input, key });
+      // Reuse the pending key so a retry after a lost response is idempotent;
+      // only mint a new one once there is no submission in flight.
+      if (!keyRef.current) keyRef.current = newIdempotencyKey();
+      const id = await mutation.mutateAsync({ input, key: keyRef.current });
+      // Confirmed success: the next submission is a new logical intent.
+      keyRef.current = null;
+      return id;
     },
     [supabase, mutation],
   );
