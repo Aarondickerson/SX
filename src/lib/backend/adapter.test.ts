@@ -7,6 +7,7 @@ import {
   listActivities,
   createTask,
   setTaskStatus,
+  addNote,
   PermissionError,
   ValidationError,
   BackendError,
@@ -202,5 +203,30 @@ describe('setTaskStatus', () => {
   it('maps a denial to PermissionError', async () => {
     const { client } = fakeClient({ rpc: () => ({ data: null, error: { message: 'not_found_or_denied', code: '42501' } }) });
     await expect(setTaskStatus('t1', true, client)).rejects.toBeInstanceOf(PermissionError);
+  });
+});
+
+describe('addNote', () => {
+  it('calls add_note with the idempotency key and returns the id', async () => {
+    const { client, calls } = fakeClient({ rpc: () => ({ data: 'act-123', error: null }) });
+    const id = await addNote({ contactId: 'c1', body: '  Left a voicemail  ' }, 'idem-1', client);
+    expect(id).toBe('act-123');
+    expect(calls[0].fn).toBe('add_note');
+    expect(calls[0].args).toMatchObject({ p_key: 'idem-1', p_contact: 'c1', p_body: 'Left a voicemail' });
+  });
+
+  it('maps a module/location denial to PermissionError', async () => {
+    const { client } = fakeClient({ rpc: () => ({ data: null, error: { message: 'module_denied', code: '42501' } }) });
+    await expect(addNote({ contactId: 'c1', body: 'x' }, 'k', client)).rejects.toBeInstanceOf(PermissionError);
+  });
+
+  it('maps an empty-note rejection to ValidationError', async () => {
+    const { client } = fakeClient({ rpc: () => ({ data: null, error: { message: 'empty_note', code: '23514' } }) });
+    await expect(addNote({ contactId: 'c1', body: '' }, 'k', client)).rejects.toBeInstanceOf(ValidationError);
+  });
+
+  it('treats a missing id (no error) as a BackendError', async () => {
+    const { client } = fakeClient({ rpc: () => ({ data: null, error: null }) });
+    await expect(addNote({ contactId: 'c1', body: 'x' }, 'k', client)).rejects.toBeInstanceOf(BackendError);
   });
 });

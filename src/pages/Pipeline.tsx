@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useReducer, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   DndContext,
@@ -17,12 +17,15 @@ import {
 import { Page, PageHeader } from '@/components/PageHeader';
 import { Avatar, Badge, ConfidenceBar } from '@/components/ui/primitives';
 import { Segmented } from '@/components/ui/primitives';
-import { EmptyState, ErrorState, LoadingRows, PermissionDenied } from '@/components/ui/states';
+import { EmptyState, ErrorState, LoadingRows, PermissionDenied, StaleBanner } from '@/components/ui/states';
+import { WriteStatus } from '@/components/ui/WriteStatus';
 import { Icon } from '@/components/icons';
 import { TypeBadge } from '@/components/contact-bits';
 import { useSession } from '@/lib/session';
 import { STAGES, STAGE_LABEL, ROLES } from '@/lib/config';
 import { useContactsData, useMoveStage } from '@/lib/data';
+import { PermissionError } from '@/lib/backend';
+import { writeReducer, IDLE } from '@/lib/writeState';
 import { fullName, initials, relTime } from '@/lib/format';
 import type { Contact, PipelineStageKey } from '@/lib/types';
 import { cn } from '@/lib/cn';
@@ -106,6 +109,9 @@ export default function Pipeline() {
   const { contacts: all, isLoading, isError, isPermissionDenied, error, refetch } =
     useContactsData(locationId);
   const { move } = useMoveStage();
+  // Move write-state (server-authoritative; the board renders from query data,
+  // so a failed move reverts by refetch — never a silent overwrite).
+  const [moveState, moveDispatch] = useReducer(writeReducer, IDLE);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -154,7 +160,25 @@ export default function Pipeline() {
     if (c && overId && c.stage !== overId && STAGES.some((s) => s.key === overId)) {
       // Stage history (actor + time) is recorded server-side. Booked/attended
       // are never inferred from a move — they reconcile to Eaglesoft.
-      void move(c, overId, user?.id).catch(() => refetch());
+      moveDispatch({ type: 'submit' });
+      moveDispatch({ type: 'valid' });
+      move(c, overId, user?.id)
+        .then(() =>
+          moveDispatch({ type: 'succeed', message: `Moved ${fullName(c)} to ${STAGE_LABEL[overId]}.` }),
+        )
+        .catch((e: unknown) => {
+          // Revert to the server truth (no silent overwrite) and surface a
+          // refresh-to-compare affordance; a denial reports its own reason.
+          if (e instanceof PermissionError) {
+            moveDispatch({ type: 'deny', message: `You can’t move ${fullName(c)} here.` });
+          } else {
+            moveDispatch({
+              type: 'fail',
+              message: `Couldn’t move ${fullName(c)} — refreshed to the latest. Compare and try again.`,
+            });
+          }
+          refetch();
+        });
     }
   }
 
@@ -176,6 +200,19 @@ export default function Pipeline() {
           />
         }
       />
+
+      <WriteStatus state={moveState} className="px-1 pb-2" />
+      {moveState.status === 'error' && (
+        <div className="pb-3">
+          <StaleBanner
+            message="The board was refreshed to the latest. Compare and try the move again."
+            onRetry={() => {
+              refetch();
+              moveDispatch({ type: 'reset' });
+            }}
+          />
+        </div>
+      )}
 
       {isPermissionDenied ? (
         <PermissionDenied role={user ? ROLES[user.role]?.label : undefined} />

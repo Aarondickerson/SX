@@ -1,12 +1,15 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { Modal } from './ui/overlay';
 import { Avatar, Badge, Button, ConfidenceBar, Field, Input } from './ui/primitives';
+import { WriteStatus } from './ui/WriteStatus';
 import { Icon, Sparkle } from './icons';
 import { TypeBadge } from './contact-bits';
 import { useSession } from '@/lib/session';
 import { useContactsData, useIntakeInquiry } from '@/lib/data';
+import { PermissionError } from '@/lib/backend';
+import { describeAsync } from '@/lib/writeState';
 import { fullName, initials } from '@/lib/format';
 import type { ConsentStatus, LeadSource } from '@/lib/types';
 
@@ -45,6 +48,7 @@ export function NewInquiryModal({ open, onClose }: { open: boolean; onClose: () 
   const [consent, setConsent] = useState<ConsentStatus>('unknown');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [linkedId, setLinkedId] = useState<string | null>(null);
+  const fieldRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
   // live duplicate / possible-match detection
   const matches = useMemo(() => {
@@ -86,6 +90,10 @@ export function NewInquiryModal({ open, onClose }: { open: boolean; onClose: () 
       const errs: Record<string, string> = {};
       parsed.error.issues.forEach((i) => (errs[String(i.path[0])] = i.message));
       setErrors(errs);
+      // Move focus to the first field in error so the validation summary is
+      // reachable without a mouse (spec §6).
+      const firstErr = ['firstName', 'lastName', 'phone', 'email'].find((k) => errs[k]);
+      if (firstErr) fieldRefs.current[firstErr]?.focus();
       return;
     }
     try {
@@ -113,6 +121,20 @@ export function NewInquiryModal({ open, onClose }: { open: boolean; onClose: () 
 
   const unresolved = matches.some((m) => m.score >= 0.75) && !linkedId;
 
+  // Strict server-authoritative pending: never report success before the
+  // server confirms. On a rolled-back write nothing persisted and the form is
+  // preserved for retry (the idempotency key is reused — see useIntakeInquiry).
+  const writeState = describeAsync({
+    isPending,
+    error: submitError,
+    isPermission: submitError instanceof PermissionError,
+    messages: {
+      submitting: 'Saving the inquiry…',
+      error: 'Couldn’t save the inquiry — nothing was created. Please retry.',
+      permissionDenied: 'You can’t create inquiries for this location.',
+    },
+  });
+
   return (
     <Modal
       open={open}
@@ -130,12 +152,7 @@ export function NewInquiryModal({ open, onClose }: { open: boolean; onClose: () 
               Resolve possible matches before saving
             </div>
           )}
-          {submitError && (
-            <div className="flex items-center gap-2 text-sm text-bad">
-              <span className="inline-block h-1.5 w-1.5 rounded-full bg-bad" />
-              Couldn’t save the inquiry — nothing was created. Please retry.
-            </div>
-          )}
+          <WriteStatus state={writeState} />
           <div className="flex justify-end gap-2.5">
             <Button
               variant="ghost"
@@ -146,7 +163,7 @@ export function NewInquiryModal({ open, onClose }: { open: boolean; onClose: () 
             >
               Cancel
             </Button>
-            <Button onClick={submit} disabled={unresolved || isPending}>
+            <Button onClick={submit} disabled={unresolved || isPending} aria-busy={isPending}>
               {isPending ? 'Saving…' : 'Create inquiry'}
             </Button>
           </div>
@@ -156,18 +173,18 @@ export function NewInquiryModal({ open, onClose }: { open: boolean; onClose: () 
       <div className="flex flex-col gap-4">
         <div className="grid grid-cols-2 gap-3">
           <Field label="First name" required error={errors.firstName}>
-            <Input value={firstName} onChange={(e) => setFirstName(e.target.value)} invalid={!!errors.firstName} />
+            <Input ref={(el) => (fieldRefs.current.firstName = el)} value={firstName} onChange={(e) => setFirstName(e.target.value)} invalid={!!errors.firstName} />
           </Field>
           <Field label="Last name" required error={errors.lastName}>
-            <Input value={lastName} onChange={(e) => setLastName(e.target.value)} invalid={!!errors.lastName} />
+            <Input ref={(el) => (fieldRefs.current.lastName = el)} value={lastName} onChange={(e) => setLastName(e.target.value)} invalid={!!errors.lastName} />
           </Field>
         </div>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Phone" required error={errors.phone}>
-            <Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="(555) 000-0000" invalid={!!errors.phone} />
+            <Input ref={(el) => (fieldRefs.current.phone = el)} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="(555) 000-0000" invalid={!!errors.phone} />
           </Field>
           <Field label="Email" error={errors.email}>
-            <Input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@email.com" invalid={!!errors.email} />
+            <Input ref={(el) => (fieldRefs.current.email = el)} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@email.com" invalid={!!errors.email} />
           </Field>
         </div>
         <div className="grid grid-cols-2 gap-3">

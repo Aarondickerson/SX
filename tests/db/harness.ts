@@ -73,6 +73,8 @@ export async function freshDb() {
   // 0007 adds the tasks/activity read models + write RPCs (U01/U02). Must run
   // before the seed, which populates the new tasks.kind column.
   await db.exec(sql('supabase/migrations/0007_tasks_activity.sql'));
+  // 0008 adds the append-only note write RPC (U02 operation E).
+  await db.exec(sql('supabase/migrations/0008_note_rpc.sql'));
   await db.exec(sql('supabase/seed.sql'));
   return db;
 }

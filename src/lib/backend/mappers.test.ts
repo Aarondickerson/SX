@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { toContact, toIntakeArgs, toTask, toCreateTaskArgs } from './mappers';
+import { toContact, toIntakeArgs, toTask, toCreateTaskArgs, toAddNoteArgs } from './mappers';
 import type { ContactWithPipelineRow, TaskBoardRow } from './types';
 import type { NewInquiryInput } from '../actions';
 
@@ -149,5 +149,12 @@ describe('toCreateTaskArgs', () => {
     );
     expect(args.p_kind).toBe('call');
     expect(args.p_due).toBe('2026-03-01T00:00:00.000Z');
+  });
+});
+
+describe('toAddNoteArgs', () => {
+  it('trims the body and carries the idempotency key', () => {
+    const args = toAddNoteArgs({ contactId: 'c1', body: '  Called back  ' }, 'key-7');
+    expect(args).toEqual({ p_key: 'key-7', p_contact: 'c1', p_body: 'Called back' });
   });
 });

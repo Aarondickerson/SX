@@ -16,7 +16,9 @@ import {
   toIntakeArgs,
   toTask,
   toCreateTaskArgs,
+  toAddNoteArgs,
   type NewTaskInput,
+  type NewNoteInput,
 } from './mappers';
 import type {
   ActivityRow,
@@ -162,6 +164,25 @@ export async function setTaskStatus(
     p_done: done,
   });
   if (error) throw mapError(error);
+}
+
+/**
+ * Append a note to a contact's timeline atomically + idempotently (stored as an
+ * append-only 'note' activity server-side). `idempotencyKey` must be stable
+ * across retries of the same submission. Returns the new activity id.
+ */
+export async function addNote(
+  input: NewNoteInput,
+  idempotencyKey: string,
+  client: BackendClient = getBackendClient(),
+): Promise<string> {
+  const { data, error } = await client.rpc<string>(
+    'add_note',
+    toAddNoteArgs(input, idempotencyKey) as unknown as Record<string, unknown>,
+  );
+  if (error) throw mapError(error);
+  if (!data) throw new BackendError('add_note returned no id');
+  return data;
 }
 
 /**

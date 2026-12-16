@@ -7,7 +7,7 @@ import { EmptyState } from '@/components/ui/states';
 import { useDb } from '@/lib/useStore';
 import { useSession } from '@/lib/session';
 import { scopedTasks, contactById } from '@/lib/selectors';
-import { toggleTask } from '@/lib/actions';
+import { useSetTaskStatus } from '@/lib/data';
 import { fullName, initials, isOverdue, relTime } from '@/lib/format';
 import type { Activity, Task } from '@/lib/types';
 import { cn } from '@/lib/cn';
@@ -16,14 +16,14 @@ type Tab = 'tasks' | 'activity';
 
 function TaskRow({ task }: { task: Task }) {
   const db = useDb();
-  const { user } = useSession();
   const nav = useNavigate();
+  const { setStatus } = useSetTaskStatus();
   const c = contactById(db, task.contactId);
   const overdue = task.status === 'open' && isOverdue(task.dueAt);
   return (
     <div className="flex items-center gap-3 px-5 py-3.5 transition-colors hover:bg-elev/40">
       <button
-        onClick={() => toggleTask(task, user?.id)}
+        onClick={() => void setStatus(task, task.status !== 'done')}
         className={cn(
           'flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors',
           task.status === 'done' ? 'border-good bg-good/20 text-good' : 'border-line text-transparent hover:border-plum-bright',

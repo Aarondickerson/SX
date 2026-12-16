@@ -97,6 +97,13 @@ export interface CreateTaskArgs {
   p_due: string | null;
 }
 
+/** Arguments for the add_note RPC (append-only activity; idempotent). */
+export interface AddNoteArgs {
+  p_key: string;
+  p_contact: string;
+  p_body: string;
+}
+
 /** The caller's own membership joined with its role modules (my_membership view). */
 export interface MembershipRow {
   workspace_id: string;

@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Icon } from '@/components/icons';
-import { Avatar, Badge, Button, StatusDot } from '@/components/ui/primitives';
+import { Avatar, Badge, Button, Input, StatusDot } from '@/components/ui/primitives';
 import { Textarea } from '@/components/ui/primitives';
 import { SyncChip } from '@/components/ui/states';
+import { WriteStatus } from '@/components/ui/WriteStatus';
 import { AIBriefing } from '@/components/AIBriefing';
 import { ConsentBadge, TypeBadge, sourceLabel } from '@/components/contact-bits';
 import { useDb } from '@/lib/useStore';
@@ -13,7 +14,9 @@ import {
   notesForContact,
   tasksForContact,
 } from '@/lib/selectors';
-import { addNote, toggleTask } from '@/lib/actions';
+import { useAddNote, useCreateTask, useSetTaskStatus } from '@/lib/data';
+import { PermissionError } from '@/lib/backend';
+import { describeAsync } from '@/lib/writeState';
 import { dateLabel, fullName, initials, isOverdue, relTime } from '@/lib/format';
 import type { AppointmentStatus, ID } from '@/lib/types';
 import { cn } from '@/lib/cn';
@@ -33,9 +36,75 @@ export function RecordPanel({ contactId, compact = false }: { contactId: ID; com
   const { user } = useSession();
   const [tab, setTab] = useState<Tab>('overview');
   const [noteText, setNoteText] = useState('');
+  const [noteSaved, setNoteSaved] = useState(false);
+  const [taskTitle, setTaskTitle] = useState('');
+  const [taskSaved, setTaskSaved] = useState(false);
+
+  const { setStatus } = useSetTaskStatus();
+  const { add: addNote, isPending: noteSaving, error: noteError } = useAddNote();
+  const { create: createTask, isPending: taskSaving, error: taskError } = useCreateTask();
 
   const contact = db.contacts.find((c) => c.id === contactId);
   if (!contact) return <div className="p-6 text-sm text-ink-sec">Record not found.</div>;
+
+  // Operation E — note create. Strict pending; the composer text is preserved
+  // until a confirmed success (spec §4E), so a failed/rolled-back write keeps
+  // what the user typed.
+  async function submitNote() {
+    const body = noteText.trim();
+    if (!body || !contact) return;
+    setNoteSaved(false);
+    try {
+      await addNote(contact.id, body);
+      setNoteText('');
+      setNoteSaved(true);
+    } catch {
+      /* keep the text for retry — nothing was saved */
+    }
+  }
+  const noteState = describeAsync({
+    isPending: noteSaving,
+    error: noteError,
+    succeeded: noteSaved,
+    isPermission: noteError instanceof PermissionError,
+    messages: {
+      submitting: 'Adding…',
+      success: 'Note added',
+      error: 'Couldn’t add the note — your text is kept. Retry.',
+    },
+  });
+
+  // Operation C — task create. Strict pending; the title is preserved on error.
+  async function submitTask() {
+    const title = taskTitle.trim();
+    if (!title || !contact) return;
+    setTaskSaved(false);
+    try {
+      await createTask({
+        contactId: contact.id,
+        locationId: contact.locationId,
+        title,
+        kind: 'followup',
+        dueAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+        assigneeId: user?.id,
+      });
+      setTaskTitle('');
+      setTaskSaved(true);
+    } catch {
+      /* keep the title for retry — nothing was saved */
+    }
+  }
+  const taskState = describeAsync({
+    isPending: taskSaving,
+    error: taskError,
+    succeeded: taskSaved,
+    isPermission: taskError instanceof PermissionError,
+    messages: {
+      submitting: 'Adding…',
+      success: 'Task created',
+      error: 'Couldn’t create the task — nothing was saved. Retry.',
+    },
+  });
 
   const tasks = tasksForContact(db, contactId);
   const notes = notesForContact(db, contactId);
@@ -145,10 +214,38 @@ export function RecordPanel({ contactId, compact = false }: { contactId: ID; com
 
       {tab === 'tasks' && (
         <div className="flex flex-col gap-2">
+          {/* Operation C — add task (inline composer on the record tasks tab,
+              per spec §4C). Final hi-fi layout is owned by the design track. */}
+          <div className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-3">
+            <div className="flex items-center gap-2">
+              <Input
+                value={taskTitle}
+                onChange={(e) => {
+                  setTaskTitle(e.target.value);
+                  setTaskSaved(false);
+                }}
+                placeholder="Add a task…"
+                aria-label="New task title"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') void submitTask();
+                }}
+              />
+              <Button
+                size="sm"
+                disabled={!taskTitle.trim() || taskSaving}
+                aria-busy={taskSaving}
+                onClick={() => void submitTask()}
+              >
+                {taskSaving ? 'Adding…' : 'Add task'}
+              </Button>
+            </div>
+            <WriteStatus state={taskState} />
+          </div>
           {tasks.map((t) => (
             <div key={t.id} className="flex items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3">
               <button
-                onClick={() => toggleTask(t, user?.id)}
+                onClick={() => void setStatus(t, t.status !== 'done')}
+                aria-label={t.status === 'done' ? 'Mark task open' : 'Mark task done'}
                 className={cn(
                   'flex h-5 w-5 items-center justify-center rounded-md border transition-colors',
                   t.status === 'done'
@@ -178,20 +275,23 @@ export function RecordPanel({ contactId, compact = false }: { contactId: ID; com
           <div className="flex flex-col gap-2">
             <Textarea
               value={noteText}
-              onChange={(e) => setNoteText(e.target.value)}
+              onChange={(e) => {
+                setNoteText(e.target.value);
+                setNoteSaved(false);
+              }}
               placeholder="Add a note…"
+              aria-label="Add a note"
               className="min-h-[72px]"
             />
-            <div className="flex justify-end">
+            <div className="flex items-center justify-between gap-3">
+              <WriteStatus state={noteState} />
               <Button
                 size="sm"
-                disabled={!noteText.trim()}
-                onClick={() => {
-                  if (user) addNote(contact.id, user.id, noteText.trim());
-                  setNoteText('');
-                }}
+                disabled={!noteText.trim() || noteSaving}
+                aria-busy={noteSaving}
+                onClick={() => void submitNote()}
               >
-                Add note
+                {noteSaving ? 'Adding…' : 'Add note'}
               </Button>
             </div>
           </div>
