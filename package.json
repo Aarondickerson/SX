@@ -12,7 +12,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "verify:key-rotation": "node scripts/verify-key-rotation.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.1.0",
