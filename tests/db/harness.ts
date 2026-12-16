@@ -28,6 +28,8 @@ export const ROW = {
   contactA: 'a0000000-0000-0000-0000-0000000000c1',
   contactB: 'b0000000-0000-0000-0000-0000000000c1',
   entryA: 'a0000000-0000-0000-0000-0000000000d1',
+  taskA: 'a0000000-0000-0000-0000-0000000000b1',
+  taskB: 'b0000000-0000-0000-0000-0000000000b1',
 };
 
 export async function freshDb() {
@@ -68,6 +70,9 @@ export async function freshDb() {
   // 0006 relocates the scope helpers to `private`, scopes every policy to
   // `authenticated`, and revokes write-RPC EXECUTE from anon/public (M1–M3).
   await db.exec(sql('supabase/migrations/0006_rls_hardening.sql'));
+  // 0007 adds the tasks/activity read models + write RPCs (U01/U02). Must run
+  // before the seed, which populates the new tasks.kind column.
+  await db.exec(sql('supabase/migrations/0007_tasks_activity.sql'));
   await db.exec(sql('supabase/seed.sql'));
   return db;
 }

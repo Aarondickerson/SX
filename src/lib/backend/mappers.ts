@@ -2,9 +2,23 @@
  * Pure row <-> domain mappers (no I/O, fully unit-testable). Keeping mapping in
  * one place means the backend row shapes can change without touching pages.
  */
-import type { Activity, Contact } from '../types';
-import type { ActivityRow, ContactWithPipelineRow, IntakeInquiryArgs } from './types';
+import type { Activity, Contact, Task, TaskKind } from '../types';
+import type {
+  ActivityRow,
+  ContactWithPipelineRow,
+  CreateTaskArgs,
+  IntakeInquiryArgs,
+  TaskBoardRow,
+} from './types';
 import type { NewInquiryInput } from '../actions';
+
+/** Input accepted by the create_task adapter (location derives server-side). */
+export interface NewTaskInput {
+  contactId: string;
+  title: string;
+  kind?: TaskKind;
+  dueAt?: string | null;
+}
 
 /** Map a server contact (+ pipeline join) to the domain Contact the UI uses. */
 export function toContact(row: ContactWithPipelineRow): Contact {
@@ -28,6 +42,34 @@ export function toContact(row: ContactWithPipelineRow): Contact {
     createdAt: row.created_at,
     lastActivityAt: row.updated_at ?? row.created_at,
     archived: row.archived,
+  };
+}
+
+/** Map a server task (+ contact-name join) to the domain Task the UI uses. */
+export function toTask(row: TaskBoardRow): Task {
+  return {
+    id: row.id,
+    contactId: row.contact_id ?? '',
+    locationId: row.location_id,
+    title: row.title,
+    kind: row.kind as TaskKind,
+    dueAt: row.due_at ?? '',
+    status: row.status,
+    assigneeId: row.assignee_id ?? undefined,
+    createdAt: row.created_at,
+    completedAt: row.completed_at ?? undefined,
+  };
+}
+
+/** Build the create_task RPC payload. `idempotencyKey` must be stable across
+ * retries of the same submission so a double-submit creates exactly one task. */
+export function toCreateTaskArgs(input: NewTaskInput, idempotencyKey: string): CreateTaskArgs {
+  return {
+    p_key: idempotencyKey,
+    p_contact: input.contactId,
+    p_title: input.title.trim(),
+    p_kind: input.kind ?? 'followup',
+    p_due: input.dueAt ?? null,
   };
 }
 

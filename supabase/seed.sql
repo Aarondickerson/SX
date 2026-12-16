@@ -61,3 +61,12 @@ insert into opportunities (id, workspace_id, location_id, contact_id) values
 insert into pipeline_entries (id, workspace_id, opportunity_id, pipeline_id, stage_id)
 select 'a0000000-0000-0000-0000-0000000000d1','a0000000-0000-0000-0000-000000000000','a0000000-0000-0000-0000-0000000000e1','a0000000-0000-0000-0000-0000000000f1', s.id
 from pipeline_stages s where s.pipeline_id='a0000000-0000-0000-0000-0000000000f1' and s.key='new';
+
+-- Tasks + activities (U01/U02 read-model + isolation fixtures). Synthetic only.
+insert into tasks (id, workspace_id, location_id, contact_id, title, kind, status, assignee_id, due_at, created_at) values
+  ('a0000000-0000-0000-0000-0000000000b1','a0000000-0000-0000-0000-000000000000','a1000000-0000-0000-0000-000000000000','a0000000-0000-0000-0000-0000000000c1','Call Ada back','call','open','aaaa0002-0000-0000-0000-000000000000', now() + interval '1 day', now()),
+  ('b0000000-0000-0000-0000-0000000000b1','b0000000-0000-0000-0000-000000000000','b1000000-0000-0000-0000-000000000000','b0000000-0000-0000-0000-0000000000c1','Email Bob','message','open','bbbb0001-0000-0000-0000-000000000000', now() + interval '2 days', now());
+
+insert into activities (id, workspace_id, location_id, contact_id, kind, actor_id, summary, detail, created_at) values
+  ('a0000000-0000-0000-0000-0000000000a1','a0000000-0000-0000-0000-000000000000','a1000000-0000-0000-0000-000000000000','a0000000-0000-0000-0000-0000000000c1','task_created','aaaa0002-0000-0000-0000-000000000000','Task created: Call Ada back',null, now()),
+  ('b0000000-0000-0000-0000-0000000000a1','b0000000-0000-0000-0000-000000000000','b1000000-0000-0000-0000-000000000000','b0000000-0000-0000-0000-0000000000c1','task_created','bbbb0001-0000-0000-0000-000000000000','Task created: Email Bob',null, now());
