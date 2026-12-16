@@ -50,6 +50,23 @@ export function Support() {
   );
 }
 
+export function ServiceRequests() {
+  return (
+    <ModuleStub
+      icon="service"
+      priority="WFD-10 · P1"
+      title="Service requests"
+      subtitle="Customer-facing entry to the managed services The Ward runs on your behalf — request work, track status and ownership."
+      bullets={[
+        'Request managed-service work with non-sensitive context',
+        'Track request status, owner and SLA without leaving the workspace',
+        'Scoped to your tenant, locations and role — enforced on the server',
+        'Audit trail that ordinary users cannot alter',
+      ]}
+    />
+  );
+}
+
 export function Insurance() {
   return (
     <ModuleStub

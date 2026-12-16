@@ -30,12 +30,14 @@ export interface Role {
 export type ModuleKey =
   | 'home'
   | 'patients'
+  | 'tasks'
   | 'schedule'
   | 'inbox'
   | 'smile'
   | 'growth'
   | 'performance'
   | 'insurance'
+  | 'services'
   | 'settings'
   | 'billing'
   | 'support';

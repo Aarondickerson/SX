@@ -1,5 +1,5 @@
 import { Page, PageHeader } from '@/components/PageHeader';
-import { Button, Card, Toggle } from '@/components/ui/primitives';
+import { Button, Card, Segmented, Toggle } from '@/components/ui/primitives';
 import { Icon } from '@/components/icons';
 import { useState } from 'react';
 import { useSession } from '@/lib/session';
@@ -7,15 +7,34 @@ import { storeApi } from '@/lib/useStore';
 import { ROLES } from '@/lib/config';
 import { AVAILABLE_MODULES } from '@/lib/config';
 
+type SettingsTab = 'workspace' | 'modules' | 'data';
+
 export default function Settings() {
   const { user } = useSession();
   const [confirm, setConfirm] = useState(false);
+  const [tab, setTab] = useState<SettingsTab>('workspace');
 
   return (
     <Page className="max-w-[820px]">
-      <PageHeader title="Settings" subtitle="Workspace, roles, modules and demo data." />
+      <PageHeader
+        title="Settings"
+        subtitle="Workspace, roles, modules and demo data."
+        actions={
+          <Segmented
+            label="Settings sections"
+            value={tab}
+            onChange={setTab}
+            options={[
+              { value: 'workspace', label: 'Workspace' },
+              { value: 'modules', label: 'Modules' },
+              { value: 'data', label: 'Demo data' },
+            ]}
+          />
+        }
+      />
 
       <div className="flex flex-col gap-5">
+        {tab === 'workspace' && (
         <Card className="p-5">
           <h2 className="mb-3 font-display text-lg font-bold text-ink-pri">Workspace</h2>
           <dl className="grid grid-cols-2 gap-4 text-sm">
@@ -37,7 +56,9 @@ export default function Settings() {
             </div>
           </dl>
         </Card>
+        )}
 
+        {tab === 'modules' && (
         <Card className="p-5">
           <h2 className="mb-3 font-display text-lg font-bold text-ink-pri">Modules</h2>
           <div className="divide-y divide-soft">
@@ -50,7 +71,9 @@ export default function Settings() {
           </div>
           <p className="mt-3 text-xs text-ink-ter">Module toggles are enforced server-side in production. Insurance & Payments stays off until discovery gates pass.</p>
         </Card>
+        )}
 
+        {tab === 'data' && (
         <Card className="p-5">
           <h2 className="mb-1 font-display text-lg font-bold text-ink-pri">Demo data</h2>
           <p className="mb-4 text-sm text-ink-sec">All records are synthetic. Reset to restore the original demo fixtures.</p>
@@ -67,6 +90,7 @@ export default function Settings() {
             </Button>
           )}
         </Card>
+        )}
       </div>
     </Page>
   );
