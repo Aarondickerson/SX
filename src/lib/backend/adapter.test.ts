@@ -7,8 +7,10 @@ import {
   listActivities,
   createTask,
   setTaskStatus,
+  addNote,
   PermissionError,
   ValidationError,
+  ConflictError,
   BackendError,
 } from './adapter';
 import type { BackendClient, PostgrestError, PostgrestResponse, SelectBuilder } from './client';
@@ -77,16 +79,44 @@ describe('intakeInquiry', () => {
 });
 
 describe('moveStage', () => {
-  it('calls move_stage with the entry id and target stage', async () => {
+  it('calls move_stage with the entry id, target stage, and null version by default', async () => {
     const { client, calls } = fakeClient({ rpc: () => ({ data: null, error: null }) });
-    await moveStage('pe-1', 'contacted', client);
+    await moveStage('pe-1', 'contacted', null, client);
     expect(calls[0].fn).toBe('move_stage');
-    expect(calls[0].args).toEqual({ p_entry: 'pe-1', p_to_stage_key: 'contacted' });
+    expect(calls[0].args).toEqual({
+      p_entry: 'pe-1',
+      p_to_stage_key: 'contacted',
+      p_expected_version: null,
+    });
+  });
+
+  it('passes the expected version for optimistic concurrency', async () => {
+    const { client, calls } = fakeClient({ rpc: () => ({ data: null, error: null }) });
+    await moveStage('pe-1', 'contacted', 3, client);
+    expect(calls[0].args).toEqual({
+      p_entry: 'pe-1',
+      p_to_stage_key: 'contacted',
+      p_expected_version: 3,
+    });
   });
 
   it('maps a bad stage to ValidationError', async () => {
     const { client } = fakeClient({ rpc: () => ({ data: null, error: { message: 'bad_stage' } }) });
-    await expect(moveStage('pe-1', 'contacted', client)).rejects.toBeInstanceOf(ValidationError);
+    await expect(moveStage('pe-1', 'contacted', null, client)).rejects.toBeInstanceOf(ValidationError);
+  });
+
+  it('maps a stale-version conflict (errcode 40001) to ConflictError', async () => {
+    const { client } = fakeClient({
+      rpc: () => ({ data: null, error: { message: 'stale_version', code: '40001' } }),
+    });
+    await expect(moveStage('pe-1', 'contacted', 1, client)).rejects.toBeInstanceOf(ConflictError);
+  });
+
+  it('maps a stale-version conflict by message to ConflictError', async () => {
+    const { client } = fakeClient({
+      rpc: () => ({ data: null, error: { message: 'stale_version' } }),
+    });
+    await expect(moveStage('pe-1', 'contacted', 1, client)).rejects.toBeInstanceOf(ConflictError);
   });
 });
 
@@ -99,12 +129,15 @@ describe('listContacts', () => {
         source: 'web_form', source_provenance: 'reported', consent: 'opted_in',
         archived: false, created_by: 'u1', created_at: '2026-01-01T00:00:00Z',
         confidence: 0.6, stage_key: 'new', pipeline_entry_id: 'pe1', updated_at: null,
+        pipeline_entry_version: 2,
       },
     ];
     const { client } = fakeClient({ rows });
     const contacts = await listContacts(client);
     expect(contacts).toHaveLength(1);
-    expect(contacts[0]).toMatchObject({ id: 'c1', firstName: 'Ada', stage: 'new', outcome: null });
+    expect(contacts[0]).toMatchObject({
+      id: 'c1', firstName: 'Ada', stage: 'new', outcome: null, pipelineEntryVersion: 2,
+    });
   });
 
   it('surfaces a read error as a mapped error', async () => {
@@ -202,5 +235,30 @@ describe('setTaskStatus', () => {
   it('maps a denial to PermissionError', async () => {
     const { client } = fakeClient({ rpc: () => ({ data: null, error: { message: 'not_found_or_denied', code: '42501' } }) });
     await expect(setTaskStatus('t1', true, client)).rejects.toBeInstanceOf(PermissionError);
+  });
+});
+
+describe('addNote', () => {
+  it('calls add_note with the idempotency key and returns the id', async () => {
+    const { client, calls } = fakeClient({ rpc: () => ({ data: 'act-123', error: null }) });
+    const id = await addNote({ contactId: 'c1', body: '  Left a voicemail  ' }, 'idem-1', client);
+    expect(id).toBe('act-123');
+    expect(calls[0].fn).toBe('add_note');
+    expect(calls[0].args).toMatchObject({ p_key: 'idem-1', p_contact: 'c1', p_body: 'Left a voicemail' });
+  });
+
+  it('maps a module/location denial to PermissionError', async () => {
+    const { client } = fakeClient({ rpc: () => ({ data: null, error: { message: 'module_denied', code: '42501' } }) });
+    await expect(addNote({ contactId: 'c1', body: 'x' }, 'k', client)).rejects.toBeInstanceOf(PermissionError);
+  });
+
+  it('maps an empty-note rejection to ValidationError', async () => {
+    const { client } = fakeClient({ rpc: () => ({ data: null, error: { message: 'empty_note', code: '23514' } }) });
+    await expect(addNote({ contactId: 'c1', body: '' }, 'k', client)).rejects.toBeInstanceOf(ValidationError);
+  });
+
+  it('treats a missing id (no error) as a BackendError', async () => {
+    const { client } = fakeClient({ rpc: () => ({ data: null, error: null }) });
+    await expect(addNote({ contactId: 'c1', body: 'x' }, 'k', client)).rejects.toBeInstanceOf(BackendError);
   });
 });

@@ -19,12 +19,22 @@ import {
   intakeInquiry as rpcIntake,
   listContacts as rpcListContacts,
   moveStage as rpcMoveStage,
+  createTask as rpcCreateTask,
+  setTaskStatus as rpcSetTaskStatus,
+  addNote as rpcAddNote,
 } from './backend';
 import { useDb } from './useStore';
 import { scopedContacts, type Scope } from './selectors';
-import { createInquiry, moveStage as localMoveStage, type NewInquiryInput } from './actions';
+import {
+  createInquiry,
+  moveStage as localMoveStage,
+  createTask as localCreateTask,
+  toggleTask as localToggleTask,
+  addNote as localAddNote,
+  type NewInquiryInput,
+} from './actions';
 import { useSession } from './session';
-import type { Contact, ID, PipelineStageKey } from './types';
+import type { Contact, ID, PipelineStageKey, Task, TaskKind } from './types';
 
 export type { Scope } from './selectors';
 
@@ -40,6 +50,8 @@ export interface ContactsResult {
 }
 
 const CONTACTS_KEY = ['contacts', 'pipeline'] as const;
+const TASKS_KEY = ['tasks', 'board'] as const;
+const ACTIVITY_KEY = ['activity', 'feed'] as const;
 
 /** Contacts for the active location scope, from whichever backend is selected. */
 export function useContactsData(scope: Scope): ContactsResult {
@@ -148,8 +160,15 @@ export function useMoveStage(): MoveStageResult {
   const { user } = useSession();
 
   const mutation = useMutation({
-    mutationFn: ({ entryId, to }: { entryId: string; to: PipelineStageKey }) =>
-      rpcMoveStage(entryId, to),
+    mutationFn: ({
+      entryId,
+      to,
+      expectedVersion,
+    }: {
+      entryId: string;
+      to: PipelineStageKey;
+      expectedVersion: number | null;
+    }) => rpcMoveStage(entryId, to, expectedVersion),
     onSuccess: () => qc.invalidateQueries({ queryKey: CONTACTS_KEY }),
   });
 
@@ -162,10 +181,169 @@ export function useMoveStage(): MoveStageResult {
       if (!contact.pipelineEntryId) {
         throw new Error('No pipeline entry for this contact');
       }
-      await mutation.mutateAsync({ entryId: contact.pipelineEntryId, to });
+      // Pass the version we last read so a concurrent move is detected
+      // server-side (optimistic concurrency) rather than silently overwritten.
+      await mutation.mutateAsync({
+        entryId: contact.pipelineEntryId,
+        to,
+        expectedVersion: contact.pipelineEntryVersion ?? null,
+      });
     },
     [supabase, mutation, user?.id],
   );
 
   return { move, isPending: mutation.isPending, error: (mutation.error as Error) ?? null };
+}
+
+export interface CreateTaskInput {
+  contactId: ID;
+  locationId: ID;
+  title: string;
+  kind: TaskKind;
+  dueAt: string;
+  assigneeId?: ID;
+}
+
+export interface CreateTaskResult {
+  /** Create a task; resolves to the new task id. */
+  create: (input: CreateTaskInput) => Promise<string>;
+  isPending: boolean;
+  error: Error | null;
+}
+
+/**
+ * Create a task (operation C). Strict server-authoritative pending: the UI must
+ * not show the task as created until this resolves. The idempotency key is
+ * stable per logical submission and reused across retries (same policy as
+ * intake) so a lost response + retry appends exactly one task server-side.
+ */
+export function useCreateTask(): CreateTaskResult {
+  const supabase = isSupabaseBackend();
+  const qc = useQueryClient();
+  const keyRef = useRef<string | null>(null);
+
+  const mutation = useMutation({
+    mutationFn: ({ input, key }: { input: CreateTaskInput; key: string }) =>
+      rpcCreateTask(
+        { contactId: input.contactId, title: input.title, kind: input.kind, dueAt: input.dueAt },
+        key,
+      ),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: TASKS_KEY });
+      void qc.invalidateQueries({ queryKey: ACTIVITY_KEY });
+    },
+  });
+
+  const create = useCallback(
+    async (input: CreateTaskInput): Promise<string> => {
+      if (!supabase) return localCreateTask(input).id;
+      if (!keyRef.current) keyRef.current = newIdempotencyKey();
+      const id = await mutation.mutateAsync({ input, key: keyRef.current });
+      keyRef.current = null;
+      return id;
+    },
+    [supabase, mutation],
+  );
+
+  return { create, isPending: mutation.isPending, error: (mutation.error as Error) ?? null };
+}
+
+export interface SetTaskStatusResult {
+  setStatus: (task: Task, done: boolean) => Promise<void>;
+  isPending: boolean;
+  error: Error | null;
+}
+
+/**
+ * Toggle a task's done state (operation D). This is the one write the spec
+ * allows to be optimistic — it is binary, low-risk, and reversible. In Supabase
+ * mode the TASKS_KEY cache is flipped immediately and rolled back on error; the
+ * RPC is idempotent (done→done is a no-op) so a retry is always safe. Local
+ * mode mutates the synchronous store directly.
+ */
+export function useSetTaskStatus(): SetTaskStatusResult {
+  const supabase = isSupabaseBackend();
+  const qc = useQueryClient();
+  const { user } = useSession();
+
+  const mutation = useMutation({
+    mutationFn: ({ task, done }: { task: Task; done: boolean }) => rpcSetTaskStatus(task.id, done),
+    onMutate: async ({ task, done }) => {
+      await qc.cancelQueries({ queryKey: TASKS_KEY });
+      const prev = qc.getQueryData<Task[]>(TASKS_KEY);
+      if (prev) {
+        qc.setQueryData<Task[]>(
+          TASKS_KEY,
+          prev.map((t) =>
+            t.id === task.id
+              ? { ...t, status: done ? 'done' : 'open', completedAt: done ? new Date().toISOString() : undefined }
+              : t,
+          ),
+        );
+      }
+      return { prev };
+    },
+    onError: (_err, _vars, ctx) => {
+      // Revert the optimistic flip; never leave the UI showing an unconfirmed state.
+      if (ctx?.prev) qc.setQueryData(TASKS_KEY, ctx.prev);
+    },
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: TASKS_KEY });
+      void qc.invalidateQueries({ queryKey: ACTIVITY_KEY });
+    },
+  });
+
+  const setStatus = useCallback(
+    async (task: Task, done: boolean): Promise<void> => {
+      if (!supabase) {
+        // localToggleTask flips open↔done; only call it when a flip is needed.
+        if ((task.status === 'open') === done) localToggleTask(task, user?.id);
+        return;
+      }
+      await mutation.mutateAsync({ task, done });
+    },
+    [supabase, mutation, user?.id],
+  );
+
+  return { setStatus, isPending: mutation.isPending, error: (mutation.error as Error) ?? null };
+}
+
+export interface AddNoteResult {
+  add: (contactId: ID, body: string) => Promise<void>;
+  isPending: boolean;
+  error: Error | null;
+}
+
+/**
+ * Add a note to a contact's timeline (operation E). Strict pending; the
+ * composer text is preserved until a confirmed success (the caller clears it
+ * only on resolve). Idempotency key is stable per submission and reused on
+ * retry, so a lost response + retry appends exactly one note server-side.
+ */
+export function useAddNote(): AddNoteResult {
+  const supabase = isSupabaseBackend();
+  const qc = useQueryClient();
+  const { user } = useSession();
+  const keyRef = useRef<string | null>(null);
+
+  const mutation = useMutation({
+    mutationFn: ({ contactId, body, key }: { contactId: ID; body: string; key: string }) =>
+      rpcAddNote({ contactId, body }, key),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ACTIVITY_KEY }),
+  });
+
+  const add = useCallback(
+    async (contactId: ID, body: string): Promise<void> => {
+      if (!supabase) {
+        if (user) localAddNote(contactId, user.id, body);
+        return;
+      }
+      if (!keyRef.current) keyRef.current = newIdempotencyKey();
+      await mutation.mutateAsync({ contactId, body, key: keyRef.current });
+      keyRef.current = null;
+    },
+    [supabase, mutation, user?.id],
+  );
+
+  return { add, isPending: mutation.isPending, error: (mutation.error as Error) ?? null };
 }

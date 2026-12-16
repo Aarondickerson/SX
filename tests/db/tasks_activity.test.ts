@@ -179,6 +179,19 @@ describe('set_task_status', () => {
     });
   });
 
+  it('denies set_task_status for a role without the patients module (D2)', async () => {
+    // Pre-existing gap fixed in 0009: toggling a task now requires the module,
+    // like every sibling write RPC.
+    await asUser(db, U.aMkt, async (q) => {
+      await expect(q(`select set_task_status($1, true)`, [ROW.taskA])).rejects.toThrow(/module_denied/);
+    });
+    // The task is untouched.
+    const s = await asUser(db, U.aFront, (q) =>
+      q(`select status from tasks where id = $1`, [ROW.taskA]),
+    );
+    expect((s.rows[0] as { status: string }).status).toBe('open');
+  });
+
   it('denies set_task_status to an anonymous caller (RPC execute revoked)', async () => {
     await asAnon(db, async (q) => {
       await expect(q(`select set_task_status($1, true)`, [ROW.taskA])).rejects.toThrow();

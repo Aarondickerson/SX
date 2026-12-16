@@ -140,6 +140,75 @@ jobs:
           echo "$ERR2"
           echo "$ERR2" | grep -q 'module_denied' || { echo 'FAIL: create_task did not enforce module gate'; exit 1; }
           echo 'Tasks/activity read models + RPCs OK'
+      - name: Assert note write RPC (U02 op E)
+        run: |
+          set -euo pipefail
+          DBC="$(docker ps --filter name=supabase_db --format '{{.Names}}' | head -1)"
+          # add_note is idempotent (same key => exactly one 'note' activity).
+          IDEM="$(docker exec -i "$DBC" psql -U postgres -d postgres -At <<'SQL'
+          begin;
+            set local role authenticated;
+            select set_config('request.jwt.claims','{"sub":"aaaa0002-0000-0000-0000-000000000000"}',true);
+            select add_note('22222222-2222-2222-2222-222222222222','a0000000-0000-0000-0000-0000000000c1','Called, left a voicemail');
+            select add_note('22222222-2222-2222-2222-222222222222','a0000000-0000-0000-0000-0000000000c1','Called, left a voicemail');
+            select 'note_rows='||count(*) from activities where kind='note' and detail='Called, left a voicemail';
+          rollback;
+          SQL
+          )"
+          echo "$IDEM"
+          echo "$IDEM" | grep -qx 'note_rows=1' || { echo 'FAIL: add_note not idempotent'; exit 1; }
+          # marketing (no patients module) must be refused by add_note.
+          ERR3="$(docker exec -i "$DBC" psql -U postgres -d postgres -At <<'SQL' 2>&1 || true
+          begin;
+            set local role authenticated;
+            select set_config('request.jwt.claims','{"sub":"aaaa0003-0000-0000-0000-000000000000"}',true);
+            select add_note(gen_random_uuid(),'a0000000-0000-0000-0000-0000000000c1','No module');
+          rollback;
+          SQL
+          )"
+          echo "$ERR3"
+          echo "$ERR3" | grep -q 'module_denied' || { echo 'FAIL: add_note did not enforce module gate'; exit 1; }
+          echo 'Note write RPC OK'
+      - name: Assert QA remediation — concurrency + module gate (0009)
+        run: |
+          set -euo pipefail
+          DBC="$(docker ps --filter name=supabase_db --format '{{.Names}}' | head -1)"
+          # D2: set_task_status now requires the patients module (marketing refused).
+          ERR4="$(docker exec -i "$DBC" psql -U postgres -d postgres -At <<'SQL' 2>&1 || true
+          begin;
+            set local role authenticated;
+            select set_config('request.jwt.claims','{"sub":"aaaa0003-0000-0000-0000-000000000000"}',true);
+            select set_task_status('a0000000-0000-0000-0000-0000000000b1', true);
+          rollback;
+          SQL
+          )"
+          echo "$ERR4"
+          echo "$ERR4" | grep -q 'module_denied' || { echo 'FAIL: set_task_status did not enforce module gate (D2)'; exit 1; }
+          # D1: move_stage refuses a stale expected version (optimistic concurrency).
+          ERR5="$(docker exec -i "$DBC" psql -U postgres -d postgres -At <<'SQL' 2>&1 || true
+          begin;
+            set local role authenticated;
+            select set_config('request.jwt.claims','{"sub":"aaaa0002-0000-0000-0000-000000000000"}',true);
+            select move_stage('a0000000-0000-0000-0000-0000000000d1','contacted', 99);
+          rollback;
+          SQL
+          )"
+          echo "$ERR5"
+          echo "$ERR5" | grep -q 'stale_version' || { echo 'FAIL: move_stage did not enforce optimistic concurrency (D1)'; exit 1; }
+          # A matching expected version is accepted and bumps the row version.
+          OK5="$(docker exec -i "$DBC" psql -U postgres -d postgres -At <<'SQL'
+          begin;
+            set local role authenticated;
+            select set_config('request.jwt.claims','{"sub":"aaaa0002-0000-0000-0000-000000000000"}',true);
+            select move_stage('a0000000-0000-0000-0000-0000000000d1','contacted',
+              (select version from pipeline_entries where id='a0000000-0000-0000-0000-0000000000d1'));
+            select 'bumped='||version from pipeline_entries where id='a0000000-0000-0000-0000-0000000000d1';
+          rollback;
+          SQL
+          )"
+          echo "$OK5"
+          echo "$OK5" | grep -qx 'bumped=1' || { echo 'FAIL: move_stage did not advance the version on a matching move (D1)'; exit 1; }
+          echo 'QA remediation (D1 concurrency + D2 module gate) OK'
       - name: Stop local stack
         if: always()
         run: supabase stop --no-backup || true

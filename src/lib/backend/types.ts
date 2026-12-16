@@ -37,6 +37,7 @@ export interface ContactWithPipelineRow extends ContactRow {
   stage_key: PipelineStageKey | null;
   pipeline_entry_id: string | null;
   updated_at: string | null;
+  pipeline_entry_version: number | null;
 }
 
 export interface ActivityRow {
@@ -95,6 +96,13 @@ export interface CreateTaskArgs {
   p_title: string;
   p_kind: TaskKind;
   p_due: string | null;
+}
+
+/** Arguments for the add_note RPC (append-only activity; idempotent). */
+export interface AddNoteArgs {
+  p_key: string;
+  p_contact: string;
+  p_body: string;
 }
 
 /** The caller's own membership joined with its role modules (my_membership view). */

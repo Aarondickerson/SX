@@ -5,6 +5,7 @@
 import type { Activity, Contact, Task, TaskKind } from '../types';
 import type {
   ActivityRow,
+  AddNoteArgs,
   ContactWithPipelineRow,
   CreateTaskArgs,
   IntakeInquiryArgs,
@@ -18,6 +19,12 @@ export interface NewTaskInput {
   title: string;
   kind?: TaskKind;
   dueAt?: string | null;
+}
+
+/** Input accepted by the add_note adapter (location derives server-side). */
+export interface NewNoteInput {
+  contactId: string;
+  body: string;
 }
 
 /** Map a server contact (+ pipeline join) to the domain Contact the UI uses. */
@@ -36,6 +43,7 @@ export function toContact(row: ContactWithPipelineRow): Contact {
     ownerId: row.created_by ?? undefined,
     stage: row.stage_key ?? 'new',
     pipelineEntryId: row.pipeline_entry_id ?? undefined,
+    pipelineEntryVersion: row.pipeline_entry_version ?? undefined,
     // Outcome is never inferred from stage; it is only set when reconciled.
     outcome: null,
     confidence: row.confidence ?? 0.4,
@@ -70,6 +78,16 @@ export function toCreateTaskArgs(input: NewTaskInput, idempotencyKey: string): C
     p_title: input.title.trim(),
     p_kind: input.kind ?? 'followup',
     p_due: input.dueAt ?? null,
+  };
+}
+
+/** Build the add_note RPC payload. `idempotencyKey` must be stable across
+ * retries of the same submission so a double-submit appends exactly one note. */
+export function toAddNoteArgs(input: NewNoteInput, idempotencyKey: string): AddNoteArgs {
+  return {
+    p_key: idempotencyKey,
+    p_contact: input.contactId,
+    p_body: input.body.trim(),
   };
 }
 
