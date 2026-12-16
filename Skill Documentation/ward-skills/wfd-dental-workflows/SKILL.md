@@ -67,7 +67,7 @@ authority for the `patients`, `schedule`, inquiry and pipeline surfaces.
    shown as unknown with freshness, never defaulted to 0, "none", or opt-in.
    Unknown SMS/email consent is never treated as consent to contact.
 5. **No clinical claims.** The product never states diagnosis, treatment
-   necessity, insurance eligibility, or availability as fact. SX Intelligence
+   necessity, insurance eligibility, or availability as fact. Sixth
    output here is advisory, labeled, and reviewable (no invented availability).
 6. **PHI stays out of unapproved contexts.** No patient data in logs, telemetry,
    demo fixtures, analytics, ad pixels, or marketplace/agent runtimes. This repo

@@ -33,6 +33,15 @@ export default {
         warn: v('warn'),
         bad: v('bad'),
         scrim: v('scrim'),
+        /* Sixth (U14) neutral-first AI surface — semantic tokens, never hex. */
+        ai: {
+          surface: v('ai-surface'),
+          border: v('ai-border'),
+          accent: v('ai-accent'),
+          text: v('ai-text'),
+          'text-2': v('ai-text-2'),
+          'text-3': v('ai-text-3'),
+        },
       },
       fontFamily: {
         display: ['"Space Grotesk"', 'system-ui', 'sans-serif'],

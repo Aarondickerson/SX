@@ -22,6 +22,14 @@
     --warn: 231 169 68;
     --bad: 229 106 82;
     --scrim: 6 6 7;
+    /* Sixth (U14) — neutral-first AI surface. Dark neutral charcoal (#232327),
+       with plum reduced to a restrained accent (Sparkle, focus, primary action). */
+    --ai-surface: 35 35 39; /* #232327 */
+    --ai-border: 49 49 57; /* #313139 */
+    --ai-accent: 203 147 166; /* #CB93A6 plum */
+    --ai-text: 245 245 242; /* #F5F5F2 */
+    --ai-text-2: 162 162 171; /* #A2A2AB */
+    --ai-text-3: 149 150 160; /* #9596A0 */
     color-scheme: dark;
   }
 
@@ -43,6 +51,13 @@
     --warn: 176 126 34;
     --bad: 192 73 47;
     --scrim: 17 17 17;
+    /* Sixth (U14) — neutral tenant AI surface (#F4F3EE), teal kept as accent. */
+    --ai-surface: 244 243 238; /* #F4F3EE */
+    --ai-border: 230 227 216; /* #E6E3D8 */
+    --ai-accent: 47 109 115; /* #2F6D73 teal */
+    --ai-text: 28 28 26; /* #1C1C1A */
+    --ai-text-2: 83 96 92; /* #53605C */
+    --ai-text-3: 104 112 104; /* #687068 */
     color-scheme: light;
   }
 

@@ -26,10 +26,11 @@ export function Topbar({ onOpenMenu }: { onOpenMenu: () => void }) {
       <div className="hidden flex-1 lg:block">
         <button
           onClick={() => nav('/patients')}
+          aria-label="Search or ask Sixth"
           className="flex h-10 w-full max-w-md items-center gap-2.5 rounded-[11px] border border-line bg-canvas px-3.5 text-left text-sm text-ink-ter transition-colors hover:border-ink-ter"
         >
           <Icon.search size={17} />
-          Search people, tasks, appointments…
+          Search or ask Sixth…
           <span className="ml-auto rounded border border-line px-1.5 py-0.5 font-mono text-[10px]">⌘K</span>
         </button>
       </div>
