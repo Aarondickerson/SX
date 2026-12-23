@@ -69,7 +69,7 @@ export default function Home() {
       <div className="mb-5">
         <SixthAnswer
           actions={[
-            { label: 'Review what needs attention', onClick: () => nav('/inbox'), primary: true },
+            { label: 'Review what needs attention', onClick: () => nav('/tasks'), primary: true },
           ]}
           limitation={
             sync
@@ -102,7 +102,7 @@ export default function Home() {
         <Card className="overflow-hidden">
           <div className="flex items-center justify-between px-5 py-4">
             <h2 className="font-display text-lg font-bold text-ink-pri">Your work queue</h2>
-            <button className="text-sm font-medium text-plum-bright hover:underline" onClick={() => nav('/inbox')}>
+            <button className="text-sm font-medium text-plum-bright hover:underline" onClick={() => nav('/tasks')}>
               See all
             </button>
           </div>

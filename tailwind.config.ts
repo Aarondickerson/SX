@@ -23,6 +23,7 @@ export default {
           sec: v('ink-sec'),
           ter: v('ink-ter'),
         },
+        eyebrow: v('eyebrow'),
         plum: {
           DEFAULT: v('plum'),
           bright: v('plum-bright'),
