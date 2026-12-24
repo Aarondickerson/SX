@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Button, Toggle, Segmented } from './primitives';
+import { Button, ConfidenceBar, IconButton, Input, StatusDot, Textarea, Toggle, Segmented } from './primitives';
 
 describe('Button', () => {
   it('renders a native button and fires onClick', async () => {
@@ -69,5 +69,38 @@ describe('Segmented (React Aria RadioGroup)', () => {
     await user.click(patients);
     expect(patients).toBeChecked();
     expect(all).not.toBeChecked();
+  });
+});
+
+describe('focus ring (2 px on every focusable primitive)', () => {
+  it.each([
+    ['Button', () => render(<Button>Save</Button>), () => screen.getByRole('button')],
+    ['IconButton', () => render(<IconButton label="Close">x</IconButton>), () => screen.getByRole('button')],
+    ['Input', () => render(<Input aria-label="Name" />), () => screen.getByRole('textbox')],
+    ['Textarea', () => render(<Textarea aria-label="Note" />), () => screen.getByRole('textbox')],
+  ])('%s keeps a 2 px focus-visible ring', (_, mount, get) => {
+    mount();
+    const el = get();
+    expect(el.className).toContain('focus-visible:ring-2');
+    expect(el.className).not.toMatch(/(^|\s)focus:outline-none/);
+  });
+});
+
+describe('colour is never the only signal', () => {
+  it('marks an invalid Input for assistive tech, not just with a red border', () => {
+    render(<Input aria-label="Email" invalid />);
+    expect(screen.getByRole('textbox', { name: 'Email' })).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('hides the decorative StatusDot from assistive tech', () => {
+    const { container } = render(<StatusDot tone="red" />);
+    expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('exposes ConfidenceBar as a meter with a text value', () => {
+    render(<ConfidenceBar value={0.42} />);
+    const meter = screen.getByRole('meter', { name: 'Confidence' });
+    expect(meter).toHaveAttribute('aria-valuenow', '42');
+    expect(meter).toHaveAttribute('aria-valuetext', '42%');
   });
 });

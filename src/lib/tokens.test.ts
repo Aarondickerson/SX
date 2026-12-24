@@ -82,3 +82,18 @@ describe('Sixth design tokens', () => {
     expect(light['shadow-pop']).not.toBe(dark['shadow-pop']);
   });
 });
+
+describe('reduced motion (SIXTH-620)', () => {
+  const block = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
+
+  it('has a prefers-reduced-motion block outside any @layer', () => {
+    expect(css).toContain('@media (prefers-reduced-motion: reduce)');
+    expect(css.lastIndexOf('@layer')).toBeLessThan(css.indexOf('@media (prefers-reduced-motion: reduce)'));
+  });
+
+  it('stops shimmer, fade and slide animations and makes transitions instant', () => {
+    expect(block).toMatch(/\*::after/);
+    expect(block).toMatch(/animation:\s*none\s*!important/);
+    expect(block).toMatch(/transition-duration:\s*0s\s*!important/);
+  });
+});

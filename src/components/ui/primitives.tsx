@@ -128,9 +128,11 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
     return (
       <input
         ref={ref}
+        aria-invalid={invalid || undefined}
         className={cn(
           'h-11 rounded-[11px] border bg-surface px-3.5 text-[15px] text-ink-pri placeholder:text-ink-ter transition-colors',
-          'focus:outline-none focus:border-plum-bright',
+          'focus:border-plum-bright',
+          focusRing,
           invalid ? 'border-bad' : 'border-line hover:border-ink-ter',
           className,
         )}
@@ -146,7 +148,8 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<H
       <textarea
         ref={ref}
         className={cn(
-          'min-h-[88px] rounded-[11px] border border-line bg-surface px-3.5 py-2.5 text-[15px] text-ink-pri placeholder:text-ink-ter transition-colors focus:outline-none focus:border-plum-bright hover:border-ink-ter',
+          'min-h-[88px] rounded-[11px] border border-line bg-surface px-3.5 py-2.5 text-[15px] text-ink-pri placeholder:text-ink-ter transition-colors focus:border-plum-bright hover:border-ink-ter',
+          focusRing,
           className,
         )}
         {...rest}
@@ -200,7 +203,14 @@ export function StatusDot({ tone = 'neutral', size = 7 }: { tone?: Tone; size?: 
     red: 'bg-bad',
     neutral: 'bg-ink-ter',
   };
-  return <span className={cn('inline-block rounded-full', bg[tone])} style={{ width: size, height: size }} />;
+  // Decorative: callers always pair the dot with text that carries the meaning.
+  return (
+    <span
+      aria-hidden="true"
+      className={cn('inline-block rounded-full', bg[tone])}
+      style={{ width: size, height: size }}
+    />
+  );
 }
 
 /* ---------------------------------- Avatar --------------------------------- */
@@ -227,8 +237,17 @@ export function Avatar({ initials, size = 36, tone = 'plum' }: { initials: strin
 
 export function ConfidenceBar({ value, width = 56 }: { value: number; width?: number }) {
   const tone = value >= 0.75 ? 'bg-good' : value >= 0.5 ? 'bg-warn' : 'bg-bad';
+  const pct = Math.round(value * 100);
   return (
-    <div className="flex items-center gap-2">
+    <div
+      role="meter"
+      aria-label="Confidence"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={pct}
+      aria-valuetext={`${pct}%`}
+      className="flex items-center gap-2"
+    >
       <div className="h-1.5 rounded-full bg-elev" style={{ width }}>
         <div className={cn('h-1.5 rounded-full', tone)} style={{ width: `${Math.max(6, value * 100)}%` }} />
       </div>
@@ -264,8 +283,8 @@ export function Segmented<T extends string>({
           className={({ isSelected }) =>
             cn(
               'cursor-pointer rounded-full px-3 py-1 text-[13px] font-medium transition-colors outline-none',
-              'data-[focus-visible]:ring-2 data-[focus-visible]:ring-plum-bright',
-              isSelected ? 'bg-plum-dim text-plum-bright' : 'text-ink-sec hover:text-ink-pri',
+              'data-[focus-visible]:ring-2 data-[focus-visible]:ring-plum-bright data-[focus-visible]:ring-offset-2 data-[focus-visible]:ring-offset-surface',
+              isSelected ? 'bg-plum-dim font-semibold text-plum-bright' : 'text-ink-sec hover:text-ink-pri',
             )
           }
         >

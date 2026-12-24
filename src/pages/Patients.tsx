@@ -132,6 +132,9 @@ export default function Patients() {
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
+    // No pagination here, and `contacts` is a fresh array each render in the
+    // local backend: the default page-index reset re-renders forever.
+    autoResetPageIndex: false,
   });
 
   const rows = table.getRowModel().rows;
@@ -186,7 +189,7 @@ export default function Patients() {
               aria-label="Filter by pipeline stage"
               value={stageFilter}
               onChange={(e) => setStage(e.target.value as PipelineStageKey | 'all')}
-              className="h-9 rounded-[10px] border border-line bg-surface px-2.5 text-sm text-ink-pri transition-colors hover:border-ink-ter focus:border-plum-bright focus:outline-none"
+              className="h-9 rounded-[10px] border border-line bg-surface px-2.5 text-sm text-ink-pri transition-colors hover:border-ink-ter focus:border-plum-bright"
             >
               <option value="all">All stages</option>
               {STAGES.map((s) => (
