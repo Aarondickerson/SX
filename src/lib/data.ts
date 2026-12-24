@@ -18,13 +18,14 @@ import {
   PermissionError,
   intakeInquiry as rpcIntake,
   listContacts as rpcListContacts,
+  listTasks as rpcListTasks,
   moveStage as rpcMoveStage,
   createTask as rpcCreateTask,
   setTaskStatus as rpcSetTaskStatus,
   addNote as rpcAddNote,
 } from './backend';
 import { useDb } from './useStore';
-import { scopedContacts, type Scope } from './selectors';
+import { scopedContacts, scopedTasks, type Scope } from './selectors';
 import {
   createInquiry,
   moveStage as localMoveStage,
@@ -85,6 +86,55 @@ export function useContactsData(scope: Scope): ContactsResult {
 
   return {
     contacts,
+    isLoading: query.isLoading,
+    isError: query.isError,
+    isPermissionDenied: err instanceof PermissionError,
+    error: err,
+    source: 'supabase',
+    refetch: () => void query.refetch(),
+  };
+}
+
+export interface TasksResult {
+  tasks: Task[];
+  isLoading: boolean;
+  isError: boolean;
+  isPermissionDenied: boolean;
+  error: Error | null;
+  source: 'local' | 'supabase';
+  refetch: () => void;
+}
+
+/** Tasks for the active location scope, from whichever backend is selected. */
+export function useTasksData(scope: Scope): TasksResult {
+  const supabase = isSupabaseBackend();
+  const db = useDb();
+
+  const query = useQuery({
+    queryKey: TASKS_KEY,
+    queryFn: () => rpcListTasks(),
+    enabled: supabase,
+  });
+
+  if (!supabase) {
+    return {
+      tasks: scopedTasks(db, scope),
+      isLoading: false,
+      isError: false,
+      isPermissionDenied: false,
+      error: null,
+      source: 'local',
+      refetch: () => {},
+    };
+  }
+
+  const err = query.error as Error | null;
+  const tasks = (query.data ?? []).filter(
+    (t) => scope === 'all' || scope == null || t.locationId === scope,
+  );
+
+  return {
+    tasks,
     isLoading: query.isLoading,
     isError: query.isError,
     isPermissionDenied: err instanceof PermissionError,

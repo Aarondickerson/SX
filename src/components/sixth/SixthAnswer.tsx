@@ -181,10 +181,13 @@ export function SixthAnswer({
   if (status === 'loading') {
     return (
       <AIBriefing>
-        <span className="sr-only" role="status">
-          Sixth is thinking
-        </span>
-        <div className="flex flex-col gap-2" aria-hidden>
+        <div role="status" aria-busy="true">
+          <span className="sr-only">Sixth is thinking</span>
+          <span className="text-ai-text-2" aria-hidden>
+            Thinking…
+          </span>
+        </div>
+        <div className="mt-2 flex flex-col gap-2" aria-hidden>
           <Skeleton className="h-4 w-full" />
           <Skeleton className="h-4 w-2/3" />
         </div>
@@ -293,13 +296,16 @@ export function SixthAnswer({
   // status === 'complete'
   return (
     <AIBriefing footer={sources ? <ViewSources request={sources} /> : undefined}>
-      <div>{children}</div>
-      {limitation && (
-        <div className="mt-2 flex items-start gap-2">
-          <Icon.alert size={15} className="mt-0.5 shrink-0 text-warn" aria-hidden />
-          <span className="text-ai-text-2">{limitation}</span>
-        </div>
-      )}
+      {/* The answer announces when it settles or changes (D04: Sixth result via role=status). */}
+      <div role="status" aria-live="polite">
+        <div>{children}</div>
+        {limitation && (
+          <div className="mt-2 flex items-start gap-2">
+            <Icon.alert size={15} className="mt-0.5 shrink-0 text-warn" aria-hidden />
+            <span className="text-ai-text-2">{limitation}</span>
+          </div>
+        )}
+      </div>
       {actions && actions.length > 0 && <ActionRow actions={actions} />}
     </AIBriefing>
   );
