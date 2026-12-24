@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import {
   ModalOverlay,
   Modal as AriaModal,
@@ -43,11 +43,12 @@ export function Drawer({
         if (!isOpen) onClose();
       }}
       isDismissable
-      className="fixed inset-0 z-50 flex justify-end bg-scrim/70 data-[entering]:animate-fade-in"
+      className="fixed inset-0 z-50 flex justify-end bg-scrim/70 data-[entering]:animate-fade-in data-[entering]:[animation-duration:var(--motion-standard)]"
     >
+      {/* Below 768 px the slide-over becomes a full-height, full-width sheet (D04). */}
       <AriaModal
-        className="h-full data-[entering]:animate-slide-in"
-        style={{ width: `min(${width}px, 92vw)` }}
+        className="h-full w-full data-[entering]:animate-slide-in data-[entering]:[animation-duration:var(--motion-standard)] data-[entering]:[animation-timing-function:var(--ease-standard)] md:w-[min(var(--drawer-w),92vw)]"
+        style={{ '--drawer-w': `${width}px` } as CSSProperties}
       >
         <Dialog
           aria-label={label}

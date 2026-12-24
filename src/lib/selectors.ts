@@ -83,16 +83,37 @@ export interface QueueItem {
   contact?: Contact;
 }
 
-export function workQueue(db: Db, scope: Scope): QueueItem[] {
-  return scopedTasks(db, scope)
+/** Open tasks, overdue first, then by due time. */
+export function openTasksInQueueOrder(tasks: Task[]): Task[] {
+  return tasks
     .filter((t) => t.status === 'open')
     .sort((a, b) => {
       const ao = isOverdue(a.dueAt) ? 0 : 1;
       const bo = isOverdue(b.dueAt) ? 0 : 1;
       if (ao !== bo) return ao - bo;
       return +new Date(a.dueAt) - +new Date(b.dueAt);
-    })
-    .map((task) => ({ task, contact: contactById(db, task.contactId) }));
+    });
+}
+
+export function workQueue(db: Db, scope: Scope): QueueItem[] {
+  return openTasksInQueueOrder(scopedTasks(db, scope)).map((task) => ({
+    task,
+    contact: contactById(db, task.contactId),
+  }));
+}
+
+/* Bucketing is by the viewer's local calendar day, so "Due today" matches the Today header. */
+export type TaskBucket = 'overdue' | 'today' | 'upcoming';
+
+/** Where an open task sits on the Today slide-over (local calendar day). */
+export function taskBucket(task: Task, now: Date = new Date()): TaskBucket {
+  if (isOverdue(task.dueAt)) return 'overdue';
+  const due = new Date(task.dueAt);
+  const sameDay =
+    due.getFullYear() === now.getFullYear() &&
+    due.getMonth() === now.getMonth() &&
+    due.getDate() === now.getDate();
+  return sameDay ? 'today' : 'upcoming';
 }
 
 export interface Exception {
