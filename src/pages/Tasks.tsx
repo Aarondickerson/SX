@@ -29,6 +29,7 @@ function TaskRow({ task }: { task: Task }) {
           task.status === 'done' ? 'border-good bg-good/20 text-good' : 'border-line text-transparent hover:border-plum-bright',
         )}
         aria-label="Toggle task"
+        aria-pressed={task.status === 'done'}
       >
         <Icon.check size={14} />
       </button>

@@ -171,3 +171,18 @@
     animation: shimmer 1.4s infinite;
   }
 }
+
+/* Reduced motion (D02 matrix): drawers, modals, menus and route changes appear
+   instantly; loading shows a static block, never a shimmer or spin. Kept
+   outside @layer and !important so it beats every animate-* and data-[*]
+   variant utility. Nothing may wait on animationend/transitionend. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}

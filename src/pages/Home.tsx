@@ -129,7 +129,9 @@ export default function Home() {
                         {contact ? `${contact.firstName} ${contact.lastName}` : 'Unknown'}
                       </span>
                       <span className="block truncate text-xs text-ink-sec">
-                        {task.title} · {relTime(task.dueAt)}
+                        {task.title} ·{' '}
+                        {overdue && <span className="font-semibold text-bad-text">Overdue · </span>}
+                        {relTime(task.dueAt)}
                       </span>
                     </span>
                   </button>

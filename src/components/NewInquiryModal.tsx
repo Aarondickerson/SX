@@ -192,7 +192,7 @@ export function NewInquiryModal({ open, onClose }: { open: boolean; onClose: () 
             <select
               value={source}
               onChange={(e) => setSource(e.target.value as LeadSource)}
-              className="h-11 rounded-[11px] border border-line bg-surface px-3 text-[15px] text-ink-pri focus:border-plum-bright focus:outline-none"
+              className="h-11 rounded-[11px] border border-line bg-surface px-3 text-[15px] text-ink-pri focus:border-plum-bright"
             >
               {sources.map((s) => (
                 <option key={s.value} value={s.value}>
@@ -205,7 +205,7 @@ export function NewInquiryModal({ open, onClose }: { open: boolean; onClose: () 
             <select
               value={consent}
               onChange={(e) => setConsent(e.target.value as ConsentStatus)}
-              className="h-11 rounded-[11px] border border-line bg-surface px-3 text-[15px] text-ink-pri focus:border-plum-bright focus:outline-none"
+              className="h-11 rounded-[11px] border border-line bg-surface px-3 text-[15px] text-ink-pri focus:border-plum-bright"
             >
               <option value="unknown">Unknown</option>
               <option value="opted_in">Opted in</option>
