@@ -2,6 +2,7 @@ import { buildSeed, type SeedBundle } from './seed';
 import type {
   Activity,
   Appointment,
+  Association,
   Campaign,
   Contact,
   Note,
@@ -46,7 +47,8 @@ function load(): Db {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const parsed: unknown = JSON.parse(raw);
-      if (isDb(parsed)) return parsed;
+      // Associations arrived after v2; an older store simply has none yet.
+      if (isDb(parsed)) return { ...parsed, associations: Array.isArray(parsed.associations) ? parsed.associations : [] };
     }
   } catch {
     /* fall through to seed */
@@ -130,6 +132,19 @@ export const storeApi = {
     emit();
   },
 
+  // --- Associations ---
+  addAssociation(a: Association) {
+    db.associations.unshift(a);
+    emit();
+  },
+  patchAssociation(id: string, patch: Partial<Association>) {
+    const i = db.associations.findIndex((x) => x.id === id);
+    if (i >= 0) {
+      db.associations[i] = { ...db.associations[i], ...patch };
+      emit();
+    }
+  },
+
   // --- Appointments / Campaigns ---
   upsertAppointment(a: Appointment) {
     const i = db.appointments.findIndex((x) => x.id === a.id);
@@ -145,4 +160,4 @@ export const storeApi = {
   },
 };
 
-export type { Contact, Task, Note, Activity, Appointment, Campaign };
+export type { Contact, Task, Note, Activity, Appointment, Campaign, Association };

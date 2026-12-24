@@ -2,10 +2,11 @@
  * Pure row <-> domain mappers (no I/O, fully unit-testable). Keeping mapping in
  * one place means the backend row shapes can change without touching pages.
  */
-import type { Activity, Contact, Task, TaskKind } from '../types';
+import type { Activity, Association, Contact, Task, TaskKind } from '../types';
 import type {
   ActivityRow,
   AddNoteArgs,
+  AssociationRow,
   ContactWithPipelineRow,
   CreateTaskArgs,
   IntakeInquiryArgs,
@@ -122,5 +123,16 @@ export function toIntakeArgs(
     p_source: input.source,
     p_consent: input.consent,
     p_service: input.serviceInterest ?? null,
+  };
+}
+
+export function toAssociation(row: AssociationRow): Association {
+  return {
+    id: row.id,
+    inquiryId: row.inquiry_id,
+    personId: row.person_id,
+    createdAt: row.created_at,
+    createdBy: row.created_by ?? undefined,
+    unlinkedAt: row.unlinked_at ?? undefined,
   };
 }

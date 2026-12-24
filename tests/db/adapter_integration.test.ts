@@ -8,6 +8,9 @@ import {
   listContacts,
   getMyMembership,
   listLocations,
+  associateContact,
+  unlinkAssociation,
+  listAssociations,
   PermissionError,
   ConflictError,
 } from '../../src/lib/backend/adapter';
@@ -223,5 +226,26 @@ describe('adapter.getMyMembership / listLocations (session bootstrap)', () => {
     expect(ids).toContain(LOC.creekside);
     expect(ids).toContain(LOC.researchForest);
     expect(ids).not.toContain(LOC.downtown);
+  });
+});
+
+describe('adapter association (through the RPCs + RLS)', () => {
+  it('links, lists, and unlinks; another tenant never sees the link', async () => {
+    const front = pgliteClient(db, U.aFront);
+    const inquiryId = await intakeInquiry(input(), crypto.randomUUID(), front);
+    const id = await associateContact(inquiryId, ROW.contactA, crypto.randomUUID(), front);
+    expect(await listAssociations(front)).toEqual([
+      expect.objectContaining({ id, inquiryId, personId: ROW.contactA }),
+    ]);
+    expect(await listAssociations(pgliteClient(db, U.bFront))).toEqual([]);
+    await unlinkAssociation(id, front);
+    expect(await listAssociations(front)).toEqual([]);
+  });
+
+  it('maps a module denial to PermissionError', async () => {
+    const inquiryId = await intakeInquiry(input(), crypto.randomUUID(), pgliteClient(db, U.aFront));
+    await expect(
+      associateContact(inquiryId, ROW.contactA, crypto.randomUUID(), pgliteClient(db, U.aMkt)),
+    ).rejects.toBeInstanceOf(PermissionError);
   });
 });

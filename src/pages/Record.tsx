@@ -2,6 +2,7 @@ import { Link, useParams } from 'react-router-dom';
 import { Page } from '@/components/PageHeader';
 import { Icon } from '@/components/icons';
 import { RecordPanel } from '@/components/record/RecordPanel';
+import { AssociationBadges } from '@/components/record/AssociationBadge';
 
 export default function Record() {
   const { id = '' } = useParams();
@@ -15,7 +16,7 @@ export default function Record() {
         <Icon.chevRight size={13} className="text-ink-ter" />
         <span className="font-semibold text-ink-pri">Record</span>
       </nav>
-      <RecordPanel contactId={id} />
+      <RecordPanel contactId={id} association={<AssociationBadges contactId={id} />} />
     </Page>
   );
 }

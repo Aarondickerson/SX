@@ -69,11 +69,38 @@ test.describe('mock-path intake smoke', () => {
     await expect(match).toContainText('Likely same person');
     await expect(match).toContainText('Phone exact');
     await expect(page.getByText(/Advisory only — nothing is linked or merged/)).toBeVisible();
-    await expect(page.getByRole('button', { name: /Link to this person|Merge/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Merge/ })).toHaveCount(0);
+    await expect(match.getByRole('button', { name: 'Link to this person' })).toHaveAttribute('aria-pressed', 'false');
     await expect(page.getByRole('button', { name: 'Create inquiry' })).toBeDisabled();
 
     await match.getByRole('button', { name: 'Not this person' }).click();
     await expect(page.getByRole('button', { name: 'Create inquiry' })).toBeEnabled();
+  });
+
+  test('association links the inquiry to the person, shows the badge, and unlinking removes it', async ({ page }) => {
+    await mockLogin(page);
+    await page.goto('/patients');
+    await page.getByRole('button', { name: 'New inquiry' }).first().dispatchEvent('click');
+
+    await page.getByRole('textbox', { name: 'First name' }).fill('Jamie');
+    await page.getByRole('textbox', { name: 'Last name' }).fill('Lee');
+    await page.getByRole('textbox', { name: 'Phone' }).fill('555-204-1180');
+
+    const match = page.getByRole('listitem', { name: 'Possible match: Jamie Lee' });
+    await match.getByRole('button', { name: 'Link to this person' }).click();
+    await expect(page.getByText(/Both records are kept — this is not a merge/)).toBeVisible();
+    await page.getByRole('button', { name: 'Create inquiry and link' }).click();
+
+    // Lands on the existing person's record, which now carries the badge.
+    await expect(page).toHaveURL(/\/patients\/c_jamie$/);
+    const badge = page.getByRole('group', { name: 'Association' });
+    await expect(badge).toContainText(/Linked to inquiry from/);
+    await expect(badge).toContainText('associated, not merged');
+    await expect(page.getByRole('heading', { name: 'Jamie Lee' })).toBeVisible();
+
+    await badge.getByRole('button', { name: /^Unlink/ }).click();
+    await expect(page.getByRole('group', { name: 'Association' })).toHaveCount(0);
+    await expect(page.getByText('Link removed · both records kept')).toBeVisible();
   });
 });
 

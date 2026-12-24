@@ -23,6 +23,9 @@ import {
   createTask as rpcCreateTask,
   setTaskStatus as rpcSetTaskStatus,
   addNote as rpcAddNote,
+  associateContact as rpcAssociate,
+  unlinkAssociation as rpcUnlink,
+  listAssociations as rpcListAssociations,
 } from './backend';
 import { useDb } from './useStore';
 import { scopedContacts, scopedTasks, type Scope } from './selectors';
@@ -32,10 +35,12 @@ import {
   createTask as localCreateTask,
   toggleTask as localToggleTask,
   addNote as localAddNote,
+  associateContacts as localAssociate,
+  unlinkAssociation as localUnlink,
   type NewInquiryInput,
 } from './actions';
 import { useSession } from './session';
-import type { Contact, ID, PipelineStageKey, Task, TaskKind } from './types';
+import type { Association, Contact, ID, PipelineStageKey, Task, TaskKind } from './types';
 
 export type { Scope } from './selectors';
 
@@ -53,6 +58,7 @@ export interface ContactsResult {
 const CONTACTS_KEY = ['contacts', 'pipeline'] as const;
 const TASKS_KEY = ['tasks', 'board'] as const;
 const ACTIVITY_KEY = ['activity', 'feed'] as const;
+const ASSOCIATIONS_KEY = ['associations'] as const;
 
 /** Contacts for the active location scope, from whichever backend is selected. */
 export function useContactsData(scope: Scope): ContactsResult {
@@ -400,4 +406,106 @@ export function useAddNote(): AddNoteResult {
   );
 
   return { add, isPending: mutation.isPending, error: (mutation.error as Error) ?? null };
+}
+
+export interface AssociationsResult {
+  /** Live links where this contact is the inquiry or the person. */
+  associations: Association[];
+  isLoading: boolean;
+  isError: boolean;
+}
+
+/** Live associations involving one contact, from whichever backend is selected. */
+export function useAssociations(contactId: ID): AssociationsResult {
+  const supabase = isSupabaseBackend();
+  const db = useDb();
+  const query = useQuery({
+    queryKey: ASSOCIATIONS_KEY,
+    queryFn: () => rpcListAssociations(),
+    enabled: supabase,
+  });
+  const source = supabase ? (query.data ?? []) : db.associations;
+  const associations = source.filter(
+    (a) => !a.unlinkedAt && (a.inquiryId === contactId || a.personId === contactId),
+  );
+  return {
+    associations,
+    isLoading: supabase && query.isLoading,
+    isError: supabase && query.isError,
+  };
+}
+
+export interface AssociateResult {
+  /** Link an inquiry to an existing person; resolves to the association id. */
+  associate: (inquiryId: ID, personId: ID) => Promise<string>;
+  isPending: boolean;
+  error: Error | null;
+}
+
+/**
+ * Association (SIXTH-642): link an inquiry to an existing person. Never a
+ * merge — both records are kept. Strict pending, and the idempotency key is
+ * reused across retries of the same link (same policy as intake).
+ */
+export function useAssociate(): AssociateResult {
+  const supabase = isSupabaseBackend();
+  const qc = useQueryClient();
+  const { user } = useSession();
+  const keyRef = useRef<string | null>(null);
+
+  const mutation = useMutation({
+    mutationFn: ({ inquiryId, personId, key }: { inquiryId: ID; personId: ID; key: string }) =>
+      rpcAssociate(inquiryId, personId, key),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ASSOCIATIONS_KEY });
+      void qc.invalidateQueries({ queryKey: ACTIVITY_KEY });
+    },
+  });
+
+  const associate = useCallback(
+    async (inquiryId: ID, personId: ID): Promise<string> => {
+      if (!supabase) return localAssociate(inquiryId, personId, user?.id).id;
+      if (!keyRef.current) keyRef.current = newIdempotencyKey();
+      const id = await mutation.mutateAsync({ inquiryId, personId, key: keyRef.current });
+      keyRef.current = null;
+      return id;
+    },
+    [supabase, mutation, user?.id],
+  );
+
+  return { associate, isPending: mutation.isPending, error: (mutation.error as Error) ?? null };
+}
+
+export interface UnlinkResult {
+  unlink: (associationId: ID) => Promise<void>;
+  isPending: boolean;
+  error: Error | null;
+}
+
+/** Remove an association. Strict pending; the server treats a repeat as a no-op. */
+export function useUnlinkAssociation(): UnlinkResult {
+  const supabase = isSupabaseBackend();
+  const qc = useQueryClient();
+  const { user } = useSession();
+
+  const mutation = useMutation({
+    mutationFn: (associationId: ID) => rpcUnlink(associationId),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ASSOCIATIONS_KEY });
+      void qc.invalidateQueries({ queryKey: ACTIVITY_KEY });
+    },
+  });
+
+  const unlink = useCallback(
+    async (associationId: ID): Promise<void> => {
+      if (!supabase) {
+        localUnlink(associationId, user?.id);
+        return;
+      }
+      await mutation.mutateAsync(associationId);
+    },
+    [supabase, mutation, user?.id],
+  );
+
+  return { unlink, isPending: mutation.isPending, error: (mutation.error as Error) ?? null };
 }

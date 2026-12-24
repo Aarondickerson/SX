@@ -1,6 +1,7 @@
 import type {
   Activity,
   Appointment,
+  Association,
   Campaign,
   Contact,
   Note,
@@ -26,6 +27,7 @@ export interface SeedBundle {
   activities: Activity[];
   appointments: Appointment[];
   campaigns: Campaign[];
+  associations: Association[];
 }
 
 export function buildSeed(): SeedBundle {
@@ -557,5 +559,5 @@ export function buildSeed(): SeedBundle {
     },
   ];
 
-  return { contacts, tasks, notes, activities, appointments, campaigns };
+  return { contacts, tasks, notes, activities, appointments, campaigns, associations: [] };
 }
