@@ -45,7 +45,7 @@ export function RecordTabs<T extends string>({
       role="tablist"
       aria-label={label}
       onKeyDown={onKeyDown}
-      className="-mx-1 flex gap-1 overflow-x-auto border-b border-line px-1"
+      className="flex gap-1 overflow-x-auto border-b border-line"
     >
       {tabs.map((t, i) => {
         const selected = t.id === value;
