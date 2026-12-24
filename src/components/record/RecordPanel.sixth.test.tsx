@@ -34,6 +34,15 @@ vi.mock('@/lib/data', () => ({
   useAddNote: () => ({ add: vi.fn(), isPending: false, error: null }),
   useCreateTask: () => ({ create: vi.fn(), isPending: false, error: null }),
   useSetTaskStatus: () => ({ setStatus: vi.fn() }),
+  useContactsData: () => ({
+    contacts: [contact],
+    isLoading: false,
+    isError: false,
+    isPermissionDenied: false,
+    error: null,
+    source: 'local',
+    refetch: vi.fn(),
+  }),
 }));
 
 import { RecordPanel } from './RecordPanel';
@@ -62,7 +71,7 @@ describe('RecordPanel — Sixth surface composition (U14)', () => {
 
   it('drafts a note with Sixth and Insert fills the note field without sending', async () => {
     wrap();
-    await userEvent.click(screen.getByRole('button', { name: 'activity' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Activity' }));
     const note = screen.getByLabelText('Add a note') as HTMLTextAreaElement;
     expect(note.value).toBe('');
 
