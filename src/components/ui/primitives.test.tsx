@@ -237,11 +237,12 @@ describe('D04-4 state matrix', () => {
   });
 
   it.each([
+    ['accent', 'text-accent'],
     ['green', 'text-good-text'],
     ['amber', 'text-warn-text'],
     ['red', 'text-bad-text'],
     ['neutral', 'text-ink-sec'],
-  ] as const)('severity Badge %s pairs a dot with AA-safe, semibold text', (tone, textClass) => {
+  ] as const)('Badge %s pairs a dot with AA-safe, semibold text', (tone, textClass) => {
     render(
       <Badge tone={tone} dot>
         Label

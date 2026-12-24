@@ -105,7 +105,12 @@ export default function ComponentStates() {
             </Cell>
           </Row>
 
-          <Row title="Severity">
+          <Row title="Badge">
+            <Cell label="Accent">
+              <Badge tone="accent" dot>
+                New
+              </Badge>
+            </Cell>
             <Cell label="Good">
               <Badge tone="green" dot>
                 Confirmed
