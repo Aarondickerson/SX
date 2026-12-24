@@ -10,7 +10,7 @@ import {
 
 /**
  * Brand / skin layer. The same product shell renders under either brand —
- * demonstrating the white-label platform. WFD Connect = dark plum;
+ * demonstrating the white-label platform. WFD Connect = dark;
  * SX = the house brand in Chalk + Carbon (light).
  */
 
@@ -22,7 +22,7 @@ export interface Brand {
   mark: string;
   /** First (neutral) word of the wordmark. */
   name: string;
-  /** Second (accent plum) word of the wordmark. */
+  /** Second (accent) word of the wordmark. */
   accentWord: string;
   /** Full product name. */
   product: string;

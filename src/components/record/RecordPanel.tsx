@@ -224,7 +224,7 @@ export function RecordPanel({ contactId, compact = false }: { contactId: ID; com
             )}
           >
             {t === 'tasks' ? `Tasks (${tasks.filter((x) => x.status === 'open').length})` : t}
-            {tab === t && <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-plum-bright" />}
+            {tab === t && <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-accent" />}
           </button>
         ))}
       </div>
@@ -303,7 +303,7 @@ export function RecordPanel({ contactId, compact = false }: { contactId: ID; com
                   'flex h-5 w-5 items-center justify-center rounded-md border transition-colors',
                   t.status === 'done'
                     ? 'border-good bg-good/20 text-good'
-                    : 'border-line text-transparent hover:border-plum-bright',
+                    : 'border-line text-transparent hover:border-accent',
                 )}
               >
                 <Icon.check size={14} />
@@ -384,7 +384,7 @@ export function RecordPanel({ contactId, compact = false }: { contactId: ID; com
               when: n.createdAt,
               title: 'Note',
               detail: n.body,
-              tone: 'plum' as const,
+              tone: 'accent' as const,
             })),
             ...activity.map((a) => ({
               id: a.id,

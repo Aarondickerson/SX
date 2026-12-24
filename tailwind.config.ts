@@ -31,13 +31,6 @@ export default {
           subtle: v('accent-subtle'),
           hover: v('accent-hover'),
         },
-        /* Compatibility alias for the accent scale until the plum class sweep. */
-        plum: {
-          DEFAULT: v('accent-solid'),
-          bright: v('accent'),
-          dim: v('accent-subtle'),
-          hover: v('accent-hover'),
-        },
         /* Fills stay on DEFAULT; severity text on a surface uses `text-*-text`. */
         good: { DEFAULT: v('good'), text: v('good-text') },
         warn: { DEFAULT: v('warn'), text: v('warn-text') },

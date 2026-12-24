@@ -28,7 +28,7 @@ describe('Button', () => {
   it('applies token-based variant classes (no hardcoded color)', () => {
     render(<Button variant="primary">Save</Button>);
     const btn = screen.getByRole('button', { name: 'Save' });
-    expect(btn.className).toContain('bg-plum');
+    expect(btn.className).toContain('bg-accent-solid');
     expect(btn.className).not.toMatch(/#[0-9a-fA-F]{3,6}/);
   });
 });
@@ -237,11 +237,12 @@ describe('D04-4 state matrix', () => {
   });
 
   it.each([
+    ['accent', 'text-accent'],
     ['green', 'text-good-text'],
     ['amber', 'text-warn-text'],
     ['red', 'text-bad-text'],
     ['neutral', 'text-ink-sec'],
-  ] as const)('severity Badge %s pairs a dot with AA-safe, semibold text', (tone, textClass) => {
+  ] as const)('Badge %s pairs a dot with AA-safe, semibold text', (tone, textClass) => {
     render(
       <Badge tone={tone} dot>
         Label

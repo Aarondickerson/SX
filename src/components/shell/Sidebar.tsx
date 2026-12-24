@@ -128,7 +128,7 @@ function Item({
     cn(
       'transition-colors',
       isActive
-        ? 'bg-plum-dim font-semibold text-plum-bright'
+        ? 'bg-accent-subtle font-semibold text-accent'
         : 'text-ink-sec hover:bg-elev hover:text-ink-pri',
     );
 

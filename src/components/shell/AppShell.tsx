@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { SidebarContent } from './Sidebar';
 import { Topbar } from './Topbar';
 import { useSession } from '@/lib/session';
-import { useMediaQuery } from '@/lib/useMediaQuery';
+import { DESKTOP_QUERY, TABLET_QUERY, useMediaQuery } from '@/lib/useMediaQuery';
 
 const COLLAPSE_KEY = 'wfd-connect:nav-collapsed:v1';
 
@@ -18,17 +18,17 @@ function readCollapsed(): boolean {
 
 /**
  * Responsive navigation shell (SX-DESIGN-NAV-001 §5):
- *  - ≥ lg (desktop): persistent sidebar, expanded ↔ collapsed rail (user-toggled, persisted).
- *  - md (tablet): persistent rail + expand-overlay over a dimmed scrim — content does NOT reflow.
- *  - < md (mobile): off-canvas drawer opened from the topbar hamburger.
+ *  - ≥ lg / 1024 (desktop): persistent sidebar, expanded ↔ collapsed rail (user-toggled, persisted).
+ *  - md / 768–1023.98 (tablet): persistent rail + expand-overlay over a dimmed scrim — content does NOT reflow.
+ *  - < md / 768 (mobile): off-canvas drawer opened from the topbar hamburger.
  * ⌘\ / Ctrl+\ toggles collapse (desktop) or the expand-overlay (tablet/mobile).
  */
 export function AppShell() {
   const { session, user } = useSession();
   const loc = useLocation();
 
-  const isDesktop = useMediaQuery('(min-width: 1024px)');
-  const isTablet = useMediaQuery('(min-width: 768px) and (max-width: 1023.98px)');
+  const isDesktop = useMediaQuery(DESKTOP_QUERY);
+  const isTablet = useMediaQuery(TABLET_QUERY);
 
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [overlayOpen, setOverlayOpen] = useState(false);

@@ -56,7 +56,7 @@ export class ErrorBoundary extends Component<Props, State> {
             </button>
             <button
               onClick={this.resetDemo}
-              className="h-10 rounded-[11px] bg-plum px-4 text-sm font-medium text-white transition-colors hover:bg-plum-hover"
+              className="h-10 rounded-[11px] bg-accent-solid px-4 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
             >
               Reset demo data &amp; reload
             </button>

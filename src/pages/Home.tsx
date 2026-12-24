@@ -124,7 +124,7 @@ export default function Home() {
 
   const cards = [
     { label: 'Today’s schedule', value: k.scheduleToday, foot: 'Eaglesoft', tone: 'green' as const },
-    { label: 'New inquiries', value: k.newInquiries, foot: `${k.newInquiriesRecent} new today`, tone: 'plum' as const },
+    { label: 'New inquiries', value: k.newInquiries, foot: `${k.newInquiriesRecent} new today`, tone: 'accent' as const },
     { label: 'Open follow-ups', value: k.followUps, foot: `${k.followUpsOverdue} overdue`, tone: k.followUpsOverdue ? ('amber' as const) : ('green' as const) },
     { label: 'Unconfirmed visits', value: k.unconfirmed, foot: 'needs confirmation', tone: 'amber' as const },
   ];

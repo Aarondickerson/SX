@@ -51,7 +51,7 @@ function Card({ c, onOpen }: { c: Contact; onOpen: () => void }) {
       onClick={onOpen}
       className={cn(
         'cursor-grab rounded-xl border border-line bg-surface p-3 active:cursor-grabbing',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plum-bright focus-visible:ring-offset-2 focus-visible:ring-offset-canvas',
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas',
         isDragging && 'opacity-30',
       )}
     >
@@ -95,7 +95,7 @@ function Column({
         ref={setNodeRef}
         className={cn(
           'flex min-h-[120px] flex-1 flex-col gap-2 rounded-xl border border-dashed p-2 transition-colors',
-          isOver ? 'border-plum bg-plum-dim/40' : 'border-line bg-canvas',
+          isOver ? 'border-accent-solid bg-accent-subtle/40' : 'border-line bg-canvas',
         )}
       >
         {cards.map((c) => (

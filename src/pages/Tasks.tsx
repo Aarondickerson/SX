@@ -26,7 +26,7 @@ function TaskRow({ task }: { task: Task }) {
         onClick={() => void setStatus(task, task.status !== 'done')}
         className={cn(
           'flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors',
-          task.status === 'done' ? 'border-good bg-good/20 text-good' : 'border-line text-transparent hover:border-plum-bright',
+          task.status === 'done' ? 'border-good bg-good/20 text-good' : 'border-line text-transparent hover:border-accent',
         )}
         aria-label="Toggle task"
         aria-pressed={task.status === 'done'}
@@ -124,7 +124,7 @@ export default function Tasks() {
               return (
                 <li key={a.id} className="relative pb-4">
                   <span className="absolute -left-[26px] top-1">
-                    <StatusDot tone={a.kind === 'sync' ? 'green' : a.kind === 'stage_change' ? 'plum' : 'neutral'} size={9} />
+                    <StatusDot tone={a.kind === 'sync' ? 'green' : a.kind === 'stage_change' ? 'accent' : 'neutral'} size={9} />
                   </span>
                   <div className="text-sm text-ink-pri">
                     <button className="font-semibold hover:underline" onClick={() => c && nav(`/patients/${c.id}`)}>

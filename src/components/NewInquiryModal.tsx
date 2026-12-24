@@ -192,7 +192,7 @@ export function NewInquiryModal({ open, onClose }: { open: boolean; onClose: () 
             <select
               value={source}
               onChange={(e) => setSource(e.target.value as LeadSource)}
-              className="h-11 rounded-[11px] border border-line bg-surface px-3 text-[15px] text-ink-pri focus:border-plum-bright"
+              className="h-11 rounded-[11px] border border-line bg-surface px-3 text-[15px] text-ink-pri focus:border-accent"
             >
               {sources.map((s) => (
                 <option key={s.value} value={s.value}>
@@ -205,7 +205,7 @@ export function NewInquiryModal({ open, onClose }: { open: boolean; onClose: () 
             <select
               value={consent}
               onChange={(e) => setConsent(e.target.value as ConsentStatus)}
-              className="h-11 rounded-[11px] border border-line bg-surface px-3 text-[15px] text-ink-pri focus:border-plum-bright"
+              className="h-11 rounded-[11px] border border-line bg-surface px-3 text-[15px] text-ink-pri focus:border-accent"
             >
               <option value="unknown">Unknown</option>
               <option value="opted_in">Opted in</option>
@@ -220,12 +220,12 @@ export function NewInquiryModal({ open, onClose }: { open: boolean; onClose: () 
         {matches.length > 0 && (
           <div className="flex flex-col gap-2.5">
             <div className="flex items-center gap-2">
-              <Sparkle size={16} className="text-plum-bright" />
+              <Sparkle size={16} className="text-accent" />
               <span className="text-sm font-semibold text-ink-pri">Possible matches</span>
-              <span className="rounded bg-elev px-1.5 py-0.5 font-mono text-[9px] tracking-wider text-plum-bright">AI</span>
+              <span className="rounded bg-elev px-1.5 py-0.5 font-mono text-[9px] tracking-wider text-accent">AI</span>
             </div>
             {matches.map(({ c, score }) => (
-              <div key={c.id} className="rounded-xl border border-plum/25 bg-surface p-3.5">
+              <div key={c.id} className="rounded-xl border border-accent-solid/25 bg-surface p-3.5">
                 <div className="flex items-center gap-3">
                   <Avatar initials={initials(c)} size={36} />
                   <div className="min-w-0 flex-1">

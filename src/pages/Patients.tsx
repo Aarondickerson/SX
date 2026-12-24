@@ -91,7 +91,7 @@ export default function Patients() {
                   <TypeBadge type={c.type} />
                 </div>
                 <div className="flex items-center gap-1.5 text-xs text-ink-sec">
-                  <StatusDot tone={c.statusNote?.toLowerCase().includes('overdue') ? 'red' : c.type === 'patient' ? 'green' : 'plum'} size={6} />
+                  <StatusDot tone={c.statusNote?.toLowerCase().includes('overdue') ? 'red' : c.type === 'patient' ? 'green' : 'accent'} size={6} />
                   {c.statusNote}
                 </div>
               </div>
@@ -189,7 +189,7 @@ export default function Patients() {
               aria-label="Filter by pipeline stage"
               value={stageFilter}
               onChange={(e) => setStage(e.target.value as PipelineStageKey | 'all')}
-              className="h-9 rounded-[10px] border border-line bg-surface px-2.5 text-sm text-ink-pri transition-colors hover:border-ink-ter focus:border-plum-bright"
+              className="h-9 rounded-[10px] border border-line bg-surface px-2.5 text-sm text-ink-pri transition-colors hover:border-ink-ter focus:border-accent"
             >
               <option value="all">All stages</option>
               {STAGES.map((s) => (

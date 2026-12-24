@@ -17,8 +17,8 @@ export function useThemeColors() {
       ink: get('ink') ?? '#F5F5F2',
       inkSec: get('ink-sec') ?? '#9E9EA6',
       inkTer: get('muted') ?? '#A8A8B0',
-      plum: get('accent-solid') ?? '#2563EB',
-      plumBright: get('accent') ?? '#6FA8FF',
+      accentSolid: get('accent-solid') ?? '#2563EB',
+      accent: get('accent') ?? '#6FA8FF',
       good: get('good') ?? '#4FB783',
     };
     // brandId in deps so colors recompute on brand switch

@@ -94,8 +94,8 @@ export default function Login() {
             </form>
           ) : (
             <form onSubmit={submitMfa} className="flex flex-col gap-4">
-              <div className="flex items-center gap-3 rounded-xl bg-plum-dim p-3">
-                <Icon.lock size={18} className="text-plum-bright" />
+              <div className="flex items-center gap-3 rounded-xl bg-accent-subtle p-3">
+                <Icon.lock size={18} className="text-accent" />
                 <p className="text-sm text-ink-pri">
                   Two-step verification is on. Enter the 6-digit code from your authenticator app.
                 </p>

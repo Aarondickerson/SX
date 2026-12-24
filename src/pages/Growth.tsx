@@ -20,14 +20,14 @@ import { money } from '@/lib/format';
 import type { Campaign, CampaignChannel, CampaignStatus } from '@/lib/types';
 import { cn } from '@/lib/cn';
 
-const channelMeta: Record<CampaignChannel, { label: string; icon: keyof typeof Icon; tone: 'plum' | 'green' | 'amber' }> = {
+const channelMeta: Record<CampaignChannel, { label: string; icon: keyof typeof Icon; tone: 'accent' | 'green' | 'amber' }> = {
   sms: { label: 'SMS blast', icon: 'phone', tone: 'green' },
-  email: { label: 'Email', icon: 'mail', tone: 'plum' },
+  email: { label: 'Email', icon: 'mail', tone: 'accent' },
   google_ads: { label: 'Google Ads', icon: 'search', tone: 'amber' },
-  meta_ads: { label: 'Meta Ads', icon: 'growth', tone: 'plum' },
+  meta_ads: { label: 'Meta Ads', icon: 'growth', tone: 'accent' },
 };
 
-const statusTone: Record<CampaignStatus, 'green' | 'amber' | 'neutral' | 'plum'> = {
+const statusTone: Record<CampaignStatus, 'green' | 'amber' | 'neutral' | 'accent'> = {
   running: 'green',
   scheduled: 'amber',
   draft: 'neutral',
@@ -40,7 +40,7 @@ function CampaignRow({ c }: { c: Campaign }) {
   const IconCmp = Icon[m.icon];
   return (
     <div className="flex items-center gap-4 px-5 py-4 transition-colors hover:bg-elev/40">
-      <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', m.tone === 'green' ? 'bg-good/15 text-good' : m.tone === 'amber' ? 'bg-warn/15 text-warn' : 'bg-plum-dim text-plum-bright')}>
+      <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', m.tone === 'green' ? 'bg-good/15 text-good' : m.tone === 'amber' ? 'bg-warn/15 text-warn' : 'bg-accent-subtle text-accent')}>
         <IconCmp size={19} />
       </span>
       <div className="min-w-0 flex-1">
@@ -163,7 +163,7 @@ export default function Growth() {
                   <span className="font-semibold text-ink-pri">{f.value}</span>
                 </div>
                 <div className="h-2 rounded-full bg-elev">
-                  <div className="h-2 rounded-full bg-plum" style={{ width: `${(f.value / maxFunnel) * 100}%` }} />
+                  <div className="h-2 rounded-full bg-accent-solid" style={{ width: `${(f.value / maxFunnel) * 100}%` }} />
                 </div>
               </div>
             ))}
@@ -191,13 +191,13 @@ export default function Growth() {
                 <XAxis dataKey="name" tick={{ fill: t.inkSec, fontSize: 11 }} axisLine={{ stroke: t.line }} tickLine={false} />
                 <YAxis tick={{ fill: t.inkTer, fontSize: 11 }} axisLine={false} tickLine={false} />
                 <Tooltip
-                  cursor={{ fill: 'rgb(var(--plum) / 0.08)' }}
+                  cursor={{ fill: 'rgb(var(--accent-solid) / 0.08)' }}
                   contentStyle={{ background: t.elev, border: `1px solid ${t.line}`, borderRadius: 12, color: t.ink }}
                   formatter={(v: number, n: string) => (n === 'spend' ? money(v) : v)}
                 />
                 <Bar dataKey="spend" radius={[6, 6, 0, 0]}>
                   {chartData.map((_, i) => (
-                    <Cell key={i} fill={i % 2 ? t.plumBright : t.plum} />
+                    <Cell key={i} fill={i % 2 ? t.accent : t.accentSolid} />
                   ))}
                 </Bar>
               </BarChart>
