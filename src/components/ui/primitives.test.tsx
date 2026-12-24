@@ -2,7 +2,18 @@ import { useState } from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Button, ConfidenceBar, IconButton, Input, StatusDot, Textarea, Toggle, Segmented } from './primitives';
+import {
+  Badge,
+  Button,
+  ConfidenceBar,
+  Field,
+  IconButton,
+  Input,
+  StatusDot,
+  Textarea,
+  Toggle,
+  Segmented,
+} from './primitives';
 
 describe('Button', () => {
   it('renders a native button and fires onClick', async () => {
@@ -83,6 +94,163 @@ describe('focus ring (2 px on every focusable primitive)', () => {
     const el = get();
     expect(el.className).toContain('focus-visible:ring-2');
     expect(el.className).not.toMatch(/(^|\s)focus:outline-none/);
+  });
+});
+
+describe('D04-4 state matrix', () => {
+  describe('Button', () => {
+    it('loading shows "Saving…", is busy, keeps its fill, and ignores clicks', async () => {
+      const user = userEvent.setup();
+      const onClick = vi.fn();
+      render(
+        <>
+          <Button>Idle</Button>
+          <Button loading onClick={onClick}>
+            Create inquiry
+          </Button>
+        </>,
+      );
+      const idle = screen.getByRole('button', { name: 'Idle' });
+      const btn = screen.getByRole('button', { name: 'Saving…' });
+      expect(btn).toHaveAttribute('aria-busy', 'true');
+      expect(btn).toHaveAttribute('aria-disabled', 'true');
+      expect(btn).not.toBeDisabled();
+      expect(btn).not.toHaveTextContent('Create inquiry');
+      expect(btn.className.replace(' cursor-progress', '')).toBe(idle.className);
+      await user.click(btn);
+      expect(onClick).not.toHaveBeenCalled();
+    });
+
+    it('loading keeps keyboard focus so a pending write never drops it', () => {
+      const { rerender } = render(<Button>Save</Button>);
+      const btn = screen.getByRole('button');
+      btn.focus();
+      rerender(<Button loading>Save</Button>);
+      expect(btn).toHaveFocus();
+    });
+
+    it('accepts a custom loading label', () => {
+      render(
+        <Button loading loadingLabel="Adding…">
+          Add task
+        </Button>,
+      );
+      expect(screen.getByRole('button', { name: 'Adding…' })).toBeInTheDocument();
+    });
+
+    it('fires onClick again once loading ends', async () => {
+      const user = userEvent.setup();
+      const onClick = vi.fn();
+      const { rerender } = render(
+        <Button loading onClick={onClick}>
+          Save
+        </Button>,
+      );
+      rerender(<Button onClick={onClick}>Save</Button>);
+      const btn = screen.getByRole('button', { name: 'Save' });
+      expect(btn).not.toHaveAttribute('aria-busy');
+      await user.click(btn);
+      expect(onClick).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(['primary', 'secondary', 'danger', 'subtle'] as const)(
+      'disabled %s uses the --elev fill and --muted label instead of fading',
+      (variant) => {
+        render(
+          <Button variant={variant} disabled>
+            Call
+          </Button>,
+        );
+        const btn = screen.getByRole('button', { name: 'Call' });
+        expect(btn).toBeDisabled();
+        expect(btn.className).toContain('disabled:bg-elev');
+        expect(btn.className).toContain('disabled:text-ink-ter');
+        expect(btn.className).not.toContain('disabled:opacity-40');
+      },
+    );
+
+    it('disabled ghost keeps a transparent fill with the --muted label', () => {
+      render(
+        <Button variant="ghost" disabled>
+          Discard
+        </Button>,
+      );
+      const btn = screen.getByRole('button', { name: 'Discard' });
+      expect(btn.className).toContain('disabled:bg-transparent');
+      expect(btn.className).toContain('disabled:text-ink-ter');
+    });
+  });
+
+  it('disabled IconButton uses the --elev fill and --muted glyph', () => {
+    render(
+      <IconButton label="Close" disabled>
+        x
+      </IconButton>,
+    );
+    const btn = screen.getByRole('button', { name: 'Close' });
+    expect(btn).toBeDisabled();
+    expect(btn.className).toContain('disabled:bg-elev');
+    expect(btn.className).toContain('disabled:text-ink-ter');
+  });
+
+  describe.each([
+    ['Input', (p: { invalid?: boolean; disabled?: boolean }) => <Input aria-label="Field" {...p} />],
+    ['Textarea', (p: { invalid?: boolean; disabled?: boolean }) => <Textarea aria-label="Field" {...p} />],
+  ])('%s', (_, El) => {
+    it('default uses a 1 px --line border and a --accent focus border', () => {
+      render(El({}));
+      const el = screen.getByRole('textbox', { name: 'Field' });
+      expect(el.className).toMatch(/(^|\s)border(\s|$)/);
+      expect(el.className).toContain('border-line');
+      expect(el.className).toContain('focus:border-accent');
+      expect(el).not.toHaveAttribute('aria-invalid');
+    });
+
+    it('error uses a 2 px --bad border that stays red on focus, plus aria-invalid', () => {
+      render(El({ invalid: true }));
+      const el = screen.getByRole('textbox', { name: 'Field' });
+      expect(el).toHaveAttribute('aria-invalid', 'true');
+      expect(el.className).toContain('border-2');
+      expect(el.className).toContain('border-bad');
+      expect(el.className).toContain('focus:border-bad');
+      expect(el.className).not.toContain('focus:border-accent');
+    });
+
+    it('disabled uses the --elev fill and --muted text', () => {
+      render(El({ disabled: true }));
+      const el = screen.getByRole('textbox', { name: 'Field' });
+      expect(el).toBeDisabled();
+      expect(el.className).toContain('disabled:bg-elev');
+      expect(el.className).toContain('disabled:text-ink-ter');
+    });
+  });
+
+  it('Field shows the error helper in --bad-text in place of the hint', () => {
+    render(
+      <Field label="Phone" hint="Mobile preferred" error="Enter a 10-digit phone">
+        <Input aria-label="Phone" invalid />
+      </Field>,
+    );
+    const helper = screen.getByText('Enter a 10-digit phone');
+    expect(helper.className).toContain('text-bad-text');
+    expect(screen.queryByText('Mobile preferred')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['green', 'text-good-text'],
+    ['amber', 'text-warn-text'],
+    ['red', 'text-bad-text'],
+    ['neutral', 'text-ink-sec'],
+  ] as const)('severity Badge %s pairs a dot with AA-safe, semibold text', (tone, textClass) => {
+    render(
+      <Badge tone={tone} dot>
+        Label
+      </Badge>,
+    );
+    const badge = screen.getByText('Label');
+    expect(badge.className).toContain(textClass);
+    expect(badge.className).toContain('font-semibold');
+    expect(badge.querySelector('[aria-hidden="true"]')).not.toBeNull();
   });
 });
 

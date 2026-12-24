@@ -10,6 +10,7 @@ import {
   Radio as AriaRadio,
   Switch as AriaSwitch,
 } from 'react-aria-components';
+import { Icon } from '@/components/icons';
 import { cn } from '@/lib/cn';
 
 /**
@@ -30,6 +31,12 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   leading?: ReactNode;
   trailing?: ReactNode;
   block?: boolean;
+  /**
+   * Server write in flight. The button keeps its fill and focus but ignores
+   * clicks, so a pending write can never be submitted twice.
+   */
+  loading?: boolean;
+  loadingLabel?: ReactNode;
 }
 
 const btnVariants: Record<ButtonVariant, string> = {
@@ -41,6 +48,15 @@ const btnVariants: Record<ButtonVariant, string> = {
   subtle: 'bg-elev text-ink-pri hover:bg-line',
 };
 
+/* D04-4 disabled: `--elev` fill + `--muted` label, not a faded copy of the variant. */
+const btnDisabled: Record<ButtonVariant, string> = {
+  primary: 'disabled:bg-elev disabled:text-ink-ter',
+  secondary: 'disabled:bg-elev disabled:text-ink-ter disabled:border-line',
+  ghost: 'disabled:bg-transparent disabled:text-ink-ter',
+  danger: 'disabled:bg-elev disabled:text-ink-ter disabled:border-line',
+  subtle: 'disabled:bg-elev disabled:text-ink-ter',
+};
+
 const btnSizes: Record<ButtonSize, string> = {
   sm: 'h-8 px-3 text-[13px] gap-1.5 rounded-lg',
   md: 'h-10 px-4 text-sm gap-2 rounded-[11px]',
@@ -48,25 +64,60 @@ const btnSizes: Record<ButtonSize, string> = {
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { variant = 'primary', size = 'md', leading, trailing, block, className, children, ...rest },
+  {
+    variant = 'primary',
+    size = 'md',
+    leading,
+    trailing,
+    block,
+    loading = false,
+    loadingLabel = 'Saving…',
+    className,
+    children,
+    onClick,
+    'aria-busy': ariaBusy,
+    'aria-disabled': ariaDisabled,
+    ...rest
+  },
   ref,
 ) {
   return (
     <button
       ref={ref}
+      aria-busy={loading || ariaBusy || undefined}
+      aria-disabled={loading || ariaDisabled || undefined}
+      data-loading={loading || undefined}
       className={cn(
-        'inline-flex items-center justify-center font-medium whitespace-nowrap transition-colors disabled:opacity-40 disabled:pointer-events-none',
+        'inline-flex items-center justify-center font-medium whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:pointer-events-none',
         focusRing,
         btnVariants[variant],
+        btnDisabled[variant],
         btnSizes[size],
         block && 'w-full',
+        loading && 'cursor-progress',
         className,
       )}
       {...rest}
+      onClick={(e) => {
+        if (loading) {
+          e.preventDefault();
+          return;
+        }
+        onClick?.(e);
+      }}
     >
-      {leading}
-      {children}
-      {trailing}
+      {loading ? (
+        <>
+          <Icon.refresh size={size === 'sm' ? 14 : 16} className="animate-spin" aria-hidden="true" />
+          {loadingLabel}
+        </>
+      ) : (
+        <>
+          {leading}
+          {children}
+          {trailing}
+        </>
+      )}
     </button>
   );
 });
@@ -84,6 +135,7 @@ export const IconButton = forwardRef<
       title={label}
       className={cn(
         'inline-flex h-9 w-9 items-center justify-center rounded-[10px] border border-line bg-surface text-ink-sec transition-colors hover:bg-elev hover:text-ink-pri',
+        'disabled:cursor-not-allowed disabled:pointer-events-none disabled:bg-elev disabled:text-ink-ter',
         focusRing,
         className,
       )}
@@ -123,6 +175,20 @@ export function Field({ label, hint, error, required, children }: FieldProps) {
   );
 }
 
+/*
+ * D04-4 field states. Error is a 2 px `--bad` border (padding drops 1 px so the
+ * text doesn't shift) and stays red while focused; `aria-invalid` carries the
+ * meaning for assistive tech. Disabled is an `--elev` fill with `--muted` text.
+ */
+const fieldState = (invalid?: boolean) =>
+  cn(
+    invalid
+      ? 'border-2 border-bad px-[13px] focus:border-bad'
+      : 'border border-line px-3.5 hover:border-ink-ter focus:border-accent',
+    'disabled:cursor-not-allowed disabled:bg-elev disabled:text-ink-ter',
+    !invalid && 'disabled:hover:border-line',
+  );
+
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean }>(
   function Input({ className, invalid, ...rest }, ref) {
     return (
@@ -130,10 +196,9 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
         ref={ref}
         aria-invalid={invalid || undefined}
         className={cn(
-          'h-11 rounded-[11px] border bg-surface px-3.5 text-[15px] text-ink-pri placeholder:text-ink-ter transition-colors',
-          'focus:border-plum-bright',
+          'h-11 rounded-[11px] bg-surface text-[15px] text-ink-pri placeholder:text-ink-ter transition-colors',
+          fieldState(invalid),
           focusRing,
-          invalid ? 'border-bad' : 'border-line hover:border-ink-ter',
           className,
         )}
         {...rest}
@@ -142,21 +207,24 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
   },
 );
 
-export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(
-  function Textarea({ className, ...rest }, ref) {
-    return (
-      <textarea
-        ref={ref}
-        className={cn(
-          'min-h-[88px] rounded-[11px] border border-line bg-surface px-3.5 py-2.5 text-[15px] text-ink-pri placeholder:text-ink-ter transition-colors focus:border-plum-bright hover:border-ink-ter',
-          focusRing,
-          className,
-        )}
-        {...rest}
-      />
-    );
-  },
-);
+export const Textarea = forwardRef<
+  HTMLTextAreaElement,
+  TextareaHTMLAttributes<HTMLTextAreaElement> & { invalid?: boolean }
+>(function Textarea({ className, invalid, ...rest }, ref) {
+  return (
+    <textarea
+      ref={ref}
+      aria-invalid={invalid || undefined}
+      className={cn(
+        'min-h-[88px] rounded-[11px] bg-surface py-2.5 text-[15px] text-ink-pri placeholder:text-ink-ter transition-colors',
+        fieldState(invalid),
+        focusRing,
+        className,
+      )}
+      {...rest}
+    />
+  );
+});
 
 /* ---------------------------------- Badge ---------------------------------- */
 
