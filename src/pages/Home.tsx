@@ -129,6 +129,8 @@ export default function Home() {
     { label: 'Unconfirmed visits', value: k.unconfirmed, foot: 'needs confirmation', tone: 'amber' as const },
   ];
   const taskCards = new Set(['Open follow-ups']);
+  const attention = k.followUpsOverdue + k.unconfirmed;
+  const attentionLabel = `${attention} ${attention === 1 ? 'item needs' : 'items need'} attention`;
 
   const roving = useRovingList(queue.length);
 
@@ -140,7 +142,7 @@ export default function Home() {
             {greeting()}, {firstName}
           </h1>
           <p className="mt-1 text-sm text-ink-sec">
-            {tasksReady ? `${k.followUpsOverdue + k.unconfirmed} items need attention · ` : ''}
+            {tasksReady ? `${attentionLabel} · ` : ''}
             {todayLabel()}
           </p>
         </div>
@@ -177,7 +179,7 @@ export default function Home() {
           }
           sources={{ module: 'patients', candidates: groundingSources }}
         >
-          {k.followUpsOverdue + k.unconfirmed} items need attention: {k.followUpsOverdue} overdue follow-up
+          {attentionLabel}: {k.followUpsOverdue} overdue follow-up
           {k.followUpsOverdue === 1 ? '' : 's'}, {k.unconfirmed} unconfirmed visit
           {k.unconfirmed === 1 ? '' : 's'}.{' '}
           {sync ? `Eaglesoft synced ${relTime(sync)}.` : ''}
