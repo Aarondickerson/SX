@@ -284,11 +284,12 @@ export function RecordPanel({ contactId, compact = false }: { contactId: ID; com
               />
               <Button
                 size="sm"
-                disabled={!taskTitle.trim() || taskSaving}
-                aria-busy={taskSaving}
+                disabled={!taskTitle.trim()}
+                loading={taskSaving}
+                loadingLabel="Adding…"
                 onClick={() => void submitTask()}
               >
-                {taskSaving ? 'Adding…' : 'Add task'}
+                Add task
               </Button>
             </div>
             <WriteStatus state={taskState} />
@@ -366,11 +367,12 @@ export function RecordPanel({ contactId, compact = false }: { contactId: ID; com
                 )}
                 <Button
                   size="sm"
-                  disabled={!noteText.trim() || noteSaving}
-                  aria-busy={noteSaving}
+                  disabled={!noteText.trim()}
+                  loading={noteSaving}
+                  loadingLabel="Adding…"
                   onClick={() => void submitNote()}
                 >
-                  {noteSaving ? 'Adding…' : 'Add note'}
+                  Add note
                 </Button>
               </div>
             </div>

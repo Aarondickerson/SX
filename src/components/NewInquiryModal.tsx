@@ -163,8 +163,8 @@ export function NewInquiryModal({ open, onClose }: { open: boolean; onClose: () 
             >
               Cancel
             </Button>
-            <Button onClick={submit} disabled={unresolved || isPending} aria-busy={isPending}>
-              {isPending ? 'Saving…' : 'Create inquiry'}
+            <Button onClick={submit} disabled={unresolved} loading={isPending}>
+              Create inquiry
             </Button>
           </div>
         </div>

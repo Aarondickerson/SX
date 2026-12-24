@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from '@/components/shell/AppShell';
 import { PermissionDenied } from '@/components/ui/states';
@@ -18,6 +19,8 @@ import Settings from '@/pages/Settings';
 import NotFound from '@/pages/NotFound';
 import { Billing, Insurance, ServiceRequests, SmileStudio, Support } from '@/pages/stubs';
 
+const ComponentStates = lazy(() => import('@/pages/dev/ComponentStates'));
+
 function Guard({ module, children }: { module: ModuleKey; children: JSX.Element }) {
   const { canAccess, user } = useSession();
   if (!canAccess(module)) return <PermissionDenied role={user ? ROLES[user.role].label : undefined} />;
@@ -29,6 +32,16 @@ export default function App() {
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/select-location" element={<LocationSelect />} />
+      {import.meta.env.DEV && (
+        <Route
+          path="/dev/states"
+          element={
+            <Suspense fallback={null}>
+              <ComponentStates />
+            </Suspense>
+          }
+        />
+      )}
 
       <Route element={<AppShell />}>
         <Route index element={<Navigate to="/home" replace />} />
