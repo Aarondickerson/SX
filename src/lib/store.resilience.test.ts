@@ -64,3 +64,20 @@ describe('demo store resilience (load guard)', () => {
     expect(storeApi.snapshot().campaigns).toEqual([]);
   });
 });
+
+describe('demo store snapshot', () => {
+  beforeEach(() => {
+    vi.resetModules();
+    localStorage.clear();
+  });
+
+  it('publishes a new snapshot on every write so subscribers re-render', async () => {
+    const { storeApi } = await import('./store');
+    const before = storeApi.snapshot();
+    const task = before.tasks[0];
+    storeApi.patchTask(task.id, { status: 'done' });
+    const after = storeApi.snapshot();
+    expect(after).not.toBe(before);
+    expect(after.tasks.find((t) => t.id === task.id)?.status).toBe('done');
+  });
+});

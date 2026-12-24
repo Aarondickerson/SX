@@ -310,8 +310,11 @@ export interface SetTaskStatusResult {
  * mode the TASKS_KEY cache is flipped immediately and rolled back on error; the
  * RPC is idempotent (done→done is a no-op) so a retry is always safe. Local
  * mode mutates the synchronous store directly.
+ *
+ * Pass `{ optimistic: false }` where nothing may read as done before the server
+ * confirms (D04-3 follow-ups): the cache is then only refreshed after the write.
  */
-export function useSetTaskStatus(): SetTaskStatusResult {
+export function useSetTaskStatus({ optimistic = true }: { optimistic?: boolean } = {}): SetTaskStatusResult {
   const supabase = isSupabaseBackend();
   const qc = useQueryClient();
   const { user } = useSession();
@@ -319,6 +322,7 @@ export function useSetTaskStatus(): SetTaskStatusResult {
   const mutation = useMutation({
     mutationFn: ({ task, done }: { task: Task; done: boolean }) => rpcSetTaskStatus(task.id, done),
     onMutate: async ({ task, done }) => {
+      if (!optimistic) return { prev: undefined };
       await qc.cancelQueries({ queryKey: TASKS_KEY });
       const prev = qc.getQueryData<Task[]>(TASKS_KEY);
       if (prev) {

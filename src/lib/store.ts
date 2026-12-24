@@ -70,6 +70,9 @@ let db: Db = load();
 type Listener = () => void;
 const listeners = new Set<Listener>();
 function emit() {
+  // useSyncExternalStore only re-renders when the snapshot identity changes,
+  // and the mutators below patch collections in place.
+  db = { ...db };
   save(db);
   listeners.forEach((l) => l());
 }

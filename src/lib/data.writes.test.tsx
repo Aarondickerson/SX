@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { renderHook, act } from '@testing-library/react';
+import { renderHook, act, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { Task } from './types';
@@ -141,5 +141,30 @@ describe('useSetTaskStatus optimistic toggle (D)', () => {
     });
     const after = qc.getQueryData<Task[]>(['tasks', 'board']);
     expect(after?.[0].status).toBe('open'); // rolled back — no unconfirmed "done"
+  });
+
+  it('leaves the cache untouched while the write is in flight when optimistic is off', async () => {
+    const { qc, wrapper } = makeWrapper();
+    qc.setQueryData(['tasks', 'board'], [task()]);
+    let release!: () => void;
+    const { setTaskStatus } = await import('./backend');
+    vi.mocked(setTaskStatus).mockImplementationOnce(
+      (id: string, done: boolean) =>
+        new Promise<void>((r) => {
+          h.setCalls.push({ id, done });
+          release = r;
+        }),
+    );
+    const { result } = renderHook(() => useSetTaskStatus({ optimistic: false }), { wrapper });
+    let pending!: Promise<void>;
+    act(() => {
+      pending = result.current.setStatus(task(), true);
+    });
+    await waitFor(() => expect(h.setCalls).toEqual([{ id: 't1', done: true }]));
+    expect(qc.getQueryData<Task[]>(['tasks', 'board'])?.[0].status).toBe('open');
+    await act(async () => {
+      release();
+      await pending;
+    });
   });
 });
