@@ -48,7 +48,7 @@ export function FollowUpsList({
   onRetryLoad: () => void;
   onOpenContact?: (contact: Contact) => void;
 }) {
-  const { setStatus } = useSetTaskStatus();
+  const { setStatus } = useSetTaskStatus({ optimistic: false });
   const [writeState, dispatch] = useReducer(writeReducer, IDLE);
   // Snapshot of each row whose write is in flight, so an optimistic cache flip
   // can't make it read as done before the server answers.

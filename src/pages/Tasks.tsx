@@ -14,7 +14,7 @@ import type { Activity, Contact, ID, Task } from '@/lib/types';
 type Tab = 'tasks' | 'activity';
 
 function CompletedRow({ task, contact }: { task: Task; contact?: Contact }) {
-  const { setStatus } = useSetTaskStatus();
+  const { setStatus } = useSetTaskStatus({ optimistic: false });
   return (
     <div className="flex items-center gap-3 px-5 py-3.5">
       <button
