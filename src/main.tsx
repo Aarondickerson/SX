@@ -6,6 +6,7 @@ import App from './App';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { SessionProvider } from './lib/session';
 import { BrandProvider } from './lib/brand';
+import './fonts.css';
 import './index.css';
 
 const queryClient = new QueryClient({
