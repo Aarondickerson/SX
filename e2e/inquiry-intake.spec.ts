@@ -55,6 +55,26 @@ test.describe('mock-path intake smoke', () => {
     await expect(page).toHaveURL(/\/patients\/[^/]+$/);
     await expect(page.getByText(last)).toBeVisible();
   });
+
+  test('identification is advisory: a strong match gates save until reviewed, and nothing is linked', async ({ page }) => {
+    await mockLogin(page);
+    await page.goto('/patients');
+    await page.getByRole('button', { name: 'New inquiry' }).first().dispatchEvent('click');
+
+    await page.getByRole('textbox', { name: 'First name' }).fill('Jamie');
+    await page.getByRole('textbox', { name: 'Last name' }).fill('Lee');
+    await page.getByRole('textbox', { name: 'Phone' }).fill('555-204-1180');
+
+    const match = page.getByRole('listitem', { name: 'Possible match: Jamie Lee' });
+    await expect(match).toContainText('Likely same person');
+    await expect(match).toContainText('Phone exact');
+    await expect(page.getByText(/Advisory only — nothing is linked or merged/)).toBeVisible();
+    await expect(page.getByRole('button', { name: /Link to this person|Merge/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Create inquiry' })).toBeDisabled();
+
+    await match.getByRole('button', { name: 'Not this person' }).click();
+    await expect(page.getByRole('button', { name: 'Create inquiry' })).toBeEnabled();
+  });
 });
 
 // ── Two-tenant isolation (Supabase path) ─────────────────────────────────────
