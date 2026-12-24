@@ -45,7 +45,7 @@ export function BrandSwitcher() {
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-semibold text-ink-pri">{b.product}</span>
                     <span className="block text-xs text-ink-ter">
-                      {id === 'sx' ? 'Chalk + Carbon · light' : 'Dark plum'}
+                      {id === 'sx' ? 'Chalk + Carbon · light' : 'Dark'}
                     </span>
                   </span>
                   {brandId === id && <Icon.check size={16} className="text-accent" />}
