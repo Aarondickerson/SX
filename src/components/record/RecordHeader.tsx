@@ -4,6 +4,7 @@ import { Avatar, Badge, Skeleton, StatusDot } from '@/components/ui/primitives';
 import { SyncChip } from '@/components/ui/states';
 import { ConsentBadge, TypeBadge } from '@/components/contact-bits';
 import { LOCATIONS } from '@/lib/config';
+import { useSession } from '@/lib/session';
 import { fullName, initials, relTime } from '@/lib/format';
 import type { Contact } from '@/lib/types';
 import { cn } from '@/lib/cn';
@@ -23,7 +24,10 @@ export function RecordHeader({
   association?: ReactNode;
 }) {
   const overdueNote = contact.statusNote?.toLowerCase().includes('overdue');
-  const location = LOCATIONS.find((l) => l.id === contact.locationId);
+  const { availableLocations = [] } = useSession();
+  const location =
+    availableLocations.find((l) => l.id === contact.locationId) ??
+    LOCATIONS.find((l) => l.id === contact.locationId);
   const contactFacts = [
     { icon: <Icon.phone size={14} />, label: 'Phone', value: contact.phone },
     { icon: <Icon.mail size={14} />, label: 'Email', value: contact.email },
