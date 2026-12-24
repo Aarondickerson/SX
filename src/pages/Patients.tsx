@@ -16,6 +16,7 @@ import { Icon } from '@/components/icons';
 import { Drawer } from '@/components/ui/overlay';
 import { EmptyState, ErrorState, LoadingRows, PermissionDenied } from '@/components/ui/states';
 import { RecordPanel } from '@/components/record/RecordPanel';
+import { AssociationBadges } from '@/components/record/AssociationBadge';
 import { NewInquiryModal } from '@/components/NewInquiryModal';
 import { PipelineBoard } from '@/components/pipeline/PipelineBoard';
 import { TypeBadge, sourceLabel } from '@/components/contact-bits';
@@ -298,7 +299,9 @@ export default function Patients() {
           )
         }
       >
-        {openId && <RecordPanel contactId={openId} compact />}
+        {openId && (
+          <RecordPanel contactId={openId} compact association={<AssociationBadges contactId={openId} />} />
+        )}
       </Drawer>
 
       <NewInquiryModal open={newOpen} onClose={() => setNewOpen(false)} />

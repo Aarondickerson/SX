@@ -1,6 +1,8 @@
 import { storeApi } from './store';
 import { STAGE_LABEL } from './config';
+import { fullName } from './format';
 import type {
+  Association,
   Contact,
   ConsentStatus,
   ID,
@@ -133,4 +135,62 @@ export function addNote(contactId: ID, authorId: ID, body: string) {
 
 export function assignOwner(contactId: ID, ownerId: ID) {
   storeApi.patchContact(contactId, { ownerId, lastActivityAt: nowIso() });
+}
+
+/**
+ * Link an inquiry to an existing person. Both records stay as they are — this
+ * is not a merge. Re-linking a pair that is already linked returns that link.
+ */
+export function associateContacts(inquiryId: ID, personId: ID, actorId?: ID): Association {
+  const db = storeApi.snapshot();
+  const live = db.associations.find(
+    (a) => a.inquiryId === inquiryId && a.personId === personId && !a.unlinkedAt,
+  );
+  if (live) return live;
+  const person = db.contacts.find((c) => c.id === personId);
+  const association: Association = {
+    id: uid('as'),
+    inquiryId,
+    personId,
+    createdAt: nowIso(),
+    createdBy: actorId,
+  };
+  storeApi.addAssociation(association);
+  storeApi.addActivity({
+    id: uid('a'),
+    contactId: inquiryId,
+    kind: 'association',
+    actorId,
+    summary: `Linked to ${person ? fullName(person) : 'an existing person'}`,
+    detail: 'Associated, not merged',
+    createdAt: nowIso(),
+  });
+  storeApi.addActivity({
+    id: uid('a'),
+    contactId: personId,
+    kind: 'association',
+    actorId,
+    summary: 'Linked to an inquiry',
+    detail: 'Associated, not merged',
+    createdAt: nowIso(),
+  });
+  return association;
+}
+
+/** Remove a link. Idempotent; neither contact record is touched. */
+export function unlinkAssociation(id: ID, actorId?: ID) {
+  const a = storeApi.snapshot().associations.find((x) => x.id === id);
+  if (!a || a.unlinkedAt) return;
+  storeApi.patchAssociation(id, { unlinkedAt: nowIso() });
+  for (const contactId of [a.inquiryId, a.personId]) {
+    storeApi.addActivity({
+      id: uid('a'),
+      contactId,
+      kind: 'association',
+      actorId,
+      summary: 'Link removed',
+      detail: 'Both records kept',
+      createdAt: nowIso(),
+    });
+  }
 }

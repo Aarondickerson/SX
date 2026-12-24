@@ -78,6 +78,8 @@ export async function freshDb() {
   // 0009 adds the set_task_status module gate (D2) + move_stage optimistic
   // concurrency guard and the read-model version column (D1).
   await db.exec(sql('supabase/migrations/0009_authz_concurrency.sql'));
+  // 0010 adds reversible inquiry ↔ person association (not a merge).
+  await db.exec(sql('supabase/migrations/0010_contact_associations.sql'));
   await db.exec(sql('supabase/seed.sql'));
   return db;
 }

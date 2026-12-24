@@ -7,7 +7,7 @@
  * caller's workspace/location/role. This layer never sends a client-supplied
  * workspace_id — scope is derived from the authenticated session.
  */
-import type { Activity, Contact, PipelineStageKey, Task } from '../types';
+import type { Activity, Association, Contact, PipelineStageKey, Task } from '../types';
 import type { NewInquiryInput } from '../actions';
 import { getBackendClient, type BackendClient, type PostgrestError } from './client';
 import {
@@ -17,11 +17,13 @@ import {
   toTask,
   toCreateTaskArgs,
   toAddNoteArgs,
+  toAssociation,
   type NewTaskInput,
   type NewNoteInput,
 } from './mappers';
 import type {
   ActivityRow,
+  AssociationRow,
   ContactWithPipelineRow,
   LocationRow,
   MembershipRow,
@@ -199,6 +201,48 @@ export async function addNote(
   if (error) throw mapError(error);
   if (!data) throw new BackendError('add_note returned no id');
   return data;
+}
+
+/**
+ * Link an inquiry to an existing person (association, never a merge) atomically
+ * + idempotently. Both contact rows are left unchanged server-side. Returns the
+ * association id; re-linking a live pair returns that link.
+ */
+export async function associateContact(
+  inquiryId: string,
+  personId: string,
+  idempotencyKey: string,
+  client: BackendClient = getBackendClient(),
+): Promise<string> {
+  const { data, error } = await client.rpc<string>('associate_contact', {
+    p_key: idempotencyKey,
+    p_inquiry: inquiryId,
+    p_person: personId,
+  });
+  if (error) throw mapError(error);
+  if (!data) throw new BackendError('associate_contact returned no id');
+  return data;
+}
+
+/** Remove an association (idempotent). Neither contact is touched. */
+export async function unlinkAssociation(
+  associationId: string,
+  client: BackendClient = getBackendClient(),
+): Promise<void> {
+  const { error } = await client.rpc<null>('unlink_association', { p_association: associationId });
+  if (error) throw mapError(error);
+}
+
+/** Live associations visible to the caller (RLS: only when both records are). */
+export async function listAssociations(
+  client: BackendClient = getBackendClient(),
+): Promise<Association[]> {
+  const { data, error } = await client
+    .from('contact_associations')
+    .select<AssociationRow>('*')
+    .order('created_at', { ascending: false });
+  if (error) throw mapError(error);
+  return (data ?? []).filter((r) => !r.unlinked_at).map(toAssociation);
 }
 
 /**

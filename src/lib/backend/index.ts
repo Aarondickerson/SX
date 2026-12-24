@@ -14,4 +14,5 @@ export type {
   TaskBoardRow,
   CreateTaskArgs,
   AddNoteArgs,
+  AssociationRow,
 } from './types';

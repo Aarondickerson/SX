@@ -120,3 +120,15 @@ export interface LocationRow {
   workspace_id: string;
   name: string;
 }
+
+/** Row from `contact_associations` (RLS: visible only when both records are). */
+export interface AssociationRow {
+  id: string;
+  workspace_id: string;
+  inquiry_id: string;
+  person_id: string;
+  created_by: string | null;
+  created_at: string;
+  unlinked_at: string | null;
+  unlinked_by: string | null;
+}

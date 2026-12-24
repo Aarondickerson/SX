@@ -181,7 +181,8 @@ export type ActivityKind =
   | 'message'
   | 'appointment'
   | 'sync'
-  | 'merge';
+  | 'merge'
+  | 'association';
 
 export interface Activity {
   id: ID;
@@ -192,6 +193,20 @@ export interface Activity {
   detail?: string;
   createdAt: ISODate;
   provenance?: Provenance;
+}
+
+/**
+ * A reversible link from a new inquiry to an existing person (SIXTH-642).
+ * Both contact records are kept as they are; this is never a merge.
+ */
+export interface Association {
+  id: ID;
+  inquiryId: ID;
+  personId: ID;
+  createdAt: ISODate;
+  createdBy?: ID;
+  /** Set when the link is removed; removed links are kept for history. */
+  unlinkedAt?: ISODate;
 }
 
 export type AppointmentStatus = 'confirmed' | 'pending' | 'completed' | 'canceled' | 'no_show';
