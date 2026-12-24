@@ -84,7 +84,7 @@ export default function Login() {
                   placeholder="••••••••"
                 />
               </Field>
-              {error && <p className="text-sm text-bad">{error}</p>}
+              {error && <p className="text-sm text-bad-text">{error}</p>}
               <Button type="submit" size="lg" block disabled={busy} trailing={<Icon.arrow size={16} />}>
                 {busy ? 'Signing in…' : 'Continue'}
               </Button>
@@ -110,7 +110,7 @@ export default function Login() {
                   className="tracking-[0.3em]"
                 />
               </Field>
-              {error && <p className="text-sm text-bad">{error}</p>}
+              {error && <p className="text-sm text-bad-text">{error}</p>}
               <Button type="submit" size="lg" block>
                 Verify &amp; sign in
               </Button>

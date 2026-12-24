@@ -237,7 +237,7 @@ export function NewInquiryModal({ open, onClose }: { open: boolean; onClose: () 
                   </div>
                   <div className="flex items-center gap-2">
                     <ConfidenceBar value={score} width={80} />
-                    <span className="text-xs font-semibold text-good">{Math.round(score * 100)}%</span>
+                    <span className="text-xs font-semibold text-good-text">{Math.round(score * 100)}%</span>
                   </div>
                 </div>
                 <Button

@@ -29,9 +29,9 @@ const TONE: Record<Status, Tone> = {
 
 const TONE_CLASS: Record<Tone, string> = {
   neutral: 'text-ink-sec',
-  good: 'text-good',
-  warn: 'text-warn',
-  bad: 'text-bad',
+  good: 'text-good-text',
+  warn: 'text-warn-text',
+  bad: 'text-bad-text',
 };
 
 const DOT_CLASS: Record<Tone, string> = {
