@@ -54,9 +54,10 @@ export default {
         },
       },
       fontFamily: {
-        display: ['"Space Grotesk"', 'system-ui', 'sans-serif'],
-        sans: ['Inter', 'system-ui', 'sans-serif'],
-        mono: ['"Space Mono"', 'ui-monospace', 'monospace'],
+        /* Self-hosted in src/fonts.css: Geist (OFL), IBM Plex fallback, then system. */
+        display: ['Geist', '"IBM Plex Sans"', 'system-ui', 'sans-serif'],
+        sans: ['Geist', '"IBM Plex Sans"', 'system-ui', 'sans-serif'],
+        mono: ['"Geist Mono"', '"IBM Plex Mono"', 'ui-monospace', 'monospace'],
         logo: ['"Bricolage Grotesque"', 'Georgia', 'serif'],
       },
       borderRadius: {

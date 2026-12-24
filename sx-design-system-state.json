@@ -102,7 +102,7 @@
   },
   "accent": "#734959",
   "palette": { "carbon": "#111111", "carbonAlt": "#242424", "chalk": "#F5F5F2", "white": "#FFFFFF", "graphite": "#808080", "line": "#E5E5E0" },
-  "fonts": { "display": "Space Grotesk", "ui": "Inter", "mono": "Space Mono", "logotype": "Bricolage Grotesque ExtraBold" },
+  "fonts": { "display": "Geist", "ui": "Geist", "mono": "Geist Mono", "fallback": "IBM Plex Sans / IBM Plex Mono", "logotype": "Bricolage Grotesque ExtraBold", "hosting": "self-hosted, SIL OFL 1.1" },
   "completedSteps": ["foundations/variables-created", "foundations/text-styles", "foundations/showcase-board", "components/buttons", "components/inputs", "components/badges", "components/elements", "stage04/patients-list"],
   "pendingValidations": ["stage04/record-detail", "stage04/pipeline-kanban"],
   "stage03Status": "v1-complete",
