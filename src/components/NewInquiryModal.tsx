@@ -2,16 +2,16 @@ import { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { Modal } from './ui/overlay';
-import { Avatar, Badge, Button, ConfidenceBar, Field, Input } from './ui/primitives';
+import { Button, Field, Input } from './ui/primitives';
 import { WriteStatus } from './ui/WriteStatus';
-import { Icon, Sparkle } from './icons';
-import { TypeBadge } from './contact-bits';
+import { IdentificationPanel } from './intake/IdentificationPanel';
 import { useSession } from '@/lib/session';
 import { useContactsData, useIntakeInquiry } from '@/lib/data';
 import { PermissionError } from '@/lib/backend';
 import { describeAsync } from '@/lib/writeState';
-import { fullName, initials } from '@/lib/format';
-import type { ConsentStatus, LeadSource } from '@/lib/types';
+import { hasIdentifyInput, identifyMatches, unresolvedMatches } from '@/lib/identify';
+import { fullName } from '@/lib/format';
+import type { ConsentStatus, ID, LeadSource } from '@/lib/types';
 
 const schema = z.object({
   firstName: z.string().min(1, 'Required'),
@@ -35,7 +35,12 @@ const sources: { value: LeadSource; label: string }[] = [
 
 export function NewInquiryModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { locationId, location, user } = useSession();
-  const { contacts } = useContactsData(locationId);
+  const {
+    contacts,
+    isLoading: contactsLoading,
+    isError: contactsError,
+    refetch: refetchContacts,
+  } = useContactsData(locationId);
   const { submit: submitInquiry, isPending, error: submitError } = useIntakeInquiry();
   const nav = useNavigate();
 
@@ -47,28 +52,34 @@ export function NewInquiryModal({ open, onClose }: { open: boolean; onClose: () 
   const [serviceInterest, setServiceInterest] = useState('');
   const [consent, setConsent] = useState<ConsentStatus>('unknown');
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [linkedId, setLinkedId] = useState<string | null>(null);
+
+  const [reviewed, setReviewed] = useState<ReadonlySet<ID>>(new Set());
   const fieldRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
-  // live duplicate / possible-match detection
-  const matches = useMemo(() => {
-    const q = `${firstName} ${lastName}`.trim().toLowerCase();
-    if (q.length < 3) return [];
-    return contacts
-      .map((c) => {
-        const name = fullName(c).toLowerCase();
-        let score = 0;
-        if (name === q) score = 0.95;
-        else if (lastName && name.includes(lastName.toLowerCase())) score = 0.72;
-        else if (firstName && name.includes(firstName.toLowerCase())) score = 0.5;
-        if (phone && c.phone.replace(/\D/g, '').includes(phone.replace(/\D/g, '')) && phone.length > 4)
-          score = Math.max(score, 0.9);
-        return { c, score };
-      })
-      .filter((m) => m.score >= 0.5)
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 3);
-  }, [contacts, firstName, lastName, phone]);
+  // Identification (SIXTH-641): advisory, read-only. Runs over the contacts the
+  // caller is already authorized to read and never writes anything.
+  const query = { firstName, lastName, phone, email };
+  const matches = useMemo(
+    () => identifyMatches({ firstName, lastName, phone, email }, contacts),
+    [contacts, firstName, lastName, phone, email],
+  );
+  const identifyStatus = !hasIdentifyInput(query)
+    ? 'idle'
+    : contactsLoading
+      ? 'loading'
+      : contactsError
+        ? 'error'
+        : 'ready';
+  const unresolved = identifyStatus === 'ready' ? unresolvedMatches(matches, reviewed) : [];
+
+  function toggleReviewed(id: ID) {
+    setReviewed((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
 
   const scopeLoc = locationId && locationId !== 'all' ? locationId : 'creekside';
 
@@ -81,7 +92,7 @@ export function NewInquiryModal({ open, onClose }: { open: boolean; onClose: () 
     setServiceInterest('');
     setConsent('unknown');
     setErrors({});
-    setLinkedId(null);
+    setReviewed(new Set());
   }
 
   async function submit() {
@@ -119,8 +130,6 @@ export function NewInquiryModal({ open, onClose }: { open: boolean; onClose: () 
     }
   }
 
-  const unresolved = matches.some((m) => m.score >= 0.75) && !linkedId;
-
   // Strict server-authoritative pending: never report success before the
   // server confirms. On a rolled-back write nothing persisted and the form is
   // preserved for retry (the idempotency key is reused — see useIntakeInquiry).
@@ -146,10 +155,12 @@ export function NewInquiryModal({ open, onClose }: { open: boolean; onClose: () 
       subtitle={`New lead · ${location?.name ?? 'Creekside'}`}
       footer={
         <div className="flex flex-col gap-3">
-          {unresolved && (
-            <div className="flex items-center gap-2 text-sm text-ink-sec">
-              <span className="inline-block h-1.5 w-1.5 rounded-full bg-warn" />
-              Resolve possible matches before saving
+          {unresolved.length > 0 && (
+            <div className="flex items-center gap-2 text-sm text-warn-text">
+              <span className="inline-block h-1.5 w-1.5 rounded-full bg-warn" aria-hidden />
+              {unresolved.length === 1
+                ? `Review the possible match (${fullName(unresolved[0].contact)}) before saving`
+                : `Review ${unresolved.length} possible matches before saving`}
             </div>
           )}
           <WriteStatus state={writeState} />
@@ -163,7 +174,7 @@ export function NewInquiryModal({ open, onClose }: { open: boolean; onClose: () 
             >
               Cancel
             </Button>
-            <Button onClick={submit} disabled={unresolved} loading={isPending}>
+            <Button onClick={submit} disabled={unresolved.length > 0} loading={isPending}>
               Create inquiry
             </Button>
           </div>
@@ -217,52 +228,13 @@ export function NewInquiryModal({ open, onClose }: { open: boolean; onClose: () 
           <Input value={serviceInterest} onChange={(e) => setServiceInterest(e.target.value)} placeholder="e.g. New patient — cleaning" />
         </Field>
 
-        {matches.length > 0 && (
-          <div className="flex flex-col gap-2.5">
-            <div className="flex items-center gap-2">
-              <Sparkle size={16} className="text-accent" />
-              <span className="text-sm font-semibold text-ink-pri">Possible matches</span>
-              <span className="rounded bg-elev px-1.5 py-0.5 font-mono text-[9px] tracking-wider text-accent">AI</span>
-            </div>
-            {matches.map(({ c, score }) => (
-              <div key={c.id} className="rounded-xl border border-accent-solid/25 bg-surface p-3.5">
-                <div className="flex items-center gap-3">
-                  <Avatar initials={initials(c)} size={36} />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="truncate text-sm font-semibold text-ink-pri">{fullName(c)}</span>
-                      <TypeBadge type={c.type} />
-                    </div>
-                    <div className="text-xs text-ink-sec">{c.phone}</div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <ConfidenceBar value={score} width={80} />
-                    <span className="text-xs font-semibold text-good-text">{Math.round(score * 100)}%</span>
-                  </div>
-                </div>
-                <Button
-                  size="sm"
-                  variant={linkedId === c.id ? 'subtle' : 'secondary'}
-                  block
-                  className="mt-3"
-                  leading={linkedId === c.id ? <Icon.check size={15} /> : <Icon.link size={15} />}
-                  onClick={() => setLinkedId(linkedId === c.id ? null : c.id)}
-                >
-                  {linkedId === c.id ? 'Linked — will not create duplicate' : 'Link to this person'}
-                </Button>
-              </div>
-            ))}
-            <div className="flex items-start gap-2 rounded-lg bg-soft p-3 text-xs text-ink-sec">
-              <Icon.info size={15} className="mt-0.5 shrink-0" />
-              We never merge automatically. Link only if it’s the same person — merges preserve full history.
-            </div>
-            {linkedId && (
-              <Badge tone="green" className="self-start">
-                Linked to existing record · no duplicate will be created
-              </Badge>
-            )}
-          </div>
-        )}
+        <IdentificationPanel
+          status={identifyStatus}
+          matches={matches}
+          reviewed={reviewed}
+          onToggleReviewed={toggleReviewed}
+          onRetry={refetchContacts}
+        />
       </div>
     </Modal>
   );
