@@ -2,7 +2,7 @@ import type { Config } from 'tailwindcss';
 
 /**
  * SX design-system tokens, driven by CSS variables so the whole app can be
- * re-skinned per brand (WFD Connect dark plum ↔ SX Chalk + Carbon light).
+ * re-skinned per brand (WFD Connect dark ↔ SX Chalk + Carbon light).
  * Variable sets live in src/index.css (.theme-wfd / .theme-sx).
  */
 const v = (name: string) => `rgb(var(--${name}) / <alpha-value>)`;
@@ -21,18 +21,27 @@ export default {
           DEFAULT: v('ink'),
           pri: v('ink'),
           sec: v('ink-sec'),
-          ter: v('ink-ter'),
+          ter: v('muted'),
         },
+        muted: v('muted'),
         eyebrow: v('eyebrow'),
-        plum: {
-          DEFAULT: v('plum'),
-          bright: v('plum-bright'),
-          dim: v('plum-dim'),
-          hover: v('plum-hover'),
+        accent: {
+          DEFAULT: v('accent'),
+          solid: v('accent-solid'),
+          subtle: v('accent-subtle'),
+          hover: v('accent-hover'),
         },
-        good: v('good'),
-        warn: v('warn'),
-        bad: v('bad'),
+        /* Compatibility alias for the accent scale until the plum class sweep. */
+        plum: {
+          DEFAULT: v('accent-solid'),
+          bright: v('accent'),
+          dim: v('accent-subtle'),
+          hover: v('accent-hover'),
+        },
+        /* Fills stay on DEFAULT; severity text on a surface uses `text-*-text`. */
+        good: { DEFAULT: v('good'), text: v('good-text') },
+        warn: { DEFAULT: v('warn'), text: v('warn-text') },
+        bad: { DEFAULT: v('bad'), text: v('bad-text') },
         scrim: v('scrim'),
         /* Sixth (U14) neutral-first AI surface — semantic tokens, never hex. */
         ai: {
@@ -55,8 +64,17 @@ export default {
         '2xl': '18px',
       },
       boxShadow: {
-        drawer: '-24px 0 60px -20px rgba(6,6,7,0.7)',
-        pop: '0 12px 40px -12px rgba(6,6,7,0.8)',
+        drawer: 'var(--shadow-drawer)',
+        pop: 'var(--shadow-pop)',
+      },
+      transitionDuration: {
+        instant: 'var(--motion-instant)',
+        quick: 'var(--motion-quick)',
+        standard: 'var(--motion-standard)',
+        calm: 'var(--motion-calm)',
+      },
+      transitionTimingFunction: {
+        standard: 'var(--ease-standard)',
       },
       keyframes: {
         'fade-in': { from: { opacity: '0' }, to: { opacity: '1' } },

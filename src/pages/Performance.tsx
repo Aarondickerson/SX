@@ -39,7 +39,7 @@ export default function Performance() {
           <Card key={k.label} className="p-4">
             <div className="text-sm text-ink-sec">{k.label}</div>
             <div className="mt-1 font-display text-3xl font-bold text-ink-pri">{k.value}</div>
-            <div className={`mt-1.5 text-xs ${k.good ? 'text-good' : 'text-warn'}`}>{k.delta}</div>
+            <div className={`mt-1.5 text-xs ${k.good ? 'text-good-text' : 'text-warn-text'}`}>{k.delta}</div>
           </Card>
         ))}
       </div>

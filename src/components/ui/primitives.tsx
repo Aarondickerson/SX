@@ -37,7 +37,7 @@ const btnVariants: Record<ButtonVariant, string> = {
   secondary:
     'bg-surface text-ink-pri border border-line hover:bg-elev hover:border-ink-ter',
   ghost: 'text-ink-sec hover:bg-elev hover:text-ink-pri',
-  danger: 'bg-bad/15 text-bad border border-bad/30 hover:bg-bad/25',
+  danger: 'bg-bad/15 text-bad-text border border-bad/30 hover:bg-bad/25',
   subtle: 'bg-elev text-ink-pri hover:bg-line',
 };
 
@@ -115,7 +115,7 @@ export function Field({ label, hint, error, required, children }: FieldProps) {
       )}
       {children}
       {error ? (
-        <span className="text-xs text-bad">{error}</span>
+        <span className="text-xs text-bad-text">{error}</span>
       ) : hint ? (
         <span className="text-xs text-ink-ter">{hint}</span>
       ) : null}
@@ -161,9 +161,9 @@ type Tone = 'plum' | 'green' | 'amber' | 'red' | 'neutral';
 
 const toneMap: Record<Tone, string> = {
   plum: 'bg-plum-dim text-plum-bright',
-  green: 'bg-good/15 text-good',
-  amber: 'bg-warn/15 text-warn',
-  red: 'bg-bad/15 text-bad',
+  green: 'bg-good/15 text-good-text',
+  amber: 'bg-warn/15 text-warn-text',
+  red: 'bg-bad/15 text-bad-text',
   neutral: 'bg-elev text-ink-sec',
 };
 
@@ -208,9 +208,9 @@ export function StatusDot({ tone = 'neutral', size = 7 }: { tone?: Tone; size?: 
 export function Avatar({ initials, size = 36, tone = 'plum' }: { initials: string; size?: number; tone?: Tone }) {
   const styles: Record<Tone, string> = {
     plum: 'bg-plum-dim text-plum-bright',
-    green: 'bg-good/15 text-good',
-    amber: 'bg-warn/15 text-warn',
-    red: 'bg-bad/15 text-bad',
+    green: 'bg-good/15 text-good-text',
+    amber: 'bg-warn/15 text-warn-text',
+    red: 'bg-bad/15 text-bad-text',
     neutral: 'bg-elev text-ink-sec',
   };
   return (
