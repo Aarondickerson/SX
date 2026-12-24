@@ -1,14 +1,16 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useId, useRef, useState, type ReactNode } from 'react';
 import { Icon, Sparkle } from '@/components/icons';
-import { Avatar, Badge, Button, Input, StatusDot } from '@/components/ui/primitives';
+import { Badge, Button, Input, StatusDot } from '@/components/ui/primitives';
 import { Textarea } from '@/components/ui/primitives';
-import { SyncChip } from '@/components/ui/states';
+import { EmptyState, ErrorState, PermissionDenied } from '@/components/ui/states';
 import { WriteStatus } from '@/components/ui/WriteStatus';
 import { SixthInsight } from '@/components/sixth/SixthInsight';
 import { SixthAnswer } from '@/components/sixth/SixthAnswer';
 import { DraftWithSixth } from '@/components/sixth/DraftWithSixth';
 import { SixthDocked } from '@/components/sixth/SixthDocked';
-import { ConsentBadge, TypeBadge, sourceLabel } from '@/components/contact-bits';
+import { sourceLabel } from '@/components/contact-bits';
+import { RecordHeader, RecordSkeleton } from './RecordHeader';
+import { RecordTabPanel, RecordTabs } from './RecordTabs';
 import { useDb } from '@/lib/useStore';
 import { useSession } from '@/lib/session';
 import {
@@ -17,10 +19,11 @@ import {
   notesForContact,
   tasksForContact,
 } from '@/lib/selectors';
-import { useAddNote, useCreateTask, useSetTaskStatus } from '@/lib/data';
+import { useAddNote, useContactsData, useCreateTask, useSetTaskStatus } from '@/lib/data';
 import { PermissionError } from '@/lib/backend';
 import { describeAsync } from '@/lib/writeState';
-import { dateLabel, fullName, initials, isOverdue, relTime } from '@/lib/format';
+import { ROLES } from '@/lib/config';
+import { dateLabel, fullName, isOverdue, relTime } from '@/lib/format';
 import type { AppointmentStatus, ID } from '@/lib/types';
 import { cn } from '@/lib/cn';
 
@@ -32,11 +35,22 @@ const apptTone: Record<AppointmentStatus, 'green' | 'amber' | 'neutral' | 'red'>
   no_show: 'red',
 };
 
-type Tab = 'overview' | 'tasks' | 'activity';
+type Tab = 'overview' | 'visits' | 'followups' | 'activity';
 
-export function RecordPanel({ contactId, compact = false }: { contactId: ID; compact?: boolean }) {
+export function RecordPanel({
+  contactId,
+  compact = false,
+  association,
+}: {
+  contactId: ID;
+  compact?: boolean;
+  /** Rendered in the record header between the tags and the contact grid. */
+  association?: ReactNode;
+}) {
   const db = useDb();
   const { user } = useSession();
+  const contactsQ = useContactsData('all');
+  const tabIdPrefix = useId();
   const [tab, setTab] = useState<Tab>('overview');
   const [noteText, setNoteText] = useState('');
   const [noteSaved, setNoteSaved] = useState(false);
@@ -50,7 +64,7 @@ export function RecordPanel({ contactId, compact = false }: { contactId: ID; com
   const { add: addNote, isPending: noteSaving, error: noteError } = useAddNote();
   const { create: createTask, isPending: taskSaving, error: taskError } = useCreateTask();
 
-  const contact = db.contacts.find((c) => c.id === contactId);
+  const contact = contactsQ.contacts.find((c) => c.id === contactId);
 
   // "Draft with Sixth" seed drafts (synthetic in the local demo; a backend would
   // ground these). Memoized on the contact's stable fields so the composer does
@@ -74,7 +88,29 @@ export function RecordPanel({ contactId, compact = false }: { contactId: ID; com
     return text;
   }, [cName, cType, cInterest]);
 
-  if (!contact) return <div className="p-6 text-sm text-ink-sec">Record not found.</div>;
+  if (contactsQ.isPermissionDenied) {
+    return <PermissionDenied role={user ? ROLES[user.role]?.label : undefined} />;
+  }
+  if (contactsQ.isLoading) return <RecordSkeleton compact={compact} />;
+  if (contactsQ.isError) {
+    return (
+      <ErrorState
+        title="Couldn’t load this record"
+        body="Nothing changed. Check your connection and try again."
+        errorRef={contactsQ.error?.name}
+        onRetry={contactsQ.refetch}
+      />
+    );
+  }
+  if (!contact) {
+    return (
+      <EmptyState
+        icon={<Icon.patients size={26} />}
+        title="Record not found"
+        body="This record may have been archived or isn’t in your authorized location."
+      />
+    );
+  }
 
   // Operation E — note create. Strict pending; the composer text is preserved
   // until a confirmed success (spec §4E), so a failed/rolled-back write keeps
@@ -141,39 +177,17 @@ export function RecordPanel({ contactId, compact = false }: { contactId: ID; com
   const appts = appointmentsForContact(db, contactId);
   const overdueNote = contact.statusNote?.toLowerCase().includes('overdue');
 
+  const openTasks = tasks.filter((x) => x.status === 'open').length;
   const facts = [
-    { icon: <Icon.phone size={16} />, label: 'Phone', value: contact.phone },
-    { icon: <Icon.mail size={16} />, label: 'Email', value: contact.email },
     contact.dob && { icon: <Icon.cake size={16} />, label: 'Date of birth', value: new Date(contact.dob).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) },
     contact.insurance && { icon: <Icon.shield size={16} />, label: 'Insurance', value: contact.insurance },
+    { icon: <Icon.link size={16} />, label: 'Source', value: sourceLabel(contact.source, contact.sourceProvenance) },
+    contact.serviceInterest && { icon: <Icon.info size={16} />, label: 'Interested in', value: contact.serviceInterest },
   ].filter(Boolean) as { icon: JSX.Element; label: string; value: string }[];
 
   return (
     <div className={cn('flex flex-col', compact ? 'gap-4 p-5' : 'gap-5')}>
-      {/* profile */}
-      <div className="flex items-start gap-4">
-        <Avatar initials={initials(contact)} size={compact ? 52 : 60} />
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="font-display text-xl font-bold text-ink-pri">{fullName(contact)}</h2>
-            <TypeBadge type={contact.type} />
-          </div>
-          <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm">
-            {contact.statusNote && (
-              <span className="flex items-center gap-1.5 text-ink-pri">
-                <StatusDot tone={overdueNote ? 'red' : 'amber'} />
-                {contact.statusNote}
-              </span>
-            )}
-            <ConsentBadge consent={contact.consent} />
-          </div>
-          {contact.eaglesoftId && (
-            <div className="mt-2">
-              <SyncChip label={`Eaglesoft ${contact.eaglesoftId} · ${relTime(contact.syncedAt)}`} />
-            </div>
-          )}
-        </div>
-      </div>
+      <RecordHeader contact={contact} compact={compact} association={association} />
 
       {/* actions */}
       <div className="grid grid-cols-3 gap-2.5">
@@ -212,201 +226,202 @@ export function RecordPanel({ contactId, compact = false }: { contactId: ID; com
         )}
       </div>
 
-      {/* tabs */}
-      <div className="flex gap-1 border-b border-line">
-        {(['overview', 'tasks', 'activity'] as Tab[]).map((t) => (
-          <button
-            key={t}
-            onClick={() => setTab(t)}
-            className={cn(
-              'relative px-3 py-2.5 text-sm font-medium capitalize transition-colors',
-              tab === t ? 'text-ink-pri' : 'text-ink-sec hover:text-ink-pri',
-            )}
-          >
-            {t === 'tasks' ? `Tasks (${tasks.filter((x) => x.status === 'open').length})` : t}
-            {tab === t && <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-accent" />}
-          </button>
-        ))}
-      </div>
+      <RecordTabs
+        idPrefix={tabIdPrefix}
+        value={tab}
+        onChange={setTab}
+        tabs={[
+          { id: 'overview', label: 'Overview' },
+          { id: 'visits', label: 'Visits' },
+          { id: 'followups', label: openTasks ? `Follow-ups (${openTasks})` : 'Follow-ups' },
+          { id: 'activity', label: 'Activity' },
+        ]}
+      />
 
-      {tab === 'overview' && (
-        <div className="flex flex-col gap-4">
-          <div className="card divide-y divide-soft px-4">
-            {facts.map((f) => (
-              <div key={f.label} className="flex items-center gap-3 py-3">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-elev text-ink-sec">{f.icon}</span>
-                <div>
-                  <div className="eyebrow">{f.label}</div>
-                  <div className="text-sm font-medium text-ink-pri">{f.value}</div>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="card p-4">
-            <div className="mb-1 flex items-center justify-between">
-              <h3 className="font-display font-bold text-ink-pri">Appointments</h3>
-              <span className="font-mono text-[9px] uppercase tracking-wider text-ink-ter">Eaglesoft · source of truth</span>
-            </div>
-            <div className="divide-y divide-soft">
-              {appts.map((a) => (
-                <div key={a.id} className="flex items-center gap-3 py-3">
-                  <span className="font-mono text-xs text-ink-sec">{dateLabel(a.startAt)}</span>
-                  <span className="min-w-0 flex-1 truncate text-sm font-medium text-ink-pri">{a.title}</span>
-                  <Badge tone={apptTone[a.status]}>
-                    {a.status === 'pending' ? 'Pending' : a.status === 'completed' ? 'Done' : a.status}
-                  </Badge>
+      <RecordTabPanel idPrefix={tabIdPrefix} id={tab}>
+        {tab === 'overview' && (
+          <div className="flex flex-col gap-4">
+            <div className="card divide-y divide-soft px-4">
+              {facts.map((f) => (
+                <div key={f.label} className="flex items-center gap-3 py-3">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-elev text-ink-sec">{f.icon}</span>
+                  <div>
+                    <div className="eyebrow">{f.label}</div>
+                    <div className="text-sm font-medium text-ink-pri">{f.value}</div>
+                  </div>
                 </div>
               ))}
-              {appts.length === 0 && <p className="py-3 text-sm text-ink-sec">No appointments on file.</p>}
             </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {tab === 'tasks' && (
-        <div className="flex flex-col gap-2">
-          {/* Operation C — add task (inline composer on the record tasks tab,
-              per spec §4C). Final hi-fi layout is owned by the design track. */}
-          <div className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-3">
-            <div className="flex items-center gap-2">
-              <Input
-                value={taskTitle}
-                onChange={(e) => {
-                  setTaskTitle(e.target.value);
-                  setTaskSaved(false);
-                }}
-                placeholder="Add a task…"
-                aria-label="New task title"
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') void submitTask();
-                }}
-              />
-              <Button
-                size="sm"
-                disabled={!taskTitle.trim()}
-                loading={taskSaving}
-                loadingLabel="Adding…"
-                onClick={() => void submitTask()}
-              >
-                Add task
-              </Button>
-            </div>
-            <WriteStatus state={taskState} />
-          </div>
-          {tasks.map((t) => (
-            <div key={t.id} className="flex items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3">
-              <button
-                onClick={() => void setStatus(t, t.status !== 'done')}
-                aria-label={t.status === 'done' ? 'Mark task open' : 'Mark task done'}
-                className={cn(
-                  'flex h-5 w-5 items-center justify-center rounded-md border transition-colors',
-                  t.status === 'done'
-                    ? 'border-good bg-good/20 text-good'
-                    : 'border-line text-transparent hover:border-accent',
-                )}
-              >
-                <Icon.check size={14} />
-              </button>
-              <div className="min-w-0 flex-1">
-                <div className={cn('text-sm font-medium', t.status === 'done' ? 'text-ink-ter line-through' : 'text-ink-pri')}>
-                  {t.title}
-                </div>
-                <div className="text-xs text-ink-sec">
-                  {t.status === 'done' ? `Completed ${relTime(t.completedAt)}` : `Due ${relTime(t.dueAt)}`}
-                </div>
+        {tab === 'visits' && (
+          <div className="flex flex-col gap-4">
+            <div className="card p-4">
+              <div className="mb-1 flex items-center justify-between">
+                <h3 className="font-display font-bold text-ink-pri">Appointments</h3>
+                <span className="font-mono text-[9px] uppercase tracking-wider text-ink-ter">Eaglesoft · source of truth</span>
               </div>
-              {t.status === 'open' && isOverdue(t.dueAt) && <Badge tone="red">Overdue</Badge>}
+              <div className="divide-y divide-soft">
+                {appts.map((a) => (
+                  <div key={a.id} className="flex items-center gap-3 py-3">
+                    <span className="font-mono text-xs text-ink-sec">{dateLabel(a.startAt)}</span>
+                    <span className="min-w-0 flex-1 truncate text-sm font-medium text-ink-pri">{a.title}</span>
+                    <Badge tone={apptTone[a.status]}>
+                      {a.status === 'pending' ? 'Pending' : a.status === 'completed' ? 'Done' : a.status}
+                    </Badge>
+                  </div>
+                ))}
+                {appts.length === 0 && <p className="py-3 text-sm text-ink-sec">No appointments on file.</p>}
+              </div>
             </div>
-          ))}
-          {tasks.length === 0 && <p className="py-3 text-sm text-ink-sec">No tasks yet.</p>}
-        </div>
-      )}
+          </div>
+        )}
 
-      {tab === 'activity' && (
-        <div className="flex flex-col gap-4">
+        {tab === 'followups' && (
           <div className="flex flex-col gap-2">
-            <Textarea
-              value={noteText}
-              onChange={(e) => {
-                setNoteText(e.target.value);
-                setNoteSaved(false);
-              }}
-              placeholder="Add a note…"
-              aria-label="Add a note"
-              className="min-h-[72px]"
-            />
-            {noteDraftOpen && (
-              <DraftWithSixth
-                generate={genNoteDraft}
-                context={`note for ${fullName(contact)}`}
-                onInsert={(text) => {
-                  // Insert only hands the draft to the field — it never sends or
-                  // saves. The explicit "Add note" below performs the write through
-                  // the adopted server-write standard (useAddNote: strict-pending,
-                  // idempotent, honest rollback).
-                  setNoteText(text);
-                  setNoteSaved(false);
-                  setNoteDraftOpen(false);
-                }}
-                onDiscard={() => setNoteDraftOpen(false)}
-              />
-            )}
-            <div className="flex items-center justify-between gap-3">
-              <WriteStatus state={noteState} />
+            {/* Operation C — add task (inline composer on the record follow-ups tab,
+                per spec §4C). Final hi-fi layout is owned by the design track. */}
+            <div className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-3">
               <div className="flex items-center gap-2">
-                {!noteDraftOpen && (
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    leading={<Sparkle size={14} className="text-ai-accent" aria-hidden />}
-                    onClick={() => setNoteDraftOpen(true)}
-                  >
-                    Draft with Sixth
-                  </Button>
-                )}
+                <Input
+                  value={taskTitle}
+                  onChange={(e) => {
+                    setTaskTitle(e.target.value);
+                    setTaskSaved(false);
+                  }}
+                  placeholder="Add a task…"
+                  aria-label="New task title"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') void submitTask();
+                  }}
+                />
                 <Button
                   size="sm"
-                  disabled={!noteText.trim()}
-                  loading={noteSaving}
+                  disabled={!taskTitle.trim()}
+                  loading={taskSaving}
                   loadingLabel="Adding…"
-                  onClick={() => void submitNote()}
+                  onClick={() => void submitTask()}
                 >
-                  Add note
+                  Add task
                 </Button>
               </div>
+              <WriteStatus state={taskState} />
             </div>
+            {tasks.map((t) => (
+              <div key={t.id} className="flex items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3">
+                <button
+                  onClick={() => void setStatus(t, t.status !== 'done')}
+                  aria-label={t.status === 'done' ? 'Mark task open' : 'Mark task done'}
+                  className={cn(
+                    'flex h-5 w-5 items-center justify-center rounded-md border transition-colors',
+                    t.status === 'done'
+                      ? 'border-good bg-good/20 text-good'
+                      : 'border-line text-transparent hover:border-accent',
+                  )}
+                >
+                  <Icon.check size={14} />
+                </button>
+                <div className="min-w-0 flex-1">
+                  <div className={cn('text-sm font-medium', t.status === 'done' ? 'text-ink-ter line-through' : 'text-ink-pri')}>
+                    {t.title}
+                  </div>
+                  <div className="text-xs text-ink-sec">
+                    {t.status === 'done' ? `Completed ${relTime(t.completedAt)}` : `Due ${relTime(t.dueAt)}`}
+                  </div>
+                </div>
+                {t.status === 'open' && isOverdue(t.dueAt) && <Badge tone="red">Overdue</Badge>}
+              </div>
+            ))}
+            {tasks.length === 0 && <p className="py-3 text-sm text-ink-sec">No tasks yet.</p>}
           </div>
+        )}
 
-          <ol className="relative ml-1.5 border-l border-line pl-5">
-            {[...notes.map((n) => ({
-              id: n.id,
-              when: n.createdAt,
-              title: 'Note',
-              detail: n.body,
-              tone: 'accent' as const,
-            })),
-            ...activity.map((a) => ({
-              id: a.id,
-              when: a.createdAt,
-              title: a.summary,
-              detail: a.detail,
-              tone: (a.kind === 'sync' ? 'green' : 'neutral') as 'green' | 'neutral',
-            }))]
-              .sort((x, y) => +new Date(y.when) - +new Date(x.when))
-              .map((ev) => (
-                <li key={ev.id} className="relative pb-4">
-                  <span className="absolute -left-[26px] top-1 flex h-3 w-3 items-center justify-center">
-                    <StatusDot tone={ev.tone} size={9} />
-                  </span>
-                  <div className="text-sm font-medium text-ink-pri">{ev.title}</div>
-                  {ev.detail && <div className="text-sm text-ink-sec">{ev.detail}</div>}
-                  <div className="mt-0.5 font-mono text-[10px] text-ink-ter">{relTime(ev.when)}</div>
-                </li>
-              ))}
-          </ol>
-        </div>
-      )}
+        {tab === 'activity' && (
+          <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-2">
+              <Textarea
+                value={noteText}
+                onChange={(e) => {
+                  setNoteText(e.target.value);
+                  setNoteSaved(false);
+                }}
+                placeholder="Add a note…"
+                aria-label="Add a note"
+                className="min-h-[72px]"
+              />
+              {noteDraftOpen && (
+                <DraftWithSixth
+                  generate={genNoteDraft}
+                  context={`note for ${fullName(contact)}`}
+                  onInsert={(text) => {
+                    // Insert only hands the draft to the field — it never sends or
+                    // saves. The explicit "Add note" below performs the write through
+                    // the adopted server-write standard (useAddNote: strict-pending,
+                    // idempotent, honest rollback).
+                    setNoteText(text);
+                    setNoteSaved(false);
+                    setNoteDraftOpen(false);
+                  }}
+                  onDiscard={() => setNoteDraftOpen(false)}
+                />
+              )}
+              <div className="flex items-center justify-between gap-3">
+                <WriteStatus state={noteState} />
+                <div className="flex items-center gap-2">
+                  {!noteDraftOpen && (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      leading={<Sparkle size={14} className="text-ai-accent" aria-hidden />}
+                      onClick={() => setNoteDraftOpen(true)}
+                    >
+                      Draft with Sixth
+                    </Button>
+                  )}
+                  <Button
+                    size="sm"
+                    disabled={!noteText.trim()}
+                    loading={noteSaving}
+                    loadingLabel="Adding…"
+                    onClick={() => void submitNote()}
+                  >
+                    Add note
+                  </Button>
+                </div>
+              </div>
+            </div>
+
+            <ol className="relative ml-1.5 border-l border-line pl-5">
+              {[...notes.map((n) => ({
+                id: n.id,
+                when: n.createdAt,
+                title: 'Note',
+                detail: n.body,
+                tone: 'accent' as const,
+              })),
+              ...activity.map((a) => ({
+                id: a.id,
+                when: a.createdAt,
+                title: a.summary,
+                detail: a.detail,
+                tone: (a.kind === 'sync' ? 'green' : 'neutral') as 'green' | 'neutral',
+              }))]
+                .sort((x, y) => +new Date(y.when) - +new Date(x.when))
+                .map((ev) => (
+                  <li key={ev.id} className="relative pb-4">
+                    <span className="absolute -left-[26px] top-1 flex h-3 w-3 items-center justify-center">
+                      <StatusDot tone={ev.tone} size={9} />
+                    </span>
+                    <div className="text-sm font-medium text-ink-pri">{ev.title}</div>
+                    {ev.detail && <div className="text-sm text-ink-sec">{ev.detail}</div>}
+                    <div className="mt-0.5 font-mono text-[10px] text-ink-ter">{relTime(ev.when)}</div>
+                  </li>
+                ))}
+            </ol>
+          </div>
+        )}
+      </RecordTabPanel>
     </div>
   );
 }
