@@ -37,7 +37,7 @@ export function LocationSwitcher({ compact = false }: { compact?: boolean }) {
                 }}
                 className={cn(
                   'flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-sm transition-colors hover:bg-surface',
-                  locationId === l.id ? 'text-plum-bright' : 'text-ink-pri',
+                  locationId === l.id ? 'text-accent' : 'text-ink-pri',
                 )}
               >
                 <span>
@@ -55,7 +55,7 @@ export function LocationSwitcher({ compact = false }: { compact?: boolean }) {
                 }}
                 className={cn(
                   'mt-1 flex w-full items-center justify-between rounded-lg border-t border-line px-2.5 py-2 text-left text-sm transition-colors hover:bg-surface',
-                  locationId === 'all' ? 'text-plum-bright' : 'text-ink-pri',
+                  locationId === 'all' ? 'text-accent' : 'text-ink-pri',
                 )}
               >
                 <span className="font-medium">All locations</span>

@@ -10,9 +10,8 @@ free OSS tier only; uncovered components are custom-built on SX tokens).
    across the library swap. Pages import from here and must not change when
    internals change. Migrate component-by-component; the build stays green.
 2. **Token bridge, not token replacement.** Components are styled **only** with the
-   SX semantic Tailwind tokens (`bg-surface`, `text-ink-*`, `bg-accent*` (`bg-plum*` is a
-   temporary alias), `border-line`, `good/warn/bad` fills with `text-good-text` /
-   `text-warn-text` / `text-bad-text` for status text, `shadow-drawer` / `shadow-pop`,
+   SX semantic Tailwind tokens (`bg-surface`, `text-ink-*`, `bg-accent*`, `border-line`,
+   `good/warn/bad` fills with `text-good-text` / `text-warn-text` / `text-bad-text` for status text, `shadow-drawer` / `shadow-pop`,
    `scrim`, …) defined as CSS variables in `src/index.css`
    (`.theme-wfd` / `.theme-sx`) and mapped in `tailwind.config.ts`. **No hardcoded
    hex/rgb brand colors** — this is what preserves white-labeling

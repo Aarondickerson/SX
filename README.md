@@ -2,7 +2,7 @@
 
 A white-label, WFD-branded **front-office operating workspace**, powered internally by **SX Core**. This is the live, runnable implementation of the high-fidelity design in the Figma file *"The Ward SX"* and the engineering baseline in `WFD-Connect-critical-feature-requirements-v1.md` (WFD-PRD-001).
 
-Dark-first SX plum design language, built as a **responsive web app** that mirrors the desktop site down to mobile (the sidebar collapses to a hamburger drawer).
+Dark-first Sixth design language (signature-blue accent), built as a **responsive web app** that mirrors the desktop site down to mobile (the sidebar collapses to a hamburger drawer). Shell breakpoints: desktop ≥1024 px (sidebar), tablet 768–1023.98 px (rail + expand-overlay), mobile <768 px (drawer) — defined in `src/lib/useMediaQuery.ts` and matching Tailwind `lg` / `md`.
 
 > All data is **synthetic demo data**. No real PHI, no live outbound messaging, no production integrations (WFD-01.06 demo isolation).
 

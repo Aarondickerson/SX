@@ -28,7 +28,7 @@ describe('Button', () => {
   it('applies token-based variant classes (no hardcoded color)', () => {
     render(<Button variant="primary">Save</Button>);
     const btn = screen.getByRole('button', { name: 'Save' });
-    expect(btn.className).toContain('bg-plum');
+    expect(btn.className).toContain('bg-accent-solid');
     expect(btn.className).not.toMatch(/#[0-9a-fA-F]{3,6}/);
   });
 });

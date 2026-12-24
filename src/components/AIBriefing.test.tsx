@@ -23,12 +23,12 @@ describe('AIBriefing (Sixth, U14)', () => {
     expect(screen.queryByText('AI', { exact: true })).not.toBeInTheDocument();
   });
 
-  it('renders on the neutral --ai-* surface tokens (no hardcoded plum classes)', () => {
+  it('renders on the neutral --ai-* surface tokens (no hardcoded accent classes)', () => {
     const { container } = renderBriefing(<AIBriefing>Answer body.</AIBriefing>);
     const card = container.firstElementChild as HTMLElement;
     expect(card.className).toContain('bg-ai-surface');
     expect(card.className).toContain('border-ai-border');
-    expect(card.className).not.toContain('bg-plum-dim');
+    expect(card.className).not.toContain('bg-accent-subtle');
   });
 
   it('renders the answer body and an optional action that fires onClick', async () => {

@@ -18,7 +18,7 @@ import { cn } from '@/lib/cn';
  * visible across both themes without affecting pointer interactions.
  */
 const focusRing =
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plum-bright focus-visible:ring-offset-2 focus-visible:ring-offset-canvas';
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas';
 
 /* ---------------------------------- Button --------------------------------- */
 
@@ -40,7 +40,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const btnVariants: Record<ButtonVariant, string> = {
-  primary: 'bg-plum text-white hover:bg-plum-hover active:bg-plum-hover',
+  primary: 'bg-accent-solid text-white hover:bg-accent-hover active:bg-accent-hover',
   secondary:
     'bg-surface text-ink-pri border border-line hover:bg-elev hover:border-ink-ter',
   ghost: 'text-ink-sec hover:bg-elev hover:text-ink-pri',
@@ -162,7 +162,7 @@ export function Field({ label, hint, error, required, children }: FieldProps) {
       {label && (
         <span className="eyebrow flex items-center gap-1">
           {label}
-          {required && <span className="text-plum-bright">*</span>}
+          {required && <span className="text-accent">*</span>}
         </span>
       )}
       {children}
@@ -228,10 +228,10 @@ export const Textarea = forwardRef<
 
 /* ---------------------------------- Badge ---------------------------------- */
 
-type Tone = 'plum' | 'green' | 'amber' | 'red' | 'neutral';
+type Tone = 'accent' | 'green' | 'amber' | 'red' | 'neutral';
 
 const toneMap: Record<Tone, string> = {
-  plum: 'bg-plum-dim text-plum-bright',
+  accent: 'bg-accent-subtle text-accent',
   green: 'bg-good/15 text-good-text',
   amber: 'bg-warn/15 text-warn-text',
   red: 'bg-bad/15 text-bad-text',
@@ -265,7 +265,7 @@ export function Badge({
 
 export function StatusDot({ tone = 'neutral', size = 7 }: { tone?: Tone; size?: number }) {
   const bg: Record<Tone, string> = {
-    plum: 'bg-plum-bright',
+    accent: 'bg-accent',
     green: 'bg-good',
     amber: 'bg-warn',
     red: 'bg-bad',
@@ -283,9 +283,9 @@ export function StatusDot({ tone = 'neutral', size = 7 }: { tone?: Tone; size?: 
 
 /* ---------------------------------- Avatar --------------------------------- */
 
-export function Avatar({ initials, size = 36, tone = 'plum' }: { initials: string; size?: number; tone?: Tone }) {
+export function Avatar({ initials, size = 36, tone = 'accent' }: { initials: string; size?: number; tone?: Tone }) {
   const styles: Record<Tone, string> = {
-    plum: 'bg-plum-dim text-plum-bright',
+    accent: 'bg-accent-subtle text-accent',
     green: 'bg-good/15 text-good-text',
     amber: 'bg-warn/15 text-warn-text',
     red: 'bg-bad/15 text-bad-text',
@@ -351,8 +351,8 @@ export function Segmented<T extends string>({
           className={({ isSelected }) =>
             cn(
               'cursor-pointer rounded-full px-3 py-1 text-[13px] font-medium transition-colors outline-none',
-              'data-[focus-visible]:ring-2 data-[focus-visible]:ring-plum-bright data-[focus-visible]:ring-offset-2 data-[focus-visible]:ring-offset-surface',
-              isSelected ? 'bg-plum-dim font-semibold text-plum-bright' : 'text-ink-sec hover:text-ink-pri',
+              'data-[focus-visible]:ring-2 data-[focus-visible]:ring-accent data-[focus-visible]:ring-offset-2 data-[focus-visible]:ring-offset-surface',
+              isSelected ? 'bg-accent-subtle font-semibold text-accent' : 'text-ink-sec hover:text-ink-pri',
             )
           }
         >
@@ -392,8 +392,8 @@ export function Toggle({
       <span
         className={cn(
           'relative h-6 w-11 rounded-full transition-colors',
-          'group-data-[focus-visible]:ring-2 group-data-[focus-visible]:ring-plum-bright group-data-[focus-visible]:ring-offset-2 group-data-[focus-visible]:ring-offset-canvas',
-          checked ? 'bg-plum' : 'bg-elev',
+          'group-data-[focus-visible]:ring-2 group-data-[focus-visible]:ring-accent group-data-[focus-visible]:ring-offset-2 group-data-[focus-visible]:ring-offset-canvas',
+          checked ? 'bg-accent-solid' : 'bg-elev',
         )}
       >
         <span

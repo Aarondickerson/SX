@@ -42,13 +42,14 @@ describe('Sixth design tokens', () => {
   it.each([
     ['dark', dark, { accent: '#6FA8FF', 'accent-solid': '#2563EB', 'accent-subtle': '#16233F' }],
     ['light', light, { accent: '#1D4ED8', 'accent-solid': '#1D4ED8', 'accent-subtle': '#EAF0FF', 'accent-hover': '#1E40AF' }],
-  ])('re-points the %s accent to signature blue, with plum aliases following it', (_, vars, expected) => {
+  ])('re-points the %s accent to signature blue', (_, vars, expected) => {
     for (const [name, value] of Object.entries(expected)) expect(hex(resolveVar(vars, name))).toBe(value);
-    expect(resolveVar(vars, 'plum')).toBe(resolveVar(vars, 'accent-solid'));
-    expect(resolveVar(vars, 'plum-bright')).toBe(resolveVar(vars, 'accent'));
-    expect(resolveVar(vars, 'plum-dim')).toBe(resolveVar(vars, 'accent-subtle'));
-    expect(resolveVar(vars, 'plum-hover')).toBe(resolveVar(vars, 'accent-hover'));
     expect(resolveVar(vars, 'ai-accent')).toBe(resolveVar(vars, 'accent'));
+  });
+
+  it('has retired the plum token names', () => {
+    expect(css).not.toMatch(/--plum/);
+    expect(readFileSync(resolve(process.cwd(), 'tailwind.config.ts'), 'utf8')).not.toMatch(/\bplum\b/);
   });
 
   it('retunes --muted (and --ink-ter) to the approved AA values', () => {

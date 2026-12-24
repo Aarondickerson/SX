@@ -21,7 +21,7 @@ export function ModuleStub({
     <Page className="max-w-[820px]">
       <PageHeader eyebrow={priority} title={title} subtitle={subtitle} />
       <Card className="p-8">
-        <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-plum-dim text-plum-bright">
+        <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-accent-subtle text-accent">
           <IconCmp size={26} />
         </div>
         <h2 className="font-display text-xl font-bold text-ink-pri">Planned capability</h2>
@@ -32,7 +32,7 @@ export function ModuleStub({
         <ul className="mt-5 flex flex-col gap-2.5">
           {bullets.map((b, i) => (
             <li key={i} className="flex items-start gap-2.5 text-sm text-ink-pri">
-              <Icon.check size={16} className="mt-0.5 shrink-0 text-plum-bright" />
+              <Icon.check size={16} className="mt-0.5 shrink-0 text-accent" />
               {b}
             </li>
           ))}

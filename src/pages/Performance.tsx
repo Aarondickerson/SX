@@ -52,8 +52,8 @@ export default function Performance() {
               <AreaChart data={production} margin={{ top: 8, right: 8, bottom: 0, left: -8 }}>
                 <defs>
                   <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor={t.plum} stopOpacity={0.5} />
-                    <stop offset="100%" stopColor={t.plum} stopOpacity={0} />
+                    <stop offset="0%" stopColor={t.accentSolid} stopOpacity={0.5} />
+                    <stop offset="100%" stopColor={t.accentSolid} stopOpacity={0} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke={t.line} vertical={false} />
@@ -63,7 +63,7 @@ export default function Performance() {
                   contentStyle={{ background: t.elev, border: `1px solid ${t.line}`, borderRadius: 12, color: t.ink }}
                   formatter={(v: number) => money(v)}
                 />
-                <Area type="monotone" dataKey="value" stroke={t.plumBright} strokeWidth={2} fill="url(#g)" />
+                <Area type="monotone" dataKey="value" stroke={t.accent} strokeWidth={2} fill="url(#g)" />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -78,13 +78,13 @@ export default function Performance() {
                 <XAxis dataKey="w" tick={{ fill: t.inkSec, fontSize: 11 }} axisLine={{ stroke: t.line }} tickLine={false} />
                 <YAxis tick={{ fill: t.inkTer, fontSize: 11 }} axisLine={false} tickLine={false} />
                 <Tooltip contentStyle={{ background: t.elev, border: `1px solid ${t.line}`, borderRadius: 12, color: t.ink }} />
-                <Line type="monotone" dataKey="booked" stroke={t.plumBright} strokeWidth={2} dot={false} />
+                <Line type="monotone" dataKey="booked" stroke={t.accent} strokeWidth={2} dot={false} />
                 <Line type="monotone" dataKey="attended" stroke={t.good} strokeWidth={2} dot={false} />
               </LineChart>
             </ResponsiveContainer>
           </div>
           <div className="mt-3 flex items-center gap-4 text-xs">
-            <span className="flex items-center gap-1.5 text-ink-sec"><span className="h-2 w-2 rounded-full bg-plum-bright" /> Booked</span>
+            <span className="flex items-center gap-1.5 text-ink-sec"><span className="h-2 w-2 rounded-full bg-accent" /> Booked</span>
             <span className="flex items-center gap-1.5 text-ink-sec"><span className="h-2 w-2 rounded-full bg-good" /> Attended</span>
           </div>
         </Card>

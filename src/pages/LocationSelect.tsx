@@ -31,23 +31,23 @@ export default function LocationSelect() {
             <button
               key={l.id}
               onClick={() => pick(l.id)}
-              className="group flex items-center gap-4 rounded-xl border border-line bg-surface p-4 text-left transition-colors hover:border-plum hover:bg-elev"
+              className="group flex items-center gap-4 rounded-xl border border-line bg-surface p-4 text-left transition-colors hover:border-accent-solid hover:bg-elev"
             >
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-plum-dim font-mono text-sm font-bold text-plum-bright">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent-subtle font-mono text-sm font-bold text-accent">
                 {l.short}
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-base font-semibold text-ink-pri">{l.name}</span>
                 <span className="block truncate text-sm text-ink-sec">{l.address}</span>
               </span>
-              <Icon.chevRight size={18} className="text-ink-ter group-hover:text-plum-bright" />
+              <Icon.chevRight size={18} className="text-ink-ter group-hover:text-accent" />
             </button>
           ))}
 
           {canAllLocations && (
             <button
               onClick={() => pick('all')}
-              className="flex items-center gap-4 rounded-xl border border-dashed border-line bg-surface/50 p-4 text-left transition-colors hover:border-plum hover:bg-elev"
+              className="flex items-center gap-4 rounded-xl border border-dashed border-line bg-surface/50 p-4 text-left transition-colors hover:border-accent-solid hover:bg-elev"
             >
               <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-elev text-ink-sec">
                 <Icon.performance size={20} />

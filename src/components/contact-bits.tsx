@@ -7,7 +7,7 @@ export function TypeBadge({ type }: { type: Contact['type'] }) {
       Patient
     </Badge>
   ) : (
-    <Badge tone="plum" dot>
+    <Badge tone="accent" dot>
       Inquiry
     </Badge>
   );

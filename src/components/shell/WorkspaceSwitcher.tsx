@@ -68,7 +68,7 @@ export function WorkspaceSwitcher({ collapsed = false }: { collapsed?: boolean }
                 }}
                 className={cn(
                   'flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-sm transition-colors hover:bg-surface',
-                  locationId === l.id ? 'text-plum-bright' : 'text-ink-pri',
+                  locationId === l.id ? 'text-accent' : 'text-ink-pri',
                 )}
               >
                 <span>
@@ -88,7 +88,7 @@ export function WorkspaceSwitcher({ collapsed = false }: { collapsed?: boolean }
                 }}
                 className={cn(
                   'flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-sm transition-colors hover:bg-surface',
-                  locationId === 'all' ? 'text-plum-bright' : 'text-ink-pri',
+                  locationId === 'all' ? 'text-accent' : 'text-ink-pri',
                 )}
               >
                 <span className="font-medium">All locations</span>
@@ -119,7 +119,7 @@ export function WorkspaceSwitcher({ collapsed = false }: { collapsed?: boolean }
                       {id === 'sx' ? 'Chalk + Carbon · light' : 'Dark plum'}
                     </span>
                   </span>
-                  {brandId === id && <Icon.check size={16} className="text-plum-bright" />}
+                  {brandId === id && <Icon.check size={16} className="text-accent" />}
                 </button>
               );
             })}
@@ -179,7 +179,7 @@ export function WorkspaceSwitcher({ collapsed = false }: { collapsed?: boolean }
 function WorkspaceMark({ mark, size }: { mark: string; size: number }) {
   return (
     <span
-      className="flex shrink-0 items-center justify-center rounded-lg bg-plum font-logo text-white"
+      className="flex shrink-0 items-center justify-center rounded-lg bg-accent-solid font-logo text-white"
       style={{ width: size, height: size, fontSize: size * (mark.length > 1 ? 0.4 : 0.52) }}
     >
       {mark}

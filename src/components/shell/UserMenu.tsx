@@ -51,7 +51,7 @@ export function UserMenu({ collapsed = false }: { collapsed?: boolean }) {
                 }}
                 className={cn(
                   'flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-sm transition-colors hover:bg-surface',
-                  u.id === user.id ? 'text-plum-bright' : 'text-ink-pri',
+                  u.id === user.id ? 'text-accent' : 'text-ink-pri',
                 )}
               >
                 <span>
