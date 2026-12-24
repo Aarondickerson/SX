@@ -1,50 +1,38 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Page, PageHeader } from '@/components/PageHeader';
-import { Avatar, Badge, Card, Segmented, StatusDot } from '@/components/ui/primitives';
+import { Badge, Card, Segmented, StatusDot } from '@/components/ui/primitives';
+import { FollowUpsList } from '@/components/followups/FollowUpsList';
 import { Icon } from '@/components/icons';
-import { EmptyState } from '@/components/ui/states';
 import { useDb } from '@/lib/useStore';
 import { useSession } from '@/lib/session';
-import { scopedTasks, contactById } from '@/lib/selectors';
-import { useSetTaskStatus } from '@/lib/data';
-import { fullName, initials, isOverdue, relTime } from '@/lib/format';
-import type { Activity, Task } from '@/lib/types';
-import { cn } from '@/lib/cn';
+import { contactById } from '@/lib/selectors';
+import { useContactsData, useSetTaskStatus, useTasksData } from '@/lib/data';
+import { fullName, isOverdue, relTime } from '@/lib/format';
+import type { Activity, Contact, ID, Task } from '@/lib/types';
 
 type Tab = 'tasks' | 'activity';
 
-function TaskRow({ task }: { task: Task }) {
-  const db = useDb();
-  const nav = useNavigate();
+function CompletedRow({ task, contact }: { task: Task; contact?: Contact }) {
   const { setStatus } = useSetTaskStatus();
-  const c = contactById(db, task.contactId);
-  const overdue = task.status === 'open' && isOverdue(task.dueAt);
   return (
-    <div className="flex items-center gap-3 px-5 py-3.5 transition-colors hover:bg-elev/40">
+    <div className="flex items-center gap-3 px-5 py-3.5">
       <button
-        onClick={() => void setStatus(task, task.status !== 'done')}
-        className={cn(
-          'flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors',
-          task.status === 'done' ? 'border-good bg-good/20 text-good' : 'border-line text-transparent hover:border-accent',
-        )}
-        aria-label="Toggle task"
-        aria-pressed={task.status === 'done'}
+        type="button"
+        role="checkbox"
+        aria-checked
+        aria-label={`Reopen: ${task.title}`}
+        onClick={() => void setStatus(task, false)}
+        className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-good bg-good/20 text-good-text transition-colors"
       >
         <Icon.check size={14} />
       </button>
-      <button onClick={() => c && nav(`/patients/${c.id}`)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
-        {c && <Avatar initials={initials(c)} size={32} />}
-        <div className="min-w-0">
-          <div className={cn('truncate text-sm font-medium', task.status === 'done' ? 'text-ink-ter line-through' : 'text-ink-pri')}>
-            {task.title}
-          </div>
-          <div className="truncate text-xs text-ink-sec">
-            {c ? fullName(c) : 'Unknown'} · {task.status === 'done' ? `done ${relTime(task.completedAt)}` : `due ${relTime(task.dueAt)}`}
-          </div>
+      <div className="min-w-0">
+        <div className="truncate text-sm font-medium text-ink-ter line-through">{task.title}</div>
+        <div className="truncate text-xs text-ink-sec">
+          {contact ? `${fullName(contact)} · ` : ''}done {relTime(task.completedAt)}
         </div>
-      </button>
-      {overdue && <Badge tone="red">Overdue</Badge>}
+      </div>
     </div>
   );
 }
@@ -55,32 +43,36 @@ export default function Tasks() {
   const nav = useNavigate();
   const [tab, setTab] = useState<Tab>('tasks');
 
-  const tasks = scopedTasks(db, locationId);
-  const groups = useMemo(() => {
-    const open = tasks.filter((t) => t.status === 'open');
-    return {
-      overdue: open.filter((t) => isOverdue(t.dueAt)).sort((a, b) => +new Date(a.dueAt) - +new Date(b.dueAt)),
-      upcoming: open.filter((t) => !isOverdue(t.dueAt)).sort((a, b) => +new Date(a.dueAt) - +new Date(b.dueAt)),
-      done: tasks.filter((t) => t.status === 'done').sort((a, b) => +new Date(b.completedAt ?? 0) - +new Date(a.completedAt ?? 0)),
-    };
-  }, [tasks]);
+  const tasksQ = useTasksData(locationId);
+  const { contacts } = useContactsData(locationId);
+  const contactMap = useMemo(() => new Map(contacts.map((c) => [c.id, c])), [contacts]);
+  const contactFor = useCallback((id: ID) => contactMap.get(id), [contactMap]);
+  const tasksReady = !tasksQ.isLoading && !tasksQ.isError && !tasksQ.isPermissionDenied;
+
+  const open = tasksQ.tasks.filter((t) => t.status === 'open');
+  const overdueCount = open.filter((t) => isOverdue(t.dueAt)).length;
+  const done = useMemo(
+    () =>
+      tasksQ.tasks
+        .filter((t) => t.status === 'done')
+        .sort((a, b) => +new Date(b.completedAt ?? 0) - +new Date(a.completedAt ?? 0)),
+    [tasksQ.tasks],
+  );
 
   const activity = useMemo(() => {
     const ids = new Set(db.contacts.filter((c) => locationId === 'all' || locationId == null || c.locationId === locationId).map((c) => c.id));
     return db.activities.filter((a) => ids.has(a.contactId)).sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt)).slice(0, 40);
   }, [db, locationId]);
 
-  const sections: { key: string; label: string; items: Task[]; tone: 'red' | 'amber' | 'neutral' }[] = [
-    { key: 'overdue', label: 'Overdue', items: groups.overdue, tone: 'red' },
-    { key: 'upcoming', label: 'Upcoming', items: groups.upcoming, tone: 'amber' },
-    { key: 'done', label: 'Completed', items: groups.done, tone: 'neutral' },
-  ];
-
   return (
     <Page className="max-w-[920px]">
       <PageHeader
         title="Tasks & activity"
-        subtitle={`${groups.overdue.length} overdue · ${groups.upcoming.length} upcoming`}
+        subtitle={
+          tasksReady
+            ? `${overdueCount} overdue · ${open.length - overdueCount} upcoming`
+            : 'Follow-ups for this location'
+        }
         actions={
           <Segmented
             value={tab}
@@ -94,28 +86,31 @@ export default function Tasks() {
       />
 
       {tab === 'tasks' ? (
-        tasks.length === 0 ? (
-          <EmptyState title="No tasks" body="Create a task from any record to track a callback or follow-up." />
-        ) : (
-          <div className="flex flex-col gap-5">
-            {sections
-              .filter((s) => s.items.length > 0)
-              .map((s) => (
-                <Card key={s.key} className="overflow-hidden">
-                  <div className="flex items-center gap-2 px-5 py-3">
-                    <StatusDot tone={s.tone} />
-                    <h2 className="font-display font-bold text-ink-pri">{s.label}</h2>
-                    <Badge tone="neutral">{s.items.length}</Badge>
-                  </div>
-                  <div className="divide-y divide-line border-t border-line">
-                    {s.items.map((t) => (
-                      <TaskRow key={t.id} task={t} />
-                    ))}
-                  </div>
-                </Card>
-              ))}
-          </div>
-        )
+        <div className="flex flex-col gap-5">
+          <FollowUpsList
+            tasks={tasksQ.tasks}
+            contactFor={contactFor}
+            isLoading={tasksQ.isLoading}
+            isError={tasksQ.isError}
+            isPermissionDenied={tasksQ.isPermissionDenied}
+            onRetryLoad={tasksQ.refetch}
+            onOpenContact={(c) => nav(`/patients/${c.id}`)}
+          />
+          {tasksReady && done.length > 0 && (
+            <Card className="overflow-hidden">
+              <div className="flex items-center gap-2 px-5 py-3">
+                <StatusDot tone="neutral" />
+                <h2 className="font-display font-bold text-ink-pri">Completed</h2>
+                <Badge tone="neutral">{done.length}</Badge>
+              </div>
+              <div className="divide-y divide-line border-t border-line">
+                {done.map((t) => (
+                  <CompletedRow key={t.id} task={t} contact={contactFor(t.contactId)} />
+                ))}
+              </div>
+            </Card>
+          )}
+        </div>
       ) : (
         <Card className="p-5">
           <ol className="relative ml-1.5 border-l border-line pl-5">
