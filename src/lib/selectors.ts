@@ -33,9 +33,14 @@ export function notesForContact(db: Db, contactId: ID): Note[] {
     .sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
 }
 
+/**
+ * A contact's activity for the record timeline. Excludes `note` activities:
+ * the local store logs each note as both a Note and a 'Note added' activity,
+ * and the timeline already shows the note itself from `notesForContact`.
+ */
 export function activityForContact(db: Db, contactId: ID): Activity[] {
   return db.activities
-    .filter((a) => a.contactId === contactId)
+    .filter((a) => a.contactId === contactId && a.kind !== 'note')
     .sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
 }
 
