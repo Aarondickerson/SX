@@ -90,27 +90,25 @@ export function BrandKitPage() {
         title="Make it yours"
         description="Choose colours, fonts and how Sixth sounds for your own account; other people in your household keep theirs. Changes preview live and apply only after you save. Status colours and the Sixth mark never change, so warnings always look like warnings."
         meta={decisions(['P04-D03', 'P05-D05', 'P05-D03'])}
-        actions={
-          <>
-            <Button variant="quiet" onClick={() => setConfirmReset(true)} disabled={!mayEdit || (sameKit(saved, DEFAULT_KIT) && !dirty)}>
-              Reset to Sixth default
-            </Button>
-            <Button variant="quiet" disabled={!dirty} onClick={() => { setD(saved); announce('Changes discarded.'); }}>
-              Discard changes
-            </Button>
-            <Button
-              variant="primary"
-              disabled={!mayEdit || !dirty || !check.ok || !coloursValid}
-              onClick={() => {
-                setKitFor(me.id, d);
-                announce(`Brand kit saved: ${d.name}.`, { tone: 'good' });
-              }}
-            >
-              Save brand kit
-            </Button>
-          </>
-        }
       />
+      <div role="group" aria-label="Brand kit actions" className="-mt-2 flex flex-wrap items-center gap-2">
+        <Button variant="quiet" onClick={() => setConfirmReset(true)} disabled={!mayEdit || (sameKit(saved, DEFAULT_KIT) && !dirty)}>
+          Reset to Sixth default
+        </Button>
+        <Button variant="quiet" disabled={!dirty} onClick={() => { setD(saved); announce('Changes discarded.'); }}>
+          Discard changes
+        </Button>
+        <Button
+          variant="primary"
+          disabled={!mayEdit || !dirty || !check.ok || !coloursValid}
+          onClick={() => {
+            setKitFor(me.id, d);
+            announce(`Brand kit saved: ${d.name}.`, { tone: 'good' });
+          }}
+        >
+          Save brand kit
+        </Button>
+      </div>
 
       {restored && dirty && (
         <p role="status" className="rounded-input border border-warn/50 bg-warn/10 px-3 py-2 text-caption text-ink-strong">

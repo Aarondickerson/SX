@@ -252,7 +252,12 @@ export function PersonalShell({ children }: { children: ReactNode }) {
                   </>
                 ) : null
               }
-              center={<SearchBox query={query} placeholder={bp === 'mobile' ? 'Search' : 'Search Hubs, records, follows, people…'} />}
+              center={
+                /* SearchBox reserves 56px on the right for its "/" hint, which is hidden below 640px. */
+                <div className="flex w-full justify-center max-sm:[&_input]:pr-3">
+                  <SearchBox query={query} placeholder={bp === 'mobile' ? 'Search' : 'Search Hubs, records, follows, people…'} />
+                </div>
+              }
               end={
                 <>
                   <Notifications />
