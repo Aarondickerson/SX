@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore, type FormEvent } from 'react';
+import { useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { RISK_LABEL, type Actor, type CapabilityContract, type CapabilityInput } from '@px/shared-capabilities';
 import { Button, Icon, SimulatedTag, Status, Textarea, cn, useAnnouncer } from '@px/design-system';
@@ -45,11 +45,17 @@ export function ProposalCard({
   phase,
   onConfirm,
   onCancel,
+  children,
+  confirmDisabled,
 }: {
   proposal: Proposal;
   phase: ExecutionPhase;
   onConfirm: () => void;
   onCancel: () => void;
+  /** Product-specific review controls (for example Personal's per-item editors), shown above the details. */
+  children?: ReactNode;
+  /** Holds Apply while the review controls are incomplete. */
+  confirmDisabled?: boolean;
 }) {
   const busy = phase === 'executing';
   const inputs = Object.entries(proposal.inputs).filter(([, v]) => v !== undefined && v !== '');
@@ -71,6 +77,7 @@ export function ProposalCard({
             ))}
           </ul>
         )}
+        {children && <div className="mt-3">{children}</div>}
         <dl className="mt-3 divide-y divide-line">
           <Row label="Intent">{proposal.intent}</Row>
           <Row label="Context">{proposal.context.label}</Row>
@@ -116,7 +123,7 @@ export function ProposalCard({
         <Button size="sm" variant="quiet" onClick={onCancel} disabled={busy}>
           Discard
         </Button>
-        <Button size="sm" variant="primary" onClick={onConfirm} loading={busy} loadingLabel="Applying…">
+        <Button size="sm" variant="primary" onClick={onConfirm} loading={busy} loadingLabel="Applying…" disabled={confirmDisabled}>
           {proposal.permissions.needsConfirmation ? 'Confirm and apply' : 'Apply'}
         </Button>
       </footer>
