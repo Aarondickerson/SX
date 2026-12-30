@@ -30,7 +30,7 @@ function Step({ n, title, done, children, id }: { n: number; title: string; done
         {done ? <Icon name="check" size={15} /> : n}
       </span>
       <div className="min-w-0">
-        <h2 id={id} tabIndex={-1} className="text-[17px] font-semibold text-ink outline-none">
+        <h2 id={id} tabIndex={-1} className="text-[17px] font-semibold text-ink">
           {title}
           {done && <span className="sr-only"> (done)</span>}
         </h2>

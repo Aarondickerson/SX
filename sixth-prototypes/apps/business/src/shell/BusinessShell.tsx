@@ -80,7 +80,6 @@ function useRouteFocus(pathname: string) {
       const h1 = main.querySelector<HTMLElement>('h1');
       if (!h1) return false;
       if (!h1.hasAttribute('tabindex')) h1.setAttribute('tabindex', '-1');
-      h1.classList.add('outline-none');
       h1.focus({ preventScroll: true });
       return true;
     };
