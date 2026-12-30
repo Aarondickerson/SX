@@ -21,8 +21,8 @@ function ColorField({ label, value, onChange, help }: { label: string; value: st
         {label}
       </label>
       <div className="flex items-center gap-2">
-        <input type="color" aria-label={`${label} colour picker`} value={/^#[0-9a-f]{6}$/i.test(value) ? value : '#000000'} onChange={(e) => onChange(e.target.value.toUpperCase())} className="h-10 w-12 cursor-pointer rounded-input border border-line bg-surface p-1" />
-        <Input id={id} value={value} onChange={(e) => onChange(e.target.value.trim())} className="h-10 !w-[120px] font-mono text-[13px]" aria-describedby={`${id}-help`} />
+        <input type="color" aria-label={`${label} colour picker`} value={/^#[0-9a-f]{6}$/i.test(value) ? value : '#000000'} onChange={(e) => onChange(e.target.value.toUpperCase())} className="h-10 w-12 shrink-0 cursor-pointer rounded-input border border-line bg-surface p-1" />
+        <Input id={id} value={value} onChange={(e) => onChange(e.target.value.trim())} className="h-10 min-w-0 flex-1 !px-2 font-mono text-[13px]" aria-describedby={`${id}-help`} />
       </div>
       <p id={`${id}-help`} className="text-xs text-muted">
         {help}
@@ -44,7 +44,11 @@ export function BrandKitPage() {
   useEffect(() => setD(saved), [saved]);
   const check = useMemo(() => checkKit(d), [d]);
   const dirty = !sameKit(d, saved);
-  const set = (p: Partial<BrandKit>) => setD({ ...d, ...p, presetId: p.presetId ?? 'custom', name: p.name ?? 'Custom' });
+  const set = (p: Partial<BrandKit>) => {
+    const next = { ...d, ...p };
+    const preset = PRESETS.find((k) => sameKit(k, next));
+    setD({ ...next, presetId: preset?.presetId ?? 'custom', name: preset?.name ?? 'Custom' });
+  };
 
   return (
     <Page wide>
