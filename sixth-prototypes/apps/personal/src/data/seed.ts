@@ -1,39 +1,117 @@
 import { at } from '@px/prototype-data';
-import type { PersonalState } from './types';
+import { DEFAULT_KIT } from '../brand/brandkit';
+import { TEMPLATES } from '../config/library';
+import type { Hub, HubTemplate, PersonalState, Plan } from './types';
 
 /** Synthetic household. Every person is invented; the child account is simulated. */
-export const DEFAULT_KIT = { name: 'Sixth default', accent: '#1D4ED8', heading: 'Geist', tone: 'calm' } as const;
 
-export function seedPersonal(): PersonalState {
+const plan = (usedUnits: number): Plan => ({
+  tier: 'free',
+  introUnits: 200,
+  introEndsAt: at(23, 23, 59),
+  usedUnits,
+  memberUnitsUsed: 0,
+  prepaidCents: 0,
+  paymentAuthorized: false,
+  payg: false,
+  monthlyLimitCents: null,
+  paygSpentCents: 0,
+  alertAt: 0.8,
+  usage: [],
+});
+
+const base = (): Omit<PersonalState, 'account' | 'onboarding' | 'members' | 'hubs' | 'records' | 'follows' | 'notifications' | 'memories'> => ({
+  actingId: 'mem_maya',
+  brandKit: { ...DEFAULT_KIT },
+  prefs: { attention: 'balanced', sixthReadsJournal: false },
+  plan: plan(0),
+  concepts: { aLayout: 0, bOrder: [], bHidden: [], bLog: [] },
+});
+
+/** First launch: no account yet, so onboarding starts from the welcome preview (P04-D05). */
+export function seedFresh(): PersonalState {
   return {
-    profile: { id: 'mem_maya', name: 'Maya Thompson', onboarded: true, readiness: 60 },
-    brandKit: { ...DEFAULT_KIT },
+    ...base(),
+    account: { status: 'none', name: '', email: '' },
+    onboarding: { status: 'not_started', step: 0, intents: [], note: '' },
+    members: [],
+    hubs: [],
+    records: [],
+    follows: [],
+    memories: [],
+    notifications: [],
+  };
+}
+
+export function hubFrom(id: string, template: HubTemplate, order: number, ownerId: string, memberIds: string[], createdBy: Hub['createdBy'] = 'user', name?: string): Hub {
+  const t = TEMPLATES[template];
+  return {
+    id,
+    name: name ?? t.name,
+    template,
+    capabilities: [...t.capabilities],
+    view: t.view,
+    context: t.context,
+    ownerId,
+    memberIds: t.context === 'household' ? memberIds : [],
+    createdBy,
+    style: { ...t.style },
+    order,
+  };
+}
+
+/** A lived-in household for review: the four brief Hubs with records in every View. */
+export function seedDemo(): PersonalState {
+  const fam = ['mem_maya', 'mem_sam', 'mem_leo'];
+  return {
+    ...base(),
+    plan: { ...plan(150), usage: [
+      { id: 'use_1', at: at(-2, 9), label: 'Set a reminder', units: 1, cost: 1, paidFrom: 'allowance' },
+      { id: 'use_2', at: at(-3, 18), label: 'Generated a Running Hub', units: 3, cost: 3, paidFrom: 'allowance' },
+    ] },
+    account: { status: 'created', name: 'Maya Thompson', email: 'maya@example.test', createdAt: at(-7, 9) },
+    onboarding: { status: 'done', step: 5, intents: ['household', 'running', 'money', 'journal'], note: '', startedAt: at(-7, 9), finishedAt: at(-7, 9, 2) },
     members: [
       { id: 'mem_maya', name: 'Maya Thompson', role: 'owner', status: 'active' },
-      { id: 'mem_sam', name: 'Sam Thompson', role: 'adult', status: 'active' },
+      { id: 'mem_sam', name: 'Sam Thompson', role: 'adult', status: 'active', invitedVia: 'email', contact: 'sam@example.test' },
       { id: 'mem_leo', name: 'Leo Thompson', role: 'child', status: 'active', simulated: true },
+      { id: 'mem_rosa', name: 'Rosa Diaz', role: 'adult', status: 'invited', invitedVia: 'phone', contact: '(555) 010-4477', invitedAt: at(-1, 10) },
     ],
     hubs: [
-      { id: 'hub_running', name: 'Running', kind: 'running', view: 'agenda' },
-      { id: 'hub_household', name: 'Household', kind: 'household', view: 'list' },
-      { id: 'hub_journal', name: 'Journal', kind: 'journal', view: 'list' },
-      { id: 'hub_money', name: 'Money', kind: 'money', view: 'list' },
+      hubFrom('hub_running', 'running', 0, 'mem_maya', [], 'onboarding'),
+      hubFrom('hub_household', 'household', 1, 'mem_maya', fam, 'onboarding'),
+      hubFrom('hub_journal', 'journal', 2, 'mem_maya', [], 'onboarding'),
+      hubFrom('hub_money', 'money', 3, 'mem_maya', [], 'onboarding'),
     ],
     records: [
-      { id: 'rec_1', hubId: 'hub_running', type: 'event', title: 'Easy 5 km', date: at(0, 7), ownerId: 'mem_maya', sharedWith: [], source: 'manual' },
-      { id: 'rec_2', hubId: 'hub_running', type: 'goal', title: 'Run a 5K under 30 minutes', date: at(60), ownerId: 'mem_maya', sharedWith: [], source: 'manual' },
-      { id: 'rec_3', hubId: 'hub_household', type: 'task', title: 'Pack Leo’s field-trip lunch', date: at(0, 7, 30), done: false, stage: 'todo', ownerId: 'mem_sam', sharedWith: ['mem_maya'], source: 'manual' },
-      { id: 'rec_4', hubId: 'hub_household', type: 'event', title: 'Parent–teacher conference', date: at(0, 16, 30), ownerId: 'mem_maya', sharedWith: ['mem_sam'], source: 'manual' },
-      { id: 'rec_5', hubId: 'hub_household', type: 'task', title: 'Leo: tidy room', date: at(0, 18), done: false, stage: 'todo', ownerId: 'mem_leo', sharedWith: ['mem_maya', 'mem_sam'], source: 'manual' },
-      { id: 'rec_6', hubId: 'hub_household', type: 'reminder', title: 'Recycling goes out tonight', date: at(0, 19), ownerId: 'mem_maya', sharedWith: ['mem_sam'], source: 'manual' },
-      { id: 'rec_7', hubId: 'hub_journal', type: 'note', title: 'Slept badly; short walk helped', date: at(-1, 21), ownerId: 'mem_maya', private: true, sharedWith: [], source: 'manual' },
-      { id: 'rec_8', hubId: 'hub_money', type: 'expense', title: 'Groceries', amount: 84.2, date: at(-1, 17), ownerId: 'mem_maya', sharedWith: ['mem_sam'], source: 'manual' },
-      { id: 'rec_9', hubId: 'hub_money', type: 'reminder', title: 'Streaming subscription renews', date: at(3, 9), amount: 15.99, ownerId: 'mem_maya', sharedWith: [], source: 'manual' },
+      { id: 'rec_1', hubId: 'hub_running', type: 'event', title: 'Easy 5 km', date: at(0, 7), ownerId: 'mem_maya', sharedWith: [], source: 'manual', stage: 'todo' },
+      { id: 'rec_2', hubId: 'hub_running', type: 'goal', title: 'Run a 5K under 30 minutes', date: at(60), progress: 35, ownerId: 'mem_maya', sharedWith: [], source: 'manual', stage: 'doing' },
+      { id: 'rec_2a', hubId: 'hub_running', type: 'milestone', title: 'Run 3 km without stopping', parentId: 'rec_2', date: at(-5), done: true, ownerId: 'mem_maya', sharedWith: [], source: 'manual', stage: 'done' },
+      { id: 'rec_2b', hubId: 'hub_running', type: 'milestone', title: 'Run 5 km under 34 minutes', parentId: 'rec_2', date: at(20), done: false, ownerId: 'mem_maya', sharedWith: [], source: 'manual', stage: 'todo' },
+      { id: 'rec_2c', hubId: 'hub_running', type: 'routine', title: 'Long run', date: at(3, 8), recurrence: 'weekly', ownerId: 'mem_maya', sharedWith: [], source: 'manual', stage: 'todo' },
+      { id: 'rec_3', hubId: 'hub_household', type: 'task', title: 'Pack Leo’s lunch', date: at(0, 7, 30), done: false, stage: 'todo', assigneeId: 'mem_sam', ownerId: 'mem_sam', sharedWith: fam, source: 'manual' },
+      { id: 'rec_4', hubId: 'hub_household', type: 'event', title: 'Dentist — Leo', date: at(0, 16, 30), assigneeId: 'mem_maya', ownerId: 'mem_maya', sharedWith: fam, source: 'manual', stage: 'todo' },
+      { id: 'rec_5', hubId: 'hub_household', type: 'task', title: 'Tidy room', date: at(0, 18), done: false, stage: 'todo', assigneeId: 'mem_leo', ownerId: 'mem_maya', sharedWith: fam, source: 'manual' },
+      { id: 'rec_6', hubId: 'hub_household', type: 'reminder', title: 'Water the plants', date: at(1, 9), recurrence: 'weekly', ownerId: 'mem_sam', sharedWith: fam, source: 'manual', stage: 'todo' },
+      { id: 'rec_6b', hubId: 'hub_household', type: 'task', title: 'Book HOA clubhouse for Leo’s party', date: at(5, 12), done: false, stage: 'doing', assigneeId: 'mem_maya', ownerId: 'mem_maya', sharedWith: fam, source: 'manual' },
+      { id: 'rec_6c', hubId: 'hub_household', type: 'event', title: 'HOA annual meeting', date: at(8, 19), ownerId: 'mem_sam', sharedWith: fam, source: 'manual', stage: 'todo' },
+      { id: 'rec_6d', hubId: 'hub_household', type: 'note', title: 'Birthday gift ideas for Sam', ownerId: 'mem_maya', private: true, sharedWith: [], source: 'manual', stage: 'todo' },
+      { id: 'rec_7', hubId: 'hub_journal', type: 'journal', title: 'Slept badly; a short walk helped', notes: 'Synthetic entry.', date: at(-1, 21), ownerId: 'mem_maya', private: true, sharedWith: [], source: 'manual', stage: 'done' },
+      { id: 'rec_7b', hubId: 'hub_journal', type: 'habit', title: 'Ten minutes outside', date: at(0, 12), recurrence: 'daily', done: false, ownerId: 'mem_maya', private: true, sharedWith: [], source: 'manual', stage: 'todo' },
+      { id: 'rec_8', hubId: 'hub_money', type: 'expense', title: 'Groceries', amount: 84.2, category: 'Food', date: at(-1, 17), ownerId: 'mem_maya', sharedWith: [], source: 'manual', stage: 'done' },
+      { id: 'rec_8b', hubId: 'hub_money', type: 'expense', title: 'Running shoes', amount: 110, category: 'Health', date: at(-4, 13), ownerId: 'mem_maya', sharedWith: [], source: 'manual', stage: 'done' },
+      { id: 'rec_8c', hubId: 'hub_money', type: 'expense', title: 'Lunch out', amount: 12.5, category: 'Food', date: at(-2, 12), ownerId: 'mem_maya', sharedWith: [], source: 'manual', stage: 'done' },
+      { id: 'rec_9', hubId: 'hub_money', type: 'bill', title: 'Streamly subscription', date: at(3, 9), amount: 15.99, recurrence: 'monthly', ownerId: 'mem_maya', sharedWith: [], source: 'manual', stage: 'todo' },
+      { id: 'rec_9b', hubId: 'hub_money', type: 'bill', title: 'Gym membership', date: at(12, 9), amount: 39, recurrence: 'monthly', remindDaysBefore: 3, ownerId: 'mem_maya', sharedWith: [], source: 'manual', stage: 'todo' },
     ],
-    plan: { tier: 'free', introUnits: 200, usedUnits: 14, introEndsAt: at(23), prepaidBalance: 0 },
+    follows: [
+      { id: 'fol_1', topic: 'Horror films', kind: 'films', sources: ['Creekside Cinema listings'], status: 'active', ownerId: 'mem_maya', dismissed: [], added: [] },
+    ],
+    memories: [{ id: 'mmy_1', text: 'Prefers morning runs before 8 AM.', scope: 'personal', ownerId: 'mem_maya' }],
     notifications: [
-      { id: 'ntf_1', kind: 'attention', title: 'Subscription renews in 3 days', body: 'Streaming · $15.99 (synthetic)', href: '/hubs/hub_money', createdAt: at(0, 7), read: false, recordId: 'rec_9' },
-      { id: 'ntf_2', kind: 'update', title: 'Sam completed “Buy milk”', createdAt: at(-1, 18), read: true },
+      { id: 'ntf_1', kind: 'attention', title: 'Streamly renews in 3 days', body: '$15.99 (synthetic). Cancel by then if you don’t want it.', href: '/hubs/hub_money', createdAt: at(0, 7), read: false, recordId: 'rec_9' },
+      { id: 'ntf_2', kind: 'update', title: 'Rosa hasn’t accepted your invitation yet', body: 'Invited by phone yesterday (simulated).', href: '/people', createdAt: at(-1, 10), read: false },
+      { id: 'ntf_3', kind: 'update', title: 'Sam completed “Buy milk”', createdAt: at(-1, 18), read: true },
     ],
   };
 }
