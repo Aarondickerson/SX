@@ -105,3 +105,75 @@
   transition-duration: 0s !important;
   transition-delay: 0s !important;
 }
+
+/* ─── SX-DS-01 layout primitives ─────────────────────────────────────────
+   The grid answers to the width of its own container, not the viewport, so
+   it reflows the same way when the nav expands or the Sixth panel opens.
+   4 columns → 8 at 600 px of container → 12 at 960 px. */
+.sx-container {
+  container-type: inline-size;
+  container-name: sx-grid;
+  min-width: 0;
+}
+.sx-grid {
+  --sx-cols: 4;
+  display: grid;
+  grid-template-columns: repeat(var(--sx-cols), minmax(0, 1fr));
+  column-gap: var(--grid-gutter);
+  row-gap: var(--gap-component);
+  min-width: 0;
+}
+.sx-col {
+  min-width: 0;
+  grid-column-end: span var(--sx-span-sm, 4);
+}
+@container sx-grid (min-width: 600px) {
+  .sx-grid {
+    --sx-cols: 8;
+  }
+  .sx-col {
+    grid-column-end: span var(--sx-span-md, 8);
+  }
+}
+@container sx-grid (min-width: 960px) {
+  .sx-grid {
+    --sx-cols: 12;
+  }
+  .sx-col {
+    grid-column-end: span var(--sx-span-lg, 12);
+  }
+}
+
+.sx-safe-top {
+  padding-top: var(--safe-top);
+}
+.sx-safe-bottom {
+  padding-bottom: var(--safe-bottom);
+}
+.sx-safe-x {
+  padding-left: var(--safe-left);
+  padding-right: var(--safe-right);
+}
+
+/* Structural margin: the page header (with its tab row) sits one structural
+   gap above the content body, not one section gap. */
+[data-anchor='page'] > [data-anchor='page-header'] {
+  margin-bottom: max(0px, calc(var(--gap-structural) - var(--gap-section)));
+}
+
+/* Board: columns stack under 600 px of container, sit side by side above. */
+@container sx-grid (min-width: 600px) {
+  .sx-board {
+    flex-direction: row;
+    overflow-x: auto;
+  }
+  .sx-board > section {
+    flex: 1 0 15rem;
+  }
+}
+/* Tables drop secondary columns before they would scroll. */
+@container sx-grid (max-width: 599px) {
+  .sx-cell[data-priority='secondary'] {
+    display: none;
+  }
+}
