@@ -35,6 +35,8 @@ export function AppFrame({
   bottomNav,
   children,
   className,
+  navState,
+  panelState,
 }: {
   rail?: ReactNode;
   sidebar?: ReactNode;
@@ -43,9 +45,12 @@ export function AppFrame({
   bottomNav?: ReactNode;
   children: ReactNode;
   className?: string;
+  /** Exposed as data attributes so layout checks and the Design Lab can read the shell state. */
+  navState?: 'expanded' | 'collapsed' | 'hidden';
+  panelState?: 'open' | 'closed';
 }) {
   return (
-    <div className={cn('flex h-full min-h-0 bg-bg text-ink', className)}>
+    <div data-nav={navState} data-panel={panelState} className={cn('sx-safe-x sx-safe-top flex h-full min-h-0 bg-bg text-ink', className)}>
       <SkipLink />
       {rail}
       {sidebar}
@@ -288,7 +293,7 @@ export function IntelligenceDock({
 
 export function BottomNav({ items, label = 'Primary' }: { items: RailEntry[]; label?: string }) {
   return (
-    <nav aria-label={label} className="flex h-16 shrink-0 items-stretch border-t border-line bg-surface md:hidden">
+    <nav aria-label={label} className="sx-safe-bottom flex min-h-bottombar shrink-0 items-stretch border-t border-line bg-surface md:hidden">
       {items.map((it) => (
         <NavLink
           key={it.key}

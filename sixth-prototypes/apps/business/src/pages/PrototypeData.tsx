@@ -1,7 +1,15 @@
 import { useState, useSyncExternalStore } from 'react';
+import { faults } from '@px/prototype-data';
+import { OPS } from '../hooks/io';
 import { Button, ConfirmDialog, SectionHeading, Segmented, SimulatedTag, Toggle, useAnnouncer, useTheme, type ThemeMode } from '@px/design-system';
 import { businessIntelligence, PMS_SOURCE } from '../config/intelligence';
 import { businessStore, useBusiness } from '../data/store';
+
+const DRILLS = [
+  { op: OPS.load, label: 'Fail the next page load' },
+  { op: OPS.save, label: 'Fail the next save' },
+  { op: OPS.pms, label: 'Fail the next practice-system call' },
+];
 
 /** Prototype controls: theme, seed reset, simulated outage and source availability. */
 export function PrototypeDataPage() {
@@ -11,6 +19,8 @@ export function PrototypeDataPage() {
   const outage = useSyncExternalStore(businessIntelligence.subscribe, businessIntelligence.isOutage);
   const pms = useSyncExternalStore(businessIntelligence.subscribe, () => businessIntelligence.isSourceAvailable(PMS_SOURCE));
   const [confirming, setConfirming] = useState(false);
+  const [armed, setArmed] = useState(0);
+  const [slow, setSlow] = useState(faults.latency > 350);
   const meta = businessStore.meta();
 
   return (
@@ -42,10 +52,52 @@ export function PrototypeDataPage() {
         <Toggle label="Practice system reachable" description="Turn off to see the source-unavailable path for appointment requests." checked={pms} onChange={(v) => businessIntelligence.setSourceAvailable(PMS_SOURCE, v)} />
       </section>
 
+      <section aria-labelledby="drills" className="flex flex-col gap-3">
+        <SectionHeading id="drills" title="Failure drills" action={<SimulatedTag />} />
+        <p className="text-sm text-muted">Arm a one-time failure, then try the action. Nothing changes when it fails, and Retry works.</p>
+        <div className="flex flex-wrap gap-2">
+          {DRILLS.map((d) => (
+            <Button
+              key={d.op}
+              onClick={() => {
+                faults.failNext(d.op);
+                setArmed((n) => n + 1);
+                announce(`Armed: ${d.label.toLowerCase()}`, { toast: true });
+              }}
+            >
+              {d.label}
+              {faults.pending(d.op) > 0 && <span className="font-mono text-xs text-muted"> ×{faults.pending(d.op)}</span>}
+            </Button>
+          ))}
+          <Button
+            variant="quiet"
+            onClick={() => {
+              faults.clear();
+              setArmed(0);
+              announce('Cleared armed failures', { toast: true });
+            }}
+          >
+            Clear armed failures
+          </Button>
+        </div>
+        <span className="sr-only" aria-live="polite">
+          {armed} failure{armed === 1 ? '' : 's'} armed
+        </span>
+        <Toggle
+          label="Slow network"
+          description="Adds about 1.5 seconds to every load and save so loading states are visible."
+          checked={slow}
+          onChange={(v) => {
+            faults.setLatency(v ? 1500 : 350);
+            setSlow(v);
+          }}
+        />
+      </section>
+
       <section aria-labelledby="seed" className="flex flex-col gap-3">
         <SectionHeading id="seed" title="Seed data" />
         <p className="text-sm text-ink-strong">
-          {counts.customers} customers, {counts.inquiries} inquiries, {counts.tasks} tasks, {counts.appointments} appointments. Seeded{' '}
+          {counts.customers} people, {counts.inquiries} inquiries, {counts.tasks} tasks, {counts.appointments} appointments. Seeded{' '}
           {new Date(meta.seededAt).toLocaleString()}.
         </p>
         <div>
@@ -58,12 +110,16 @@ export function PrototypeDataPage() {
       <ConfirmDialog
         open={confirming}
         title="Reset Business prototype data?"
-        description="This replaces everything you've changed in the Business prototype with the original synthetic seed. Personal prototype data is not affected."
+        description="This replaces everything you've changed in the Business prototype with the original synthetic seed. Simulated outages and armed failures are cleared too. Personal prototype data is not affected."
         confirmLabel="Reset data"
         tone="danger"
         onCancel={() => setConfirming(false)}
         onConfirm={() => {
           businessStore.reset();
+          faults.clear();
+          businessIntelligence.setOutage(false);
+          businessIntelligence.setSourceAvailable(PMS_SOURCE, true);
+          setArmed(0);
           setConfirming(false);
           announce('Business prototype data reset to seed.', { tone: 'good' });
         }}

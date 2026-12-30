@@ -1,6 +1,6 @@
-import { useEffect, useState, useSyncExternalStore, type FormEvent } from 'react';
+import { useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { RISK_LABEL, type Actor } from '@px/shared-capabilities';
+import { RISK_LABEL, type Actor, type CapabilityContract, type CapabilityInput } from '@px/shared-capabilities';
 import { Button, Icon, SimulatedTag, Status, Textarea, cn, useAnnouncer } from '@px/design-system';
 import type { IntelligenceAdapter } from './adapter';
 import type { Execution, ExecutionPhase, Failure, Proposal, RecoveryOption, RequestContext } from './types';
@@ -12,6 +12,24 @@ const FAILURE_LABEL: Record<Failure['failure'], string> = {
   processing_failure: 'Processing failed',
   source_unavailable: 'Source unavailable',
 };
+
+const dateTimeFmt = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const dateFmt = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+const ISO_DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
+
+/** Renders a proposal input for people: dates and times read naturally, never as raw ISO strings. */
+export function formatInputValue(v: unknown, def?: CapabilityInput): string {
+  if (typeof v === 'boolean') return v ? 'Yes' : 'No';
+  if (Array.isArray(v)) return v.map((x) => formatInputValue(x)).join(', ');
+  if (typeof v === 'string') {
+    const t = Date.parse(v);
+    if (!Number.isNaN(t)) {
+      if (def?.type === 'date') return dateFmt.format(new Date(t));
+      if (def?.type === 'datetime' || ISO_DATE_TIME.test(v)) return dateTimeFmt.format(new Date(t));
+    }
+  }
+  return String(v);
+}
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -27,11 +45,17 @@ export function ProposalCard({
   phase,
   onConfirm,
   onCancel,
+  children,
+  confirmDisabled,
 }: {
   proposal: Proposal;
   phase: ExecutionPhase;
   onConfirm: () => void;
   onCancel: () => void;
+  /** Product-specific review controls (for example Personal's per-item editors), shown above the details. */
+  children?: ReactNode;
+  /** Holds Apply while the review controls are incomplete. */
+  confirmDisabled?: boolean;
 }) {
   const busy = phase === 'executing';
   const inputs = Object.entries(proposal.inputs).filter(([, v]) => v !== undefined && v !== '');
@@ -53,6 +77,7 @@ export function ProposalCard({
             ))}
           </ul>
         )}
+        {children && <div className="mt-3">{children}</div>}
         <dl className="mt-3 divide-y divide-line">
           <Row label="Intent">{proposal.intent}</Row>
           <Row label="Context">{proposal.context.label}</Row>
@@ -61,7 +86,8 @@ export function ProposalCard({
               <ul>
                 {inputs.map(([k, v]) => (
                   <li key={k}>
-                    <span className="text-muted">{proposal.capability.inputs.find((i) => i.key === k)?.label ?? k}:</span> {String(v)}
+                    <span className="text-muted">{proposal.capability.inputs.find((i) => i.key === k)?.label ?? k}:</span>{' '}
+                    {formatInputValue(v, proposal.capability.inputs.find((i) => i.key === k))}
                   </li>
                 ))}
               </ul>
@@ -97,7 +123,7 @@ export function ProposalCard({
         <Button size="sm" variant="quiet" onClick={onCancel} disabled={busy}>
           Discard
         </Button>
-        <Button size="sm" variant="primary" onClick={onConfirm} loading={busy} loadingLabel="Applying…">
+        <Button size="sm" variant="primary" onClick={onConfirm} loading={busy} loadingLabel="Applying…" disabled={confirmDisabled}>
           {proposal.permissions.needsConfirmation ? 'Confirm and apply' : 'Apply'}
         </Button>
       </footer>
@@ -153,6 +179,7 @@ export function IntelligenceConsole({
   suggestions = [],
   placeholder = 'Ask Sixth to prepare something…',
   request,
+  onRequestAccess,
 }: {
   adapter: IntelligenceAdapter;
   actor: Actor;
@@ -161,6 +188,12 @@ export function IntelligenceConsole({
   placeholder?: string;
   /** A request handed over from the page (e.g. a "Create with Sixth" field); a new nonce runs it. */
   request?: { text: string; nonce: number };
+  /**
+   * Records a simulated access request (for example as an in-app notification
+   * to admins) and returns the confirmation to show. Without it the console
+   * offers no access request at all, so the button is never a dead end.
+   */
+  onRequestAccess?: (req: { capability?: CapabilityContract; text: string; actor: Actor }) => { message: string };
 }) {
   const navigate = useNavigate();
   const { announce } = useAnnouncer();
@@ -171,6 +204,7 @@ export function IntelligenceConsole({
   const [failure, setFailure] = useState<Failure | null>(null);
   const [execution, setExecution] = useState<Execution | null>(null);
   const [lastText, setLastText] = useState('');
+  const [accessNote, setAccessNote] = useState<string | null>(null);
 
   useEffect(() => {
     if (!request?.text) return;
@@ -181,6 +215,7 @@ export function IntelligenceConsole({
 
   async function run(request: string, capabilityId?: string) {
     setLastText(request);
+    setAccessNote(null);
     setPhase('thinking');
     setProposal(null);
     setFailure(null);
@@ -219,6 +254,12 @@ export function IntelligenceConsole({
       if (r.href) navigate(r.href);
       setFailure(null);
       setPhase('idle');
+    } else if (r.id === 'request_access' && onRequestAccess) {
+      const { message } = onRequestAccess({ capability: failure?.capability, text: lastText, actor });
+      setFailure(null);
+      setPhase('idle');
+      setAccessNote(message);
+      announce(message, { tone: 'good', toast: false });
     } else if (r.id === 'choose' && r.capabilityId) {
       void run(lastText, r.capabilityId);
     } else {
@@ -292,7 +333,30 @@ export function IntelligenceConsole({
         </div>
       )}
       {proposal && <ProposalCard proposal={proposal} phase={phase} onConfirm={confirm} onCancel={() => { setProposal(null); setPhase('idle'); announce('Proposal discarded. Nothing changed.', { toast: false }); }} />}
-      {failure && <FailureCard failure={failure} onRecover={recover} />}
+      {failure && (
+        <FailureCard
+          failure={
+            onRequestAccess || !failure.recovery.some((r) => r.id === 'request_access')
+              ? failure
+              : { ...failure, recovery: failure.recovery.map((r) => (r.id === 'request_access' ? { id: 'clarify' as const, label: 'Rephrase' } : r)) }
+          }
+          onRecover={recover}
+        />
+      )}
+      {accessNote && (
+        <div role="status" className="rise-in rounded-card border border-line bg-surface px-4 py-3 text-sm">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-start gap-2">
+              <Icon name="check" size={18} className="mt-0.5 text-good-text" />
+              <div>
+                <div className="font-medium text-ink">Access request recorded</div>
+                <p className="mt-0.5 text-[13px] text-ink-strong">{accessNote}</p>
+              </div>
+            </div>
+            <SimulatedTag />
+          </div>
+        </div>
+      )}
       {execution && execution.status === 'succeeded' && <ExecutionNote execution={execution} />}
     </div>
   );

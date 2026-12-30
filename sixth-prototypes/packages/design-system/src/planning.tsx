@@ -38,7 +38,7 @@ export function TaskList({
               <button
                 type="button"
                 onClick={() => onOpen(t.id)}
-                className={cn('block max-w-full truncate text-left text-sm font-medium hover:underline', t.done ? 'text-muted line-through' : 'text-ink')}
+                className={cn('block min-h-6 max-w-full truncate text-left text-sm font-medium leading-6 hover:underline', t.done ? 'text-muted line-through' : 'text-ink')}
               >
                 {t.title}
               </button>
@@ -104,7 +104,7 @@ export function AgendaList({ entries, label, onOpen, emptyText = 'Nothing schedu
                 </span>
                 <div className="min-w-0 flex-1">
                   {onOpen ? (
-                    <button type="button" onClick={() => onOpen(e.id)} className="text-left text-sm font-medium text-ink hover:underline">
+                    <button type="button" onClick={() => onOpen(e.id)} className="min-h-6 text-left text-sm font-medium leading-6 text-ink hover:underline">
                       {e.title}
                     </button>
                   ) : (
@@ -161,10 +161,10 @@ export function MonthGrid({
       <div className="mb-2 flex items-center justify-between">
         <h3 className="text-sm font-semibold text-ink">{title}</h3>
         <div className="flex gap-1">
-          <button type="button" aria-label="Previous month" className="inline-flex h-9 w-9 items-center justify-center rounded-control hover:bg-elevated" onClick={() => onMonthChange(new Date(month.getFullYear(), month.getMonth() - 1, 1))}>
+          <button type="button" aria-label="Previous month" className="inline-flex h-control-sm w-control-sm items-center justify-center rounded-control hover:bg-elevated" onClick={() => onMonthChange(new Date(month.getFullYear(), month.getMonth() - 1, 1))}>
             <Icon name="chevronLeft" size={16} />
           </button>
-          <button type="button" aria-label="Next month" className="inline-flex h-9 w-9 items-center justify-center rounded-control hover:bg-elevated" onClick={() => onMonthChange(new Date(month.getFullYear(), month.getMonth() + 1, 1))}>
+          <button type="button" aria-label="Next month" className="inline-flex h-control-sm w-control-sm items-center justify-center rounded-control hover:bg-elevated" onClick={() => onMonthChange(new Date(month.getFullYear(), month.getMonth() + 1, 1))}>
             <Icon name="chevronRight" size={16} />
           </button>
         </div>
