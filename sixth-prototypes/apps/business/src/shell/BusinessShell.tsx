@@ -23,6 +23,7 @@ import { ROLES, canSee, roleByKey } from '../config/roles';
 import { configuredIntelligence } from '../config/intelligence';
 import { businessStore, useBusiness, useConfig } from '../data/store';
 import { useActor, useRole } from '../hooks/access';
+import { requestAccess } from '../domain/actions';
 import { Notifications } from './Notifications';
 import { PreviewBanner } from './PreviewBanner';
 import { TenantMark } from './TenantMark';
@@ -212,7 +213,14 @@ export function BusinessShell({ children }: { children: ReactNode }) {
             panel={
               cfg.sixth.enabled ? (
                 <IntelligenceDock open={dockOpen} onOpenChange={setDockOpen} breakpoint={bp} subtitle={`${role.label} · ${context.label}`}>
-                  <IntelligenceConsole adapter={adapter} actor={actor} context={context} suggestions={suggestions} request={request} />
+                  <IntelligenceConsole
+                    adapter={adapter}
+                    actor={actor}
+                    context={context}
+                    suggestions={suggestions}
+                    request={request}
+                    onRequestAccess={({ capability, text }) => ({ message: requestAccess(role.person, role.label, capability?.label ?? 'this action', text) })}
+                  />
                 </IntelligenceDock>
               ) : undefined
             }

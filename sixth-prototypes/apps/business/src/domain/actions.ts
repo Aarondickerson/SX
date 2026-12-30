@@ -23,6 +23,26 @@ function notify(title: string, body: string, href: string) {
   }));
 }
 
+/** Simulated access request from Sixth: lands in the in-app notifications for workspace admins; nothing is sent. */
+export function requestAccess(person: string, roleLabel: string, capabilityLabel: string, request: string): string {
+  businessStore.setState((s) => ({
+    ...s,
+    notifications: [
+      ...s.notifications,
+      {
+        id: newId('ntf'),
+        kind: 'attention',
+        title: `Access request: ${capabilityLabel}`,
+        body: `${person} (${roleLabel}) asked through Sixth: “${request}”. Simulated, in-app only.`,
+        href: '/admin/roles',
+        createdAt: new Date().toISOString(),
+        read: false,
+      },
+    ],
+  }));
+  return `Sent to workspace admins in Notifications. They can change roles in Admin → Roles & access. Nothing left this prototype.`;
+}
+
 export function dueFrom(pref: DefaultDue): string {
   switch (pref) {
     case 'today_4pm':
