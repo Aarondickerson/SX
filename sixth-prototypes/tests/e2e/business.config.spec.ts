@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { asRole, askSixth, dock, navTo } from './business.helpers';
 
 const markBg = (page: Page) => page.getByRole('img', { name: 'Woodlands Family Dental' }).first().evaluate((el) => getComputedStyle(el).backgroundColor);
+const sixthColour = (page: Page) => dock(page).getByText('Sixth', { exact: true }).first().evaluate((el) => getComputedStyle(el).color);
 const rail = (page: Page) => page.getByRole('navigation', { name: 'Primary' });
 
 test.describe('Configuration: preview before commit', () => {
@@ -36,6 +37,7 @@ test.describe('Configuration: preview before commit', () => {
     await expect(page.getByText('Version 2')).toBeVisible();
     await expect(rail(page).getByRole('link', { name: 'Analytics' })).toHaveCount(0);
     expect(await markBg(page)).toBe('rgb(15, 118, 110)');
+    expect(await sixthColour(page)).toBe('rgb(29, 78, 216)');
 
     await page.reload();
     await expect(rail(page).getByRole('link', { name: 'Analytics' })).toHaveCount(0);
