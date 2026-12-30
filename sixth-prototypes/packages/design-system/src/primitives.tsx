@@ -227,7 +227,7 @@ export function Toggle({
       >
         <span
           className={cn(
-            'absolute top-0.5 h-[18px] w-[18px] rounded-full bg-surface shadow transition-transform duration-quick',
+            'absolute left-0 top-0.5 h-[18px] w-[18px] rounded-full bg-surface shadow transition-transform duration-quick',
             checked ? 'translate-x-[18px]' : 'translate-x-0.5',
           )}
         />

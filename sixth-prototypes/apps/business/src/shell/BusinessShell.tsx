@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   AppFrame,
@@ -16,41 +16,69 @@ import {
   useBreakpoint,
   type SearchResult,
 } from '@px/design-system';
-import { IntelligenceConsole } from '@px/intelligence-adapter';
+import { IntelligenceConsole, type RequestContext } from '@px/intelligence-adapter';
 import { search, type SearchDoc } from '@px/shared-capabilities';
-import { DOMAINS, domainForPath, type NavDomain } from '../config/nav';
-import { ROLES, actorFor, canSee, roleByKey } from '../config/roles';
-import { businessIntelligence } from '../config/intelligence';
-import { businessStore, useBusiness } from '../data/store';
+import { domainForPath, leafForPath, moduleEnabled, visibleDomains } from '../config/nav';
+import { ROLES, canSee, roleByKey } from '../config/roles';
+import { configuredIntelligence } from '../config/intelligence';
+import { businessStore, useBusiness, useConfig } from '../data/store';
+import { useActor, useRole } from '../hooks/access';
 import { Notifications } from './Notifications';
+import { PreviewBanner } from './PreviewBanner';
 import { TenantMark } from './TenantMark';
+import { TenantTheme } from './TenantTheme';
 
-export function useRole() {
-  const key = useBusiness((s) => s.roleKey);
-  return roleByKey(key);
+export { useRole };
+
+interface ShellApi {
+  /** Opens Sixth and runs the request in the current context. */
+  askSixth: (text: string) => void;
+  /** Pages describe the record on screen so Sixth works in context. */
+  setSixthContext: (ctx: RequestContext | null) => void;
+  sixthEnabled: boolean;
 }
 
-function visibleDomains(role: ReturnType<typeof roleByKey>): NavDomain[] {
-  return DOMAINS.map((d) => ({ ...d, items: d.items.filter((i) => canSee(role, i.module)) })).filter((d) => d.items.length > 0);
+const ShellCtx = createContext<ShellApi>({ askSixth: () => undefined, setSixthContext: () => undefined, sixthEnabled: false });
+
+export function useShell() {
+  return useContext(ShellCtx);
 }
+
+/** Registers the open record as Sixth's context while the page is mounted. */
+export function useSixthContext(ctx: RequestContext | null) {
+  const { setSixthContext } = useShell();
+  const key = ctx ? `${ctx.label}|${ctx.recordId ?? ''}` : '';
+  useEffect(() => {
+    setSixthContext(ctx);
+    return () => setSixthContext(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+}
+
+const SUGGESTIONS: Record<string, string[]> = {
+  default: ['Follow up with Dana tomorrow', 'Schedule an appointment for Alex tomorrow', 'Summarize the week', 'Follow up with Priya'],
+  record: ['Follow up tomorrow', 'Book an appointment next week', 'Schedule a follow-up', 'Follow up'],
+  reports: ['Summarize the week', 'Summarize the week and email it'],
+};
 
 export function BusinessShell({ children }: { children: ReactNode }) {
   const bp = useBreakpoint();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const role = useRole();
-  const actor = useMemo(() => actorFor(role), [role]);
-  const workspace = useBusiness((s) => s.workspace);
+  const actor = useActor();
+  const cfg = useConfig();
   const state = useBusiness((s) => s);
   const [dockOpen, setDockOpen] = useState(bp === 'desktop');
   const [navOpen, setNavOpen] = useState(false);
+  const [pageCtx, setPageCtx] = useState<RequestContext | null>(null);
+  const [request, setRequest] = useState<{ text: string; nonce: number } | undefined>();
+  const adapter = useMemo(() => configuredIntelligence(), []);
 
-  const domains = visibleDomains(role).map((d) => ({
-    ...d,
-    items: d.items.map((i) => (i.module === 'customers' ? { ...i, label: workspace.terms.customers } : i)),
-  }));
+  const domains = visibleDomains(role, cfg);
   const current = domainForPath(pathname) ?? domains[0];
   const currentVisible = domains.find((d) => d.key === current?.key) ?? domains[0];
+  const leaf = leafForPath(pathname);
 
   const railItems = domains
     .filter((d) => d.key !== 'admin')
@@ -60,22 +88,34 @@ export function BusinessShell({ children }: { children: ReactNode }) {
   const docs = useMemo<SearchDoc[]>(() => {
     const out: SearchDoc[] = [];
     if (canSee(role, 'customers'))
-      for (const c of state.customers) out.push({ id: c.id, kind: workspace.terms.customer, title: c.name, subtitle: c.phone, keywords: `${c.email ?? ''} ${c.tags.join(' ')}`, href: `/customers/${c.id}` });
+      for (const c of state.customers)
+        out.push({ id: c.id, kind: cfg.terms.customer, title: c.name, subtitle: c.phone, keywords: `${c.email ?? ''} ${c.tags.join(' ')}`, href: `/customers/${c.id}` });
     if (canSee(role, 'inquiries'))
-      for (const i of state.inquiries) out.push({ id: i.id, kind: 'Inquiry', title: i.name, subtitle: i.reason, href: `/inquiries` });
+      for (const i of state.inquiries) out.push({ id: i.id, kind: 'Inquiry', title: i.name, subtitle: i.reason, keywords: i.phone, href: `/inquiries/${i.id}` });
     if (canSee(role, 'tasks'))
-      for (const t of state.tasks) out.push({ id: t.id, kind: 'Task', title: t.title, subtitle: state.customers.find((c) => c.id === t.customerId)?.name, href: `/tasks` });
+      for (const t of state.tasks)
+        out.push({ id: t.id, kind: t.done ? 'Done task' : 'Task', title: t.title, subtitle: state.customers.find((c) => c.id === t.customerId)?.name, keywords: t.owner, href: t.customerId ? `/customers/${t.customerId}` : '/tasks' });
     for (const d of domains) for (const i of d.items) out.push({ id: i.path, kind: 'Page', title: i.label, subtitle: d.label, href: i.path });
     return out;
-  }, [state, role, workspace, domains]);
+  }, [state.customers, state.inquiries, state.tasks, role, cfg, domains]);
   const query = useCallback((q: string): SearchResult[] => search(docs, q), [docs]);
 
   const switchRole = (key: string) => {
     businessStore.setState((s) => ({ ...s, roleKey: key }));
     const next = roleByKey(key);
-    const leaf = DOMAINS.flatMap((d) => d.items).find((i) => pathname.startsWith(i.path));
-    if (leaf && !canSee(next, leaf.module)) navigate('/today');
+    const l = leafForPath(pathname);
+    if (l && !canSee(next, l.module)) navigate('/today');
   };
+
+  const askSixth = useCallback((text: string) => {
+    setDockOpen(true);
+    setRequest({ text, nonce: Date.now() });
+  }, []);
+  const api = useMemo<ShellApi>(() => ({ askSixth, setSixthContext: setPageCtx, sixthEnabled: cfg.sixth.enabled }), [askSixth, cfg.sixth.enabled]);
+
+  const context: RequestContext = pageCtx ?? { label: leaf?.label ?? 'Workspace', route: pathname };
+  const suggestions = pageCtx?.recordId ? SUGGESTIONS.record : leaf?.module === 'reports' ? SUGGESTIONS.reports : SUGGESTIONS.default;
+  const blocked = leaf && !moduleEnabled(cfg, leaf.module);
 
   const fullNav = (
     <div className="flex flex-col gap-5">
@@ -87,7 +127,8 @@ export function BusinessShell({ children }: { children: ReactNode }) {
               <li key={i.path}>
                 <button
                   type="button"
-                  className="flex min-h-11 w-full items-center justify-between rounded-control px-2 text-left text-sm text-ink hover:bg-elevated"
+                  aria-current={pathname.startsWith(i.path) ? 'page' : undefined}
+                  className="flex min-h-11 w-full items-center justify-between rounded-control px-2 text-left text-sm text-ink hover:bg-elevated aria-[current=page]:bg-accent-subtle aria-[current=page]:font-medium"
                   onClick={() => {
                     setNavOpen(false);
                     navigate(i.path);
@@ -104,91 +145,99 @@ export function BusinessShell({ children }: { children: ReactNode }) {
     </div>
   );
 
+  const roleSelect = (
+    <Select aria-label="Viewing as role" value={role.key} onChange={(e) => switchRole(e.target.value)} className="h-9 w-[170px] text-[13px]">
+      {ROLES.map((r) => (
+        <option key={r.key} value={r.key}>
+          {r.label}
+        </option>
+      ))}
+    </Select>
+  );
+
   return (
-    <AppFrame
-      rail={
-        bp !== 'mobile' ? (
-          <Rail
-            label="Primary"
-            top={<TenantMark workspace={workspace} />}
-            items={railItems}
-            footer={
-              admin ? (
-                <RailLink to={admin.items[0].path} label="Admin" icon="admin" active={currentVisible?.key === 'admin'} />
-              ) : null
+    <ShellCtx.Provider value={api}>
+      <TenantTheme config={cfg} />
+      <div className="flex h-full flex-col">
+        <PreviewBanner />
+        <div className="min-h-0 flex-1">
+          <AppFrame
+            rail={
+              bp !== 'mobile' ? (
+                <Rail
+                  label="Primary"
+                  top={<TenantMark brand={cfg.brand} />}
+                  items={railItems}
+                  footer={admin ? <RailLink to={admin.items[0].path} label="Admin" icon="admin" active={currentVisible?.key === 'admin'} /> : null}
+                />
+              ) : undefined
             }
-          />
-        ) : undefined
-      }
-      sidebar={
-        bp === 'desktop' && currentVisible ? (
-          <SecondaryNav
-            title={currentVisible.label}
-            items={currentVisible.items.map((i) => ({ key: i.path, label: i.label, to: i.path, deferred: i.deferred }))}
-            header={
-              <div className="border-b border-line px-4 py-3.5">
-                <div className="truncate text-sm font-semibold text-ink">{workspace.name}</div>
-                <div className="text-xs text-muted">Creekside location</div>
+            sidebar={
+              bp === 'desktop' && currentVisible ? (
+                <SecondaryNav
+                  title={currentVisible.label}
+                  items={currentVisible.items.map((i) => ({ key: i.path, label: i.label, to: i.path, deferred: i.deferred }))}
+                  header={
+                    <div className="border-b border-line px-4 py-3.5">
+                      <div className="truncate text-sm font-semibold text-ink">{cfg.brand.name}</div>
+                      <div className="text-xs text-muted">{cfg.brand.location}</div>
+                    </div>
+                  }
+                />
+              ) : undefined
+            }
+            topbar={
+              <TopBar
+                start={
+                  bp !== 'desktop' ? (
+                    <>
+                      <IconButton icon="menu" label="Open navigation" onClick={() => setNavOpen(true)} />
+                      {bp === 'mobile' && <TenantMark brand={cfg.brand} />}
+                    </>
+                  ) : null
+                }
+                center={<SearchBox query={query} placeholder={bp === 'mobile' ? 'Search' : `Search ${cfg.terms.customers.toLowerCase()}, inquiries, tasks…`} />}
+                end={
+                  <>
+                    <label className="hidden items-center gap-2 lg:flex">
+                      <span className="whitespace-nowrap text-xs text-muted">Viewing as</span>
+                      {roleSelect}
+                    </label>
+                    <Notifications />
+                    <ThemeToggle />
+                  </>
+                }
+              />
+            }
+            panel={
+              cfg.sixth.enabled ? (
+                <IntelligenceDock open={dockOpen} onOpenChange={setDockOpen} breakpoint={bp} subtitle={`${role.label} · ${context.label}`}>
+                  <IntelligenceConsole adapter={adapter} actor={actor} context={context} suggestions={suggestions} request={request} />
+                </IntelligenceDock>
+              ) : undefined
+            }
+            bottomNav={bp === 'mobile' ? <BottomNav items={railItems.slice(0, 5).map((r) => ({ ...r, label: r.label.split(' ')[0] }))} /> : undefined}
+          >
+            {blocked ? (
+              <div className="mx-auto max-w-[720px] px-5 py-7 md:px-8">
+                <p role="note" className="text-sm text-ink-strong">
+                  {leaf?.label} is turned off for this workspace in Configuration.
+                </p>
               </div>
-            }
-          />
-        ) : undefined
-      }
-      topbar={
-        <TopBar
-          start={
-            bp !== 'desktop' ? (
-              <>
-                <IconButton icon="menu" label="Open navigation" onClick={() => setNavOpen(true)} />
-                {bp === 'mobile' && <TenantMark workspace={workspace} />}
-              </>
-            ) : null
-          }
-          center={<SearchBox query={query} placeholder={`Search ${workspace.terms.customers.toLowerCase()}, inquiries, tasks…`} />}
-          end={
-            <>
-              <label className="hidden items-center gap-2 lg:flex">
-                <span className="whitespace-nowrap text-xs text-muted">Viewing as</span>
-                <Select aria-label="Viewing as role" value={role.key} onChange={(e) => switchRole(e.target.value)} className="h-9 w-[170px] text-[13px]">
-                  {ROLES.map((r) => (
-                    <option key={r.key} value={r.key}>
-                      {r.label}
-                    </option>
-                  ))}
-                </Select>
+            ) : (
+              children
+            )}
+            <Drawer open={navOpen} onClose={() => setNavOpen(false)} title={cfg.brand.name} side="left" width={300}>
+              <label className="mb-5 flex flex-col gap-1.5 lg:hidden">
+                <span className="text-xs text-muted">Viewing as</span>
+                {roleSelect}
               </label>
-              <Notifications />
-              <ThemeToggle />
-            </>
-          }
-        />
-      }
-      panel={
-        <IntelligenceDock open={dockOpen} onOpenChange={setDockOpen} breakpoint={bp} subtitle={`${role.label} · ${currentVisible?.label ?? ''}`}>
-          <IntelligenceConsole
-            adapter={businessIntelligence}
-            actor={actor}
-            context={{ label: currentVisible?.items.find((i) => pathname.startsWith(i.path))?.label ?? 'Workspace', route: pathname }}
-            suggestions={['Follow up with Dana tomorrow', 'Schedule an appointment for Alex tomorrow', 'Summarize the week', 'Follow up with Priya']}
-          />
-        </IntelligenceDock>
-      }
-      bottomNav={bp === 'mobile' ? <BottomNav items={railItems.slice(0, 5).map((r) => ({ ...r, label: r.label.split(' ')[0] }))} /> : undefined}
-    >
-      {children}
-      <Drawer open={navOpen} onClose={() => setNavOpen(false)} title={workspace.name} side="left" width={300}>
-        <label className="mb-5 flex flex-col gap-1.5 lg:hidden">
-          <span className="text-xs text-muted">Viewing as</span>
-          <Select value={role.key} onChange={(e) => switchRole(e.target.value)}>
-            {ROLES.map((r) => (
-              <option key={r.key} value={r.key}>
-                {r.label}
-              </option>
-            ))}
-          </Select>
-        </label>
-        {fullNav}
-      </Drawer>
-    </AppFrame>
+              {fullNav}
+            </Drawer>
+          </AppFrame>
+        </div>
+      </div>
+    </ShellCtx.Provider>
   );
 }
+
