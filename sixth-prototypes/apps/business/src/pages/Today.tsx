@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AgendaList, Button, Drawer, EmptyState, Page, SectionHeading, Segmented, SimulatedTag, SixthAttribution, TaskList, WriteStatus } from '@px/design-system';
 import { greeting, isSameDay } from '@px/prototype-data';
@@ -11,6 +11,7 @@ import { useToggleTask } from '../hooks/useToggleTask';
 import { LoadGate, fmtDate, fmtTime } from '../components/Page';
 import { bucketOf, byDue, toTaskItem, type DueBucket } from '../components/taskItems';
 import { useShell } from '../shell/BusinessShell';
+import { businessIntelligence } from '../config/intelligence';
 
 const TEAM_ROLES = ['office_manager', 'leadership', 'workspace_admin'];
 
@@ -19,6 +20,9 @@ export function TodayPage() {
   const cfg = useConfig();
   const navigate = useNavigate();
   const { sixthEnabled } = useShell();
+  const outage = useSyncExternalStore(businessIntelligence.subscribe, businessIntelligence.isOutage, businessIntelligence.isOutage);
+  // The counts are computed, so they stay during an outage; only Sixth's voice goes.
+  const briefed = sixthEnabled && !outage;
   const s = useBusiness((x) => x);
   const { phase, retry } = useLoad('today');
   const { toggle, write } = useToggleTask();
@@ -61,7 +65,7 @@ export function TodayPage() {
   return (
     <Page>
       <header>
-        <h1 className="text-[26px] font-semibold tracking-[-0.02em] text-ink md:text-[28px]">
+        <h1 className="text-title text-ink">
           {greeting()}, {role.person.startsWith('Dr. ') ? `Dr. ${role.person.split(' ').at(-1)}` : role.person.split(' ')[0]}
         </h1>
         <p className="mt-1 text-sm text-muted">
@@ -70,19 +74,19 @@ export function TodayPage() {
       </header>
 
       <LoadGate phase={phase} retry={retry} label="Today" rows={5}>
-        <section aria-labelledby="briefing" className={sixthEnabled ? 'rounded-card border border-ai-border bg-ai-surface px-5 py-4' : 'rounded-card border border-line bg-surface px-5 py-4'}>
+        <section aria-labelledby="briefing" className={briefed ? 'rounded-card border border-ai-border bg-ai-surface px-5 py-4' : 'rounded-card border border-line bg-surface px-5 py-4'}>
           <h2 id="briefing" className="sr-only">
-            {sixthEnabled ? 'Sixth briefing' : 'Summary'}
+            {briefed ? 'Sixth briefing' : 'Summary'}
           </h2>
-          {sixthEnabled ? <SixthAttribution /> : <div className="eyebrow">Summary</div>}
-          <p className="mt-1.5 text-[15px] text-ink">
+          {briefed ? <SixthAttribution /> : <div className="eyebrow">Summary</div>}
+          <p className="mt-1.5 text-body text-ink">
             {open.length === 0 && newInquiries.length === 0 ? 'Nothing needs attention right now.' : `${parts.join(', ')}.`}
           </p>
           <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-            <button type="button" className="min-h-9 text-sm font-medium text-accent underline-offset-2 hover:underline" onClick={() => queueRef.current?.focus()}>
+            <button type="button" className="min-h-control-sm text-sm font-medium text-accent underline-offset-2 hover:underline" onClick={() => queueRef.current?.focus()}>
               Review attention
             </button>
-            <button type="button" aria-expanded={showSources} className="min-h-9 text-sm text-ink-strong underline-offset-2 hover:underline" onClick={() => setShowSources((v) => !v)}>
+            <button type="button" aria-expanded={showSources} className="min-h-control-sm text-sm text-ink-strong underline-offset-2 hover:underline" onClick={() => setShowSources((v) => !v)}>
               {showSources ? 'Hide sources' : 'View sources'}
             </button>
           </div>
@@ -91,7 +95,7 @@ export function TodayPage() {
               <li>Tasks & follow-ups (this workspace, live)</li>
               {showInquiries && <li>Inquiries (this workspace, live)</li>}
               {showSchedule && <li>Practice system schedule — simulated, synced 4 min ago</li>}
-              <li>Counts are computed, not generated; Sixth only words them.</li>
+              <li>{briefed ? 'Counts are computed, not generated; Sixth only words them.' : 'Counts are computed, not generated.'}</li>
             </ul>
           )}
         </section>
@@ -137,7 +141,7 @@ export function TodayPage() {
                 action={
                   <span className="flex items-center gap-2">
                     <SimulatedTag className="hidden sm:inline-flex">Simulated PMS</SimulatedTag>
-                    <Link to="/schedule" className="hidden min-h-9 items-center text-sm font-medium text-accent underline-offset-2 hover:underline sm:inline-flex">
+                    <Link to="/schedule" className="hidden min-h-control-sm items-center text-sm font-medium text-accent underline-offset-2 hover:underline sm:inline-flex">
                       Open
                     </Link>
                   </span>
@@ -146,7 +150,7 @@ export function TodayPage() {
               {/* On phones the link sits on the left, clear of the floating Sixth button. */}
               <p className="mt-1 flex flex-col items-start text-xs text-muted sm:hidden">
                 From the practice system (simulated)
-                <Link to="/schedule" className="inline-flex min-h-9 items-center text-sm font-medium text-accent underline-offset-2 hover:underline">
+                <Link to="/schedule" className="inline-flex min-h-control-sm items-center text-sm font-medium text-accent underline-offset-2 hover:underline">
                   Open schedule
                 </Link>
               </p>
@@ -179,7 +183,7 @@ export function TodayPage() {
               id="inquiries"
               title="New inquiries"
               action={
-                <Link to="/inquiries" className="text-sm font-medium text-accent underline-offset-2 hover:underline">
+                <Link to="/inquiries" className="inline-flex min-h-control-sm items-center text-sm font-medium text-accent underline-offset-2 hover:underline">
                   All inquiries
                 </Link>
               }

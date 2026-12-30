@@ -30,7 +30,7 @@ export function RolesPage() {
       <PageHeader title="Roles & access" description="What each role sees and can do. Hidden means hidden: people never see controls they can't use." />
       <DeferredNote feature="Editing role permissions" phase="a later phase. PX-01 uses the fixed WFD role set" />
 
-      <div className="overflow-x-auto rounded-card border border-line bg-surface">
+      <div role="region" aria-label="Role access matrix, scrolls sideways" tabIndex={0} className="overflow-x-auto rounded-card border border-line bg-surface">
         <table className="w-full min-w-[720px] text-sm">
           <caption className="sr-only">Role access matrix</caption>
           <thead>

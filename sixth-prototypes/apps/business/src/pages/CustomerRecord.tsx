@@ -70,7 +70,7 @@ export function CustomerRecordPage() {
   return (
     <Page>
       <nav aria-label="Breadcrumb" className="text-sm">
-        <Link to="/customers" className="inline-flex min-h-9 items-center gap-1 text-ink-strong underline-offset-2 hover:underline">
+        <Link to="/customers" className="inline-flex min-h-control-sm items-center gap-1 text-ink-strong underline-offset-2 hover:underline">
           <Icon name="chevronLeft" size={16} />
           {cfg.terms.customers}
         </Link>
@@ -123,7 +123,7 @@ export function CustomerRecordPage() {
                   </span>
                 </span>
                 <span className="flex gap-2">
-                  <Link to={`/inquiries/${i.id}`} className="inline-flex min-h-9 items-center text-sm font-medium text-accent underline-offset-2 hover:underline">
+                  <Link to={`/inquiries/${i.id}`} className="inline-flex min-h-control-sm items-center text-sm font-medium text-accent underline-offset-2 hover:underline">
                     Open inquiry
                   </Link>
                   {i.resolution === 'associated' && canWrite && (

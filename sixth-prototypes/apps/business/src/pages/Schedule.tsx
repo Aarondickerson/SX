@@ -74,7 +74,7 @@ export function SchedulePage() {
           {online ? 'Synced 4 min ago (simulated)' : <span className="text-bad-text">Offline. Showing the last sync; new requests will fail.</span>}
         </p>
         <div className="flex items-center gap-3">
-          <label className="inline-flex min-h-9 items-center gap-2 text-sm text-ink-strong">
+          <label className="inline-flex min-h-control-sm items-center gap-2 text-sm text-ink-strong">
             <input type="checkbox" checked={showCancelled} onChange={(e) => setShowCancelled(e.target.checked)} className="h-4 w-4 accent-[rgb(var(--accent-solid))]" />
             Show cancelled
           </label>

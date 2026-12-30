@@ -65,6 +65,7 @@ export function createIntelligenceAdapter(opts: AdapterOptions): IntelligenceAda
     if (outage)
       return fail({
         failure: 'source_unavailable',
+        label: 'Sixth offline',
         title: 'Sixth is unavailable right now',
         message: 'This is a simulated outage. Everything else keeps working; you can do this yourself.',
         recovery: [manual(), { id: 'retry', label: 'Try again' }],
@@ -118,6 +119,7 @@ export function createIntelligenceAdapter(opts: AdapterOptions): IntelligenceAda
     if (!perm.allowed)
       return fail({
         failure: 'unauthorized',
+        label: perm.reason === 'deferred' ? 'Not supported yet' : undefined,
         title: perm.reason === 'deferred' ? 'Not in this prototype yet' : "You can't do that here",
         message: perm.message,
         capability,
@@ -180,6 +182,7 @@ export function createIntelligenceAdapter(opts: AdapterOptions): IntelligenceAda
     if (outage || scenario?.failOnCommit || !handler) {
       const f = fail({
         failure: outage ? 'source_unavailable' : 'processing_failure',
+        label: outage ? 'Sixth offline' : undefined,
         title: "Sixth couldn't finish",
         message: 'Nothing changed. Try again, or do it yourself.',
         capability: proposal.capability,

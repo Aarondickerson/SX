@@ -84,7 +84,7 @@ export function InquiryReviewPage() {
   return (
     <Page width="reading">
       <nav aria-label="Breadcrumb" className="text-sm">
-        <Link to="/inquiries" className="inline-flex min-h-9 items-center gap-1 text-ink-strong underline-offset-2 hover:underline">
+        <Link to="/inquiries" className="inline-flex min-h-control-sm items-center gap-1 text-ink-strong underline-offset-2 hover:underline">
           <Icon name="chevronLeft" size={16} />
           Inquiries
         </Link>
@@ -132,7 +132,7 @@ export function InquiryReviewPage() {
                     <Icon name="link" size={16} className="text-accent" />
                     <span>
                       {inq.resolution === 'created' ? 'New record created for ' : 'Associated with '}
-                      <Link to={`/customers/${person.id}`} className="font-medium text-accent underline-offset-2 hover:underline">
+                      <Link to={`/customers/${person.id}`} className="inline-flex min-h-control-sm items-center font-medium text-accent underline-offset-2 hover:underline">
                         {person.name}
                       </Link>
                       <span className="text-muted"> · by {inq.resolvedBy} · not merged</span>
@@ -155,7 +155,7 @@ export function InquiryReviewPage() {
                           <li key={m.customer.id} className="flex flex-wrap items-center justify-between gap-3 rounded-input border border-line bg-surface px-4 py-3">
                             <div className="min-w-0">
                               <div className="flex flex-wrap items-center gap-x-3">
-                                <Link to={`/customers/${m.customer.id}`} className="text-sm font-medium text-ink underline-offset-2 hover:underline">
+                                <Link to={`/customers/${m.customer.id}`} className="inline-flex min-h-control-sm items-center text-sm font-medium text-ink underline-offset-2 hover:underline">
                                   {m.customer.name}
                                 </Link>
                                 <Status tone={st.tone}>{st.label}</Status>

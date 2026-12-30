@@ -55,7 +55,7 @@ export function CustomersPage() {
     <Page>
       <PageHeader
         title={cfg.terms.customers}
-        description={`${s.customers.length} ${cfg.terms.customers.toLowerCase()} on file.`}
+        description={phase === 'ready' ? `${s.customers.length} ${cfg.terms.customers.toLowerCase()} on file.` : undefined}
         actions={
           canWrite && (
             <Button variant="primary" icon="plus" onClick={() => setParams({ new: '1' })}>

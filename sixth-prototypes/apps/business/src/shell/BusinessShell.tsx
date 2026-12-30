@@ -61,10 +61,12 @@ export function useSixthContext(ctx: RequestContext | null) {
   }, [key]);
 }
 
+// Suggestions are requests that succeed; the failure demos stay reachable by
+// typing them (see businessScenarios).
 const SUGGESTIONS: Record<string, string[]> = {
-  default: ['Follow up with Dana tomorrow', 'Schedule an appointment for Alex tomorrow', 'Summarize the week', 'Follow up with Priya'],
-  record: ['Follow up tomorrow', 'Book an appointment next week', 'Schedule a follow-up', 'Follow up'],
-  reports: ['Summarize the week', 'Summarize the week and email it'],
+  default: ['Follow up with Dana tomorrow', 'Schedule an appointment for Alex tomorrow', 'Summarize the week', 'Follow up with Priya on Monday'],
+  record: ['Follow up tomorrow', 'Book an appointment next week'],
+  reports: ['Summarize the week'],
 };
 
 /**

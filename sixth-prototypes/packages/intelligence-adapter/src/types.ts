@@ -51,6 +51,8 @@ export interface Proposal {
 export interface Failure {
   kind: 'failure';
   failure: FailureKind;
+  /** Chip text when the kind's default label would mislead (unsupported, outage). */
+  label?: string;
   title: string;
   message: string;
   recovery: RecoveryOption[];
