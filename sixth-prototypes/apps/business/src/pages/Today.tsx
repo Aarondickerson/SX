@@ -144,7 +144,7 @@ export function TodayPage() {
                 }
               />
               {/* On phones the link sits on the left, clear of the floating Sixth button. */}
-              <p className="mt-1 flex flex-wrap items-center gap-x-3 text-xs text-muted sm:hidden">
+              <p className="mt-1 flex flex-col items-start text-xs text-muted sm:hidden">
                 From the practice system (simulated)
                 <Link to="/schedule" className="inline-flex min-h-9 items-center text-sm font-medium text-accent underline-offset-2 hover:underline">
                   Open schedule

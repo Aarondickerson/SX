@@ -68,12 +68,10 @@ const SUGGESTIONS: Record<string, string[]> = {
  * that render their heading after loading are waited for briefly.
  */
 function useRouteFocus(pathname: string) {
-  const first = useRef(true);
+  const last = useRef(pathname);
   useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
+    if (last.current === pathname) return;
+    last.current = pathname;
     const main = document.getElementById('main');
     if (!main) return;
     const focusHeading = () => {
