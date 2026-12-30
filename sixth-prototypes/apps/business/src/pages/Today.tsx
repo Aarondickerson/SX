@@ -191,12 +191,12 @@ export function TodayPage() {
             <ul role="list" className="mt-3 divide-y divide-line">
               {newInquiries.map((i) => (
                 <li key={i.id}>
-                  <Link to={`/inquiries/${i.id}`} className="flex min-h-11 items-baseline justify-between gap-4 py-2.5 hover:bg-elevated">
+                  <Link to={`/inquiries/${i.id}`} className="flex min-h-control items-baseline justify-between gap-4 py-2.5 hover:bg-elevated">
                     <span>
                       <span className="block text-sm font-medium text-ink">{i.name}</span>
                       <span className="block text-xs text-muted">{i.reason}</span>
                     </span>
-                    <span className="shrink-0 font-mono text-[12px] text-muted tabular">Review · {fmtTime.format(new Date(i.receivedAt))}</span>
+                    <span className="shrink-0 font-mono text-micro text-muted tabular">Review · {fmtTime.format(new Date(i.receivedAt))}</span>
                   </Link>
                 </li>
               ))}

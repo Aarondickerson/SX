@@ -40,9 +40,9 @@ export function ReportsPage() {
         <ul role="list" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {metrics.map((m) => (
             <li key={m.id} className="flex flex-col gap-1 rounded-card border border-line bg-surface px-4 py-3.5">
-              <span className="text-[13px] text-ink-strong">{m.label}</span>
+              <span className="text-caption text-ink-strong">{m.label}</span>
               {m.value.kind === 'number' ? (
-                <span className="font-mono text-[26px] font-semibold text-ink tabular">
+                <span className="font-mono text-h2 font-semibold text-ink tabular">
                   {m.value.value}
                   {m.value.unit && <span className="ml-0.5 text-base text-muted">{m.value.unit}</span>}
                 </span>
@@ -82,7 +82,7 @@ export function ReportsPage() {
             <div aria-hidden className="mt-4 flex h-40 items-end gap-2 border-b border-line">
               {series.map((p) => (
                 <div key={p.day.toISOString()} className="flex flex-1 flex-col items-center gap-1">
-                  <span className="font-mono text-[11px] text-muted tabular">{p.count}</span>
+                  <span className="font-mono text-micro text-muted tabular">{p.count}</span>
                   <div className="w-full max-w-[44px] rounded-t-[4px] bg-accent-solid" style={{ height: `${(p.count / max) * 110}px`, minHeight: p.count ? 4 : 1 }} />
                 </div>
               ))}
@@ -91,7 +91,7 @@ export function ReportsPage() {
           {view === 'chart' && (
             <div aria-hidden className="mt-1 flex gap-2">
               {series.map((p) => (
-                <span key={p.day.toISOString()} className="flex-1 text-center text-[11px] text-muted">
+                <span key={p.day.toISOString()} className="flex-1 text-center text-micro text-muted">
                   {dayFmt.format(p.day)}
                 </span>
               ))}

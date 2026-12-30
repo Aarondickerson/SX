@@ -27,7 +27,7 @@ function Guarded({ module, children }: { module: ModuleKey; children: ReactNode 
   if (!canSee(role, module))
     return (
       <Page width="reading">
-        <h1 className="text-[24px] font-semibold tracking-[-0.02em] text-ink">Not available for {role.label}</h1>
+        <h1 className="text-title text-ink">Not available for {role.label}</h1>
         <PermissionNote role={role.label} what="This page" />
       </Page>
     );

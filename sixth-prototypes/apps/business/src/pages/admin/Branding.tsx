@@ -18,7 +18,7 @@ function Preview({ theme, set, name, short }: { theme: 'light' | 'dark'; set: Ac
       <figcaption className="text-xs font-medium text-ink-strong">{theme === 'light' ? 'Light' : 'Dark'}</figcaption>
       <div className="rounded-card border p-4" style={{ background: sf.bg, borderColor: sf.line, color: sf.ink, ['--sixth-dot' as string]: SIXTH_DOT[theme] }}>
         <div className="flex items-center gap-2.5">
-          <span className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-[11px] font-bold" style={{ background: set.solid, color: '#FFFFFF' }}>
+          <span className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-micro font-bold" style={{ background: set.solid, color: '#FFFFFF' }}>
             {short}
           </span>
           <span className="text-sm font-semibold">{name}</span>
@@ -27,10 +27,10 @@ function Preview({ theme, set, name, short }: { theme: 'light' | 'dark'; set: Ac
           Today <span style={{ color: sf.muted }} className="text-xs font-normal">active nav</span>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-3">
-          <span className="inline-flex h-9 items-center rounded-[8px] px-3 text-[13px] font-medium" style={{ background: set.solid, color: '#FFFFFF' }}>
+          <span className="inline-flex h-9 items-center rounded-[8px] px-3 text-caption font-medium" style={{ background: set.solid, color: '#FFFFFF' }}>
             Create follow-up
           </span>
-          <span className="text-[13px] font-medium underline underline-offset-2" style={{ color: set.accent }}>
+          <span className="text-caption font-medium underline underline-offset-2" style={{ color: set.accent }}>
             Open record
           </span>
         </div>

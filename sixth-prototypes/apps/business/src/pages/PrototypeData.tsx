@@ -1,7 +1,7 @@
 import { useState, useSyncExternalStore } from 'react';
 import { faults } from '@px/prototype-data';
 import { OPS, loadOp } from '../hooks/io';
-import { Button, ConfirmDialog, Field, SectionHeading, Segmented, Select, SimulatedTag, Toggle, useAnnouncer, useTheme, type ThemeMode } from '@px/design-system';
+import { Button, ConfirmDialog, Field, Page, PageHeader, SectionHeading, Segmented, Select, SimulatedTag, Toggle, useAnnouncer, useTheme, type ThemeMode } from '@px/design-system';
 import { businessIntelligence, PMS_SOURCE } from '../config/intelligence';
 import { businessStore, useBusiness, useConfig } from '../data/store';
 
@@ -35,13 +35,15 @@ export function PrototypeDataPage() {
   const meta = businessStore.meta();
 
   return (
-    <div className="mx-auto flex max-w-[720px] flex-col gap-8 px-5 py-7 md:px-8">
-      <header>
-        <h1 className="text-[24px] font-semibold tracking-[-0.02em] text-ink">Prototype data</h1>
-        <p className="mt-1 text-sm text-muted">
-          Synthetic data only, stored in this browser under <code className="font-mono text-[12px]">{businessStore.namespace}</code>.
-        </p>
-      </header>
+    <Page width="reading">
+      <PageHeader
+        title="Prototype data"
+        description={
+          <>
+            Synthetic data only, stored in this browser under <code className="font-mono text-micro">{businessStore.namespace}</code>.
+          </>
+        }
+      />
 
       <section aria-labelledby="theme" className="flex flex-col gap-3">
         <SectionHeading id="theme" title="Theme" />
@@ -160,6 +162,6 @@ export function PrototypeDataPage() {
           announce('Business prototype data reset to seed.', { tone: 'good' });
         }}
       />
-    </div>
+    </Page>
   );
 }

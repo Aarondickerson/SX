@@ -26,7 +26,7 @@ function strength({ score, exactName }: PossibleMatch) {
 function Step({ n, title, done, children, id }: { n: number; title: string; done?: boolean; children: React.ReactNode; id: string }) {
   return (
     <section aria-labelledby={id} className="grid grid-cols-[32px_1fr] gap-x-3">
-      <span aria-hidden className={cn('mt-0.5 inline-flex h-7 w-7 items-center justify-center rounded-full text-[13px] font-semibold', done ? 'bg-good/15 text-good-text' : 'bg-elevated text-ink-strong')}>
+      <span aria-hidden className={cn('mt-0.5 inline-flex h-7 w-7 items-center justify-center rounded-full text-caption font-semibold', done ? 'bg-good/15 text-good-text' : 'bg-elevated text-ink-strong')}>
         {done ? <Icon name="check" size={15} /> : n}
       </span>
       <div className="min-w-0">
@@ -95,8 +95,8 @@ export function InquiryReviewPage() {
             <div className="eyebrow mb-1">
               {SOURCE_LABEL[inq.source]} inquiry · {fmtDateTime.format(new Date(inq.receivedAt))}
             </div>
-            <h1 className="text-[26px] font-semibold tracking-[-0.02em] text-ink">{inq.name}</h1>
-            <p className="mt-1 text-[15px] text-ink">“{inq.reason}”</p>
+            <h1 className="text-title text-ink">{inq.name}</h1>
+            <p className="mt-1 text-body text-ink">“{inq.reason}”</p>
             <p className="mt-1 flex flex-wrap gap-x-4 text-sm text-ink-strong">
               {inq.phone && <span className="font-mono tabular">{inq.phone}</span>}
               {inq.email && <span>{inq.email}</span>}
