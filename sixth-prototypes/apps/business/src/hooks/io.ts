@@ -5,6 +5,9 @@ import { faults, simulate } from '@px/prototype-data';
 /** Fault names the Prototype data page can arm. */
 export const OPS = { load: 'business.load', save: 'business.save', pms: 'business.pms' } as const;
 
+/** Fault name for the next load of one page, keyed like `useLoad` (for example `customers`). */
+export const loadOp = (page: string) => `${OPS.load}:${page}`;
+
 /**
  * Simulated read for a screen: shows loading, then content or an error with
  * retry. Real data is local; the delay and failures exist to show the states.
@@ -19,7 +22,8 @@ export function useLoad(key: string) {
     const id = `${key}:${attempt}`;
     if (inflight.current?.id !== id) {
       setPhase('loading');
-      inflight.current = { id, p: simulate(OPS.load, () => true, faults.latency > 350 ? faults.latency : 260) };
+      const op = faults.pending(loadOp(key)) > 0 ? loadOp(key) : OPS.load;
+      inflight.current = { id, p: simulate(op, () => true, faults.latency > 350 ? faults.latency : 260) };
     }
     inflight.current.p.then(
       () => live && setPhase('ready'),

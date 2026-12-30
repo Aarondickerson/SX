@@ -67,7 +67,8 @@ test.describe('Records, persistence and recovery', () => {
 
   test('a failed load shows an error with retry', async ({ page }) => {
     await page.goto('/admin/data');
-    await page.getByRole('button', { name: 'Fail the next page load' }).click();
+    await page.getByLabel('Page to fail').selectOption('today');
+    await page.getByRole('button', { name: 'Fail the next Today load' }).click();
     await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Work' }).click();
     await expect(page.getByRole('alert').filter({ hasText: "Couldn't load Today" })).toBeVisible();
     await page.getByRole('button', { name: 'Try again' }).click();

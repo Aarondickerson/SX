@@ -1,12 +1,11 @@
 import { useState, useSyncExternalStore } from 'react';
 import { faults } from '@px/prototype-data';
-import { OPS } from '../hooks/io';
-import { Button, ConfirmDialog, SectionHeading, Segmented, SimulatedTag, Toggle, useAnnouncer, useTheme, type ThemeMode } from '@px/design-system';
+import { OPS, loadOp } from '../hooks/io';
+import { Button, ConfirmDialog, Field, SectionHeading, Segmented, Select, SimulatedTag, Toggle, useAnnouncer, useTheme, type ThemeMode } from '@px/design-system';
 import { businessIntelligence, PMS_SOURCE } from '../config/intelligence';
-import { businessStore, useBusiness } from '../data/store';
+import { businessStore, useBusiness, useConfig } from '../data/store';
 
 const DRILLS = [
-  { op: OPS.load, label: 'Fail the next page load' },
   { op: OPS.save, label: 'Fail the next save' },
   { op: OPS.pms, label: 'Fail the next practice-system call' },
 ];
@@ -21,6 +20,18 @@ export function PrototypeDataPage() {
   const [confirming, setConfirming] = useState(false);
   const [armed, setArmed] = useState(0);
   const [slow, setSlow] = useState(faults.latency > 350);
+  const terms = useConfig().terms;
+  const pages = [
+    { key: 'today', label: 'Today' },
+    { key: 'customers', label: terms.customers },
+    { key: 'inquiries', label: 'Inquiries' },
+    { key: 'tasks', label: 'Tasks & follow-ups' },
+    { key: 'schedule', label: 'Schedule' },
+    { key: 'activity', label: 'Activity' },
+    { key: 'reports', label: 'Reports' },
+  ];
+  const [loadPage, setLoadPage] = useState('customers');
+  const loadLabel = pages.find((p) => p.key === loadPage)?.label ?? loadPage;
   const meta = businessStore.meta();
 
   return (
@@ -54,7 +65,32 @@ export function PrototypeDataPage() {
 
       <section aria-labelledby="drills" className="flex flex-col gap-3">
         <SectionHeading id="drills" title="Failure drills" action={<SimulatedTag />} />
-        <p className="text-sm text-muted">Arm a one-time failure, then try the action. Nothing changes when it fails, and Retry works.</p>
+        <p className="text-sm text-muted">
+          Arm a one-time failure, then try the action. Nothing changes when it fails, and Retry works. Armed failures and the simulation switches above last until you reload the page or reset.
+        </p>
+        <div className="flex flex-wrap items-end gap-2">
+          <Field label="Page to fail">
+            {(p) => (
+              <Select {...p} value={loadPage} onChange={(e) => setLoadPage(e.target.value)} className="w-[200px]">
+                {pages.map((pg) => (
+                  <option key={pg.key} value={pg.key}>
+                    {pg.label}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+          <Button
+            onClick={() => {
+              faults.failNext(loadOp(loadPage));
+              setArmed((n) => n + 1);
+              announce(`Armed: the next ${loadLabel} load fails`, { toast: true });
+            }}
+          >
+            Fail the next {loadLabel} load
+            {faults.pending(loadOp(loadPage)) > 0 && <span className="font-mono text-xs text-muted"> ×{faults.pending(loadOp(loadPage))}</span>}
+          </Button>
+        </div>
         <div className="flex flex-wrap gap-2">
           {DRILLS.map((d) => (
             <Button

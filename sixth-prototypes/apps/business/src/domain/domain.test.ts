@@ -1,8 +1,10 @@
 import { businessStore, customers, inquiries } from '../data/store';
 import { accentFor, customAccent, defaultConfig, diffConfig } from '../data/config';
 import { associateInquiry, commitDraft, createFromInquiry, createTask, deleteCustomer, editDraft, revertTo, setTaskDone, unlinkInquiry } from './actions';
-import { DUPLICATE_GATE, identify } from './identify';
+import { DUPLICATE_GATE, identify, needsConfirmation } from './identify';
+import { notificationsFor, overdueNotice } from './notifications';
 import { computeMetrics } from './metrics';
+import { bucketOf } from '../components/taskItems';
 
 describe('identify', () => {
   beforeEach(() => businessStore.reset());
@@ -12,6 +14,20 @@ describe('identify', () => {
     expect(top.customer.id).toBe('cus_jordan');
     expect(top.score).toBeGreaterThanOrEqual(DUPLICATE_GATE);
     expect(top.reasons.map((r) => r.label)).toContain('Phone matches exactly');
+  });
+
+  it('holds "create new" for an exact full-name match without a phone match', () => {
+    const [top] = identify({ name: 'morgan  ellis', phone: '(281) 555-0111' }, customers.list());
+    expect(top.customer.id).toBe('cus_morgan');
+    expect(top.score).toBeLessThan(DUPLICATE_GATE);
+    expect(top.exactName).toBe(true);
+    expect(needsConfirmation(top)).toBe(true);
+  });
+
+  it('does not hold "create new" for a partial name match', () => {
+    const [top] = identify({ name: 'Morgan Fields', phone: '(281) 555-0112' }, customers.list());
+    expect(top.exactName).toBe(false);
+    expect(needsConfirmation(top)).toBe(false);
   });
 
   it('finds nobody for an unknown person', () => {
@@ -97,5 +113,24 @@ describe('metrics', () => {
     expect(a).toEqual(b);
     expect(a.find((m) => m.id === 'show_rate')?.value.kind).toBe('unknown');
     expect(a.find((m) => m.id === 'overdue')?.value).toMatchObject({ kind: 'number' });
+  });
+});
+
+describe('overdue notice', () => {
+  beforeEach(() => businessStore.reset());
+
+  it('is derived from live tasks and clears when they are done', () => {
+    const s = businessStore.getState();
+    const n = overdueNotice(s.tasks, s.customers, 'Maria Lopez');
+    expect(n?.title).toBe('2 follow-ups are overdue');
+    for (const t of s.tasks.filter((t) => !t.done && t.owner === 'Maria Lopez' && bucketOf(t) === 'overdue')) setTaskDone(t.id, true, 'Maria Lopez');
+    const after = businessStore.getState();
+    expect(overdueNotice(after.tasks, after.customers, 'Maria Lopez')).toBeNull();
+  });
+
+  it('follows the workspace setting', () => {
+    const s = businessStore.getState();
+    expect(notificationsFor(s, 'Maria Lopez', true).some((n) => n.id.startsWith('ovd:'))).toBe(true);
+    expect(notificationsFor(s, 'Maria Lopez', false).some((n) => n.id.startsWith('ovd:'))).toBe(false);
   });
 });

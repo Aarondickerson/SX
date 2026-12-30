@@ -10,6 +10,8 @@ export interface PossibleMatch {
   /** 0–1. Advisory only; identification never writes or blocks. */
   score: number;
   reasons: MatchReason[];
+  /** Every name word is the same, so creating a new person needs a check even without a phone or email match. */
+  exactName: boolean;
 }
 
 const digits = (s?: string) => (s ?? '').replace(/\D/g, '');
@@ -43,17 +45,24 @@ export function identify(inquiry: Pick<Inquiry, 'name' | 'phone' | 'email'>, peo
     }
     const cw = words(c.name);
     const shared = nameWords.filter((w) => cw.includes(w));
-    if (shared.length >= 2) {
+    const exactName = nameWords.length >= 2 && [...nameWords].sort().join(' ') === [...cw].sort().join(' ');
+    if (exactName) {
+      score += 0.35;
+      reasons.push({ label: 'Full name matches exactly', tone: 'good' });
+    } else if (shared.length >= 2) {
       score += 0.35;
       reasons.push({ label: 'Full name matches', tone: 'good' });
     } else if (shared.length === 1) {
       score += 0.2;
       reasons.push({ label: `Name partly matches ("${shared[0]}")`, tone: 'warn' });
     }
-    if (score >= 0.2) out.push({ customer: c, score: Math.min(score, 0.99), reasons });
+    if (score >= 0.2) out.push({ customer: c, score: Math.min(score, 0.99), reasons, exactName });
   }
   return out.sort((a, b) => b.score - a.score);
 }
 
 /** At or above this, saving as a new person needs an explicit "this is someone new". */
 export const DUPLICATE_GATE = 0.75;
+
+/** A strong match, or the exact same full name, holds "create new" until someone confirms it's a different person. */
+export const needsConfirmation = (m: PossibleMatch) => m.score >= DUPLICATE_GATE || m.exactName;

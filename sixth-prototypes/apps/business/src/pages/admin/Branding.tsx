@@ -9,13 +9,15 @@ import { PendingChanges } from '../../components/PendingChanges';
 import { useEditing } from './Configuration';
 
 const SURFACE = { light: { bg: '#F6F6F2', surface: '#FFFFFF', ink: '#1A1A1A', muted: '#5C5C5C', line: '#E2E2DC' }, dark: { bg: '#121214', surface: '#1B1B1E', ink: '#F2F2F0', muted: '#A3A3A3', line: '#2E2E33' } };
+/** The Sixth mark colour for each preview card's own theme (tokens.css), not the page's theme. */
+const SIXTH_DOT = { light: '29 78 216', dark: '111 168 255' };
 
 function Preview({ theme, set, name, short }: { theme: 'light' | 'dark'; set: AccentSet; name: string; short: string }) {
   const sf = SURFACE[theme];
   return (
     <figure className="flex flex-col gap-2">
       <figcaption className="text-xs font-medium text-ink-strong">{theme === 'light' ? 'Light' : 'Dark'}</figcaption>
-      <div className="rounded-card border p-4" style={{ background: sf.bg, borderColor: sf.line, color: sf.ink }}>
+      <div className="rounded-card border p-4" style={{ background: sf.bg, borderColor: sf.line, color: sf.ink, ['--sixth-dot' as string]: SIXTH_DOT[theme] }}>
         <div className="flex items-center gap-2.5">
           <span className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-[11px] font-bold" style={{ background: set.solid, color: '#FFFFFF' }}>
             {short}

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   AppFrame,
@@ -62,6 +62,36 @@ const SUGGESTIONS: Record<string, string[]> = {
   reports: ['Summarize the week', 'Summarize the week and email it'],
 };
 
+/**
+ * After in-app navigation, move focus to the new page's main heading so
+ * keyboard and screen-reader users start on the page they asked for. Pages
+ * that render their heading after loading are waited for briefly.
+ */
+function useRouteFocus(pathname: string) {
+  const last = useRef(pathname);
+  useEffect(() => {
+    if (last.current === pathname) return;
+    last.current = pathname;
+    const main = document.getElementById('main');
+    if (!main) return;
+    const focusHeading = () => {
+      const h1 = main.querySelector<HTMLElement>('h1');
+      if (!h1) return false;
+      if (!h1.hasAttribute('tabindex')) h1.setAttribute('tabindex', '-1');
+      h1.focus({ preventScroll: true });
+      return true;
+    };
+    if (focusHeading()) return;
+    const obs = new MutationObserver(() => focusHeading() && obs.disconnect());
+    obs.observe(main, { childList: true, subtree: true });
+    const stop = window.setTimeout(() => obs.disconnect(), 2000);
+    return () => {
+      obs.disconnect();
+      window.clearTimeout(stop);
+    };
+  }, [pathname]);
+}
+
 export function BusinessShell({ children }: { children: ReactNode }) {
   const bp = useBreakpoint();
   const { pathname } = useLocation();
@@ -75,6 +105,7 @@ export function BusinessShell({ children }: { children: ReactNode }) {
   const [pageCtx, setPageCtx] = useState<RequestContext | null>(null);
   const [request, setRequest] = useState<{ text: string; nonce: number } | undefined>();
   const adapter = useMemo(() => configuredIntelligence(), []);
+  useRouteFocus(pathname);
 
   const domains = visibleDomains(role, cfg);
   const current = domainForPath(pathname) ?? domains[0];
