@@ -6,20 +6,26 @@ Local experience prototypes for **Sixth Business** and **Sixth Personal**. They 
 - **Nothing real happens.** There is no backend, Supabase, credentials, network calls, payments or messages. The practice system (PMS), the schedule imports, Sixth's intelligence and every price are simulated, and each one is labelled in the UI.
 - **Isolated from the root app.** The folder has its own `package.json` and lockfile, and the root build, typecheck, tests, CI and Vercel do not read it. The root `tsconfig` includes only `src`, root Vitest reads `src/**` and `tests/**`, root Playwright reads `./e2e`, root Tailwind scans `./src/**`, and no Vercel config is added here.
 
-## Run it
+## Run it (founder review)
 
-You need Node 20 or newer.
+The review build is the `px-01/review` branch. It combines the shared foundation with the Business and Personal builds. You need Git and Node 20 or newer.
 
 ```bash
+git fetch origin px-01/review
+git checkout px-01/review
 cd sixth-prototypes
 npm install
-
-npm run dev:business   # http://localhost:5181
-npm run dev:personal   # http://localhost:5182
-npm run dev            # both
+npm run dev
 ```
 
-The ports are fixed (`--strictPort`). If a port is busy, the server stops instead of moving to another port.
+`npm run dev` starts both apps. Open:
+
+- **Sixth Business:** http://localhost:5181. It opens on Today as the office manager of the fictional Woodlands Family Dental. Use "Viewing as" in the top bar to switch roles. **Admin → Prototype data** (http://localhost:5181/admin/data) has the theme, the simulated outage and practice-system switches, and the reset.
+- **Sixth Personal:** http://localhost:5182. A first visit starts at account creation (http://localhost:5182/welcome). To skip onboarding, choose **Explore the demo household**. **Settings** (http://localhost:5182/settings) has "Start over from onboarding", "Load the demo household" and the simulation switches.
+
+To run one app at a time, use `npm run dev:business` or `npm run dev:personal`. The ports are fixed (`--strictPort`): if 5181 or 5182 is busy, the server stops instead of moving to another port. Data is kept in this browser only. Resetting one app never touches the other.
+
+To pick up later fixes, run `git pull origin px-01/review`, then `npm install` again.
 
 ## Check it
 
@@ -72,4 +78,4 @@ Shared packages change **additively**. New exports and new optional props are fi
 
 ## Where things stand
 
-The foundation is complete. Business has its shell (rail with tooltips, written secondary nav, smart search, role switcher, notifications, the Sixth panel and a mobile bottom nav), plus Today, Prototype data and labelled placeholders for every other module. Personal has its own shell (written sidebar with Hubs, floating Sixth, a mobile bottom nav), plus a combined Today/Home, Hubs with List and Agenda views, Settings with reset, and labelled placeholders for Library, People & sharing, and Plan & usage. Everything else is marked for PX-01C or PX-01D in the UI.
+Each build has its own branch: the foundation is on `px-01/local-prototypes`, Business (PX-01C) on `px-01/business`, and Personal (PX-01D/E) on `px-01/personal`. `px-01/review` merges all three for review. Fixes land on the builder branches first and are then merged into `px-01/review` again. Anything not built yet is labelled in the UI.
