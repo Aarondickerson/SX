@@ -6,7 +6,7 @@ export function TenantMark({ brand }: { brand: BrandConfig }) {
     <span
       role="img"
       aria-label={brand.name}
-      className="inline-flex h-9 w-9 items-center justify-center rounded-input bg-accent-solid font-display text-[12px] font-bold tracking-[0.02em] text-accent-on"
+      className="inline-flex h-9 w-9 items-center justify-center rounded-input bg-accent-solid font-display text-micro font-bold tracking-[0.02em] text-accent-on"
     >
       {brand.short}
     </span>

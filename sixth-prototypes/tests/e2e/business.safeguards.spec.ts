@@ -61,6 +61,8 @@ test.describe('Live notifications', () => {
     await page.goto('/today');
     await bell(page).click();
     await expect(panel(page)).toContainText('2 follow-ups are overdue');
+    // The notice is dated, not just timed, since the follow-ups fell due on an earlier day.
+    await expect(panel(page).getByRole('listitem').filter({ hasText: 'overdue' })).toContainText(/[A-Z][a-z]{2} \d{1,2}, \d{1,2}:\d{2}/);
     await page.keyboard.press('Escape');
     await expect(bell(page)).toBeFocused();
 
@@ -135,8 +137,10 @@ test.describe('Failure drills', () => {
     await expect(page.getByRole('list', { name: 'Work queue' })).toBeVisible();
     await page.getByRole('navigation', { name: 'Work sections' }).getByRole('link', { name: 'Patients' }).click();
     await expect(page.getByRole('alert').filter({ hasText: "Couldn't load patients" })).toBeVisible();
+    await expect(page.getByText(/patients on file/)).toHaveCount(0);
     await page.getByRole('button', { name: 'Try again' }).click();
     await expect(page.getByRole('list', { name: 'Patients' })).toBeVisible();
+    await expect(page.getByText('6 patients on file.')).toBeVisible();
   });
 });
 

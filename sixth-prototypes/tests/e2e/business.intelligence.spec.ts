@@ -19,7 +19,7 @@ test.describe('Sixth in Business', () => {
     await card.getByRole('button', { name: 'Apply' }).click();
     const done = dock(page).getByRole('status').filter({ hasText: 'Follow-up added' });
     await expect(done).toBeVisible();
-    await expect(done).toContainText('Used 1 units ($0.01, illustrative)');
+    await expect(done).toContainText('Used 1 unit ($0.01, illustrative)');
     await expect(page.getByRole('tab', { name: /Follow-ups/ })).toContainText('2');
   });
 
@@ -48,6 +48,8 @@ test.describe('Sixth in Business', () => {
     await page.goto('/today');
     await askSixth(page, 'Publish the campaign');
     await expect(dock(page).getByRole('alert')).toContainText('Not in this prototype yet');
+    await expect(dock(page).getByRole('alert')).toContainText('Not supported yet');
+    await expect(dock(page).getByRole('alert')).not.toContainText('Not permitted');
 
     await askSixth(page, 'Summarize the week and email it');
     await dock(page).getByRole('button', { name: /Apply/ }).click();
@@ -74,5 +76,11 @@ test.describe('Sixth in Business', () => {
     await page.getByRole('switch', { name: 'Sixth outage' }).click();
     await askSixth(page, 'Follow up with Dana tomorrow');
     await expect(dock(page).getByRole('alert')).toContainText('Sixth is unavailable right now');
+    await expect(dock(page).getByRole('alert')).toContainText('Sixth offline');
+
+    // Today keeps its computed counts but drops Sixth's voice while it is offline.
+    await navTo(page, 'Work', 'Today');
+    await expect(page.getByRole('region', { name: 'Summary' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Sixth briefing' })).toHaveCount(0);
   });
 });

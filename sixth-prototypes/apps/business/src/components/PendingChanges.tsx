@@ -33,7 +33,7 @@ export function PendingChanges() {
   return (
     <section id="review" aria-labelledby="pending-h" className="sticky top-0 z-10 -mx-1 rounded-card border border-line bg-surface px-4 py-3.5 shadow-pop">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="pending-h" className="flex items-center gap-2 text-[15px] font-semibold text-ink">
+        <h2 id="pending-h" className="flex items-center gap-2 text-body font-semibold text-ink">
           <Icon name="edit" size={16} className="text-muted" />
           {changes.length ? `${changes.length} pending change${changes.length === 1 ? '' : 's'}` : 'No pending changes'}
         </h2>

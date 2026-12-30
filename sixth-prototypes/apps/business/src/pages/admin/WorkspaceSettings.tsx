@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Field, IllustrativePrice, Input, SixthAttribution, Toggle } from '@px/design-system';
+import { Field, IllustrativePrice, Input, Page, PageHeader, SixthAttribution, Toggle } from '@px/design-system';
 import type { UsageEvent } from '@px/intelligence-adapter';
 import { businessIntelligence } from '../../config/intelligence';
 import { editDraft } from '../../domain/actions';
 import { useCan } from '../../hooks/access';
-import { Page, PageHeader, fmtDateTime } from '../../components/Page';
+import { fmtDateTime } from '../../components/Page';
 import { PendingChanges, capLabel } from '../../components/PendingChanges';
 import { useEditing } from './Configuration';
 
@@ -22,7 +22,7 @@ export function WorkspaceSettingsPage() {
   const shortOk = /^[A-Za-z0-9]{1,4}$/.test(cfg.brand.short);
 
   return (
-    <Page width="narrow">
+    <Page width="reading">
       <PageHeader title="Workspace settings" description="Name, location and notifications for this workspace." />
       <PendingChanges />
 

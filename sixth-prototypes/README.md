@@ -94,4 +94,4 @@ Shared packages change **additively**. New exports and new optional props are fi
 
 ## Where things stand
 
-Each build has its own branch: the foundation is on `px-01/local-prototypes`, Business (PX-01C) on `px-01/business`, and Personal (PX-01D/E) on `px-01/personal`. `px-01/review` merges all three for review. The SX-DS-01 design-system foundation and the Design Lab are developed on `px-01/design-system` and merged into `px-01/review`; the builders adopt it in their apps next. Fixes land on the builder branches first and are then merged into `px-01/review` again. Anything not built yet is labelled in the UI.
+Each build has its own branch: the foundation is on `px-01/local-prototypes`, Business (PX-01C) on `px-01/business`, and Personal (PX-01D/E) on `px-01/personal`. `px-01/review` merges all three for review. The SX-DS-01 design-system foundation and the Design Lab are developed on `px-01/design-system` and merged into `px-01/review`; Business and Personal have both adopted it. Fixes land on the builder branches first and are then merged into `px-01/review` again. Anything not built yet is labelled in the UI.

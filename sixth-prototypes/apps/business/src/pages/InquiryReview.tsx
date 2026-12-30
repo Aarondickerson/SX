@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Button, Checkbox, EmptyState, Field, Icon, Modal, PermissionNote, Select, SimulatedTag, Status, TaskList, WriteStatus, cn } from '@px/design-system';
+import { Button, Checkbox, cn, EmptyState, Field, Icon, Modal, Page, PermissionNote, Select, SimulatedTag, Status, TaskList, WriteStatus } from '@px/design-system';
 import { useBusiness, useConfig } from '../data/store';
 import { associateInquiry, closeInquiry, createFromInquiry, reopenInquiry, unlinkInquiry } from '../domain/actions';
 import { DUPLICATE_GATE, identify, needsConfirmation, type PossibleMatch } from '../domain/identify';
@@ -8,7 +8,7 @@ import { useActor, useCan, useRole } from '../hooks/access';
 import { useLoad, useWrite } from '../hooks/io';
 import { useToggleTask } from '../hooks/useToggleTask';
 import { useShell, useSixthContext } from '../shell/BusinessShell';
-import { LoadGate, Page, fmtDateTime } from '../components/Page';
+import { LoadGate, fmtDateTime } from '../components/Page';
 import { TaskForm } from '../components/TaskForm';
 import { VisitForm } from '../components/VisitForm';
 import { byDue, toTaskItem } from '../components/taskItems';
@@ -26,7 +26,7 @@ function strength({ score, exactName }: PossibleMatch) {
 function Step({ n, title, done, children, id }: { n: number; title: string; done?: boolean; children: React.ReactNode; id: string }) {
   return (
     <section aria-labelledby={id} className="grid grid-cols-[32px_1fr] gap-x-3">
-      <span aria-hidden className={cn('mt-0.5 inline-flex h-7 w-7 items-center justify-center rounded-full text-[13px] font-semibold', done ? 'bg-good/15 text-good-text' : 'bg-elevated text-ink-strong')}>
+      <span aria-hidden className={cn('mt-0.5 inline-flex h-7 w-7 items-center justify-center rounded-full text-caption font-semibold', done ? 'bg-good/15 text-good-text' : 'bg-elevated text-ink-strong')}>
         {done ? <Icon name="check" size={15} /> : n}
       </span>
       <div className="min-w-0">
@@ -71,7 +71,7 @@ export function InquiryReviewPage() {
 
   if (!inq)
     return (
-      <Page width="narrow">
+      <Page width="reading">
         <EmptyState icon="search" title="This inquiry isn't on file" body="It may have been reset with the prototype data." action={<Button onClick={() => navigate('/inquiries')}>Back to Inquiries</Button>} />
       </Page>
     );
@@ -82,9 +82,9 @@ export function InquiryReviewPage() {
   const closed = inq.status === 'closed';
 
   return (
-    <Page width="narrow">
+    <Page width="reading">
       <nav aria-label="Breadcrumb" className="text-sm">
-        <Link to="/inquiries" className="inline-flex min-h-9 items-center gap-1 text-ink-strong underline-offset-2 hover:underline">
+        <Link to="/inquiries" className="inline-flex min-h-control-sm items-center gap-1 text-ink-strong underline-offset-2 hover:underline">
           <Icon name="chevronLeft" size={16} />
           Inquiries
         </Link>
@@ -95,8 +95,8 @@ export function InquiryReviewPage() {
             <div className="eyebrow mb-1">
               {SOURCE_LABEL[inq.source]} inquiry · {fmtDateTime.format(new Date(inq.receivedAt))}
             </div>
-            <h1 className="text-[26px] font-semibold tracking-[-0.02em] text-ink">{inq.name}</h1>
-            <p className="mt-1 text-[15px] text-ink">“{inq.reason}”</p>
+            <h1 className="text-title text-ink">{inq.name}</h1>
+            <p className="mt-1 text-body text-ink">“{inq.reason}”</p>
             <p className="mt-1 flex flex-wrap gap-x-4 text-sm text-ink-strong">
               {inq.phone && <span className="font-mono tabular">{inq.phone}</span>}
               {inq.email && <span>{inq.email}</span>}
@@ -132,7 +132,7 @@ export function InquiryReviewPage() {
                     <Icon name="link" size={16} className="text-accent" />
                     <span>
                       {inq.resolution === 'created' ? 'New record created for ' : 'Associated with '}
-                      <Link to={`/customers/${person.id}`} className="font-medium text-accent underline-offset-2 hover:underline">
+                      <Link to={`/customers/${person.id}`} className="inline-flex min-h-control-sm items-center font-medium text-accent underline-offset-2 hover:underline">
                         {person.name}
                       </Link>
                       <span className="text-muted"> · by {inq.resolvedBy} · not merged</span>
@@ -155,7 +155,7 @@ export function InquiryReviewPage() {
                           <li key={m.customer.id} className="flex flex-wrap items-center justify-between gap-3 rounded-input border border-line bg-surface px-4 py-3">
                             <div className="min-w-0">
                               <div className="flex flex-wrap items-center gap-x-3">
-                                <Link to={`/customers/${m.customer.id}`} className="text-sm font-medium text-ink underline-offset-2 hover:underline">
+                                <Link to={`/customers/${m.customer.id}`} className="inline-flex min-h-control-sm items-center text-sm font-medium text-ink underline-offset-2 hover:underline">
                                   {m.customer.name}
                                 </Link>
                                 <Status tone={st.tone}>{st.label}</Status>

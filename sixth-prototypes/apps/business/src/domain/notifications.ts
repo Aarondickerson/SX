@@ -5,7 +5,8 @@ import type { BusinessState, Customer, Task } from '../data/types';
 /**
  * The overdue notice is computed from live tasks, never stored: it lists the
  * viewer's own overdue follow-ups and disappears once they're done. A new set
- * of overdue tasks gets a new id, so it shows as unread again.
+ * of overdue tasks gets a new id, so it shows as unread again. Its time is
+ * when the oldest of them fell due.
  */
 export function overdueNotice(tasks: Task[], customers: Customer[], owner: string, read: string[] = []): AppNotification | null {
   const mine = tasks.filter((t) => !t.done && t.owner === owner && bucketOf(t) === 'overdue');
@@ -18,7 +19,7 @@ export function overdueNotice(tasks: Task[], customers: Customer[], owner: strin
     title: mine.length === 1 ? '1 follow-up is overdue' : `${mine.length} follow-ups are overdue`,
     body: names.join(' and '),
     href: '/tasks?view=overdue',
-    createdAt: mine.map((t) => t.due).sort().slice(-1)[0],
+    createdAt: mine.map((t) => t.due).sort()[0],
     read: read.includes(id),
   };
 }

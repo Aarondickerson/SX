@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Button, ConfirmDialog, EmptyState, Icon, SimulatedTag, Status, TaskList, WriteStatus } from '@px/design-system';
+import { Button, ConfirmDialog, EmptyState, Icon, Page, SimulatedTag, Status, TabPanel, Tabs, TaskList, WriteStatus } from '@px/design-system';
 import { useBusiness, useConfig } from '../data/store';
 import { cancelVisit, confirmVisit, deleteCustomer, deleteTask, unlinkInquiry } from '../domain/actions';
 import { useActor, useCan } from '../hooks/access';
@@ -11,8 +11,7 @@ import { CustomerForm } from '../components/CustomerForm';
 import { TaskForm } from '../components/TaskForm';
 import { VisitForm } from '../components/VisitForm';
 import { ActivityList } from '../components/ActivityList';
-import { LoadGate, Page, fmtDateTime } from '../components/Page';
-import { TabPanel, Tabs } from '../components/Tabs';
+import { LoadGate, fmtDateTime } from '../components/Page';
 import { byDue, toTaskItem } from '../components/taskItems';
 import type { Task } from '../data/types';
 
@@ -52,7 +51,7 @@ export function CustomerRecordPage() {
 
   if (!c)
     return (
-      <Page width="narrow">
+      <Page width="reading">
         <EmptyState
           icon="search"
           title={`This ${cfg.terms.customer.toLowerCase()} isn't on file`}
@@ -71,7 +70,7 @@ export function CustomerRecordPage() {
   return (
     <Page>
       <nav aria-label="Breadcrumb" className="text-sm">
-        <Link to="/customers" className="inline-flex min-h-9 items-center gap-1 text-ink-strong underline-offset-2 hover:underline">
+        <Link to="/customers" className="inline-flex min-h-control-sm items-center gap-1 text-ink-strong underline-offset-2 hover:underline">
           <Icon name="chevronLeft" size={16} />
           {cfg.terms.customers}
         </Link>
@@ -81,7 +80,7 @@ export function CustomerRecordPage() {
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <div className="eyebrow mb-1">{cfg.terms.customer}</div>
-            <h1 className="text-[26px] font-semibold tracking-[-0.02em] text-ink md:text-[28px]">{c.name}</h1>
+            <h1 className="text-title text-ink">{c.name}</h1>
             <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-strong">
               <Status tone={STATUS_TONE[c.status]}>{c.status[0].toUpperCase() + c.status.slice(1)}</Status>
               {c.phone && <span className="font-mono tabular">{c.phone}</span>}
@@ -124,7 +123,7 @@ export function CustomerRecordPage() {
                   </span>
                 </span>
                 <span className="flex gap-2">
-                  <Link to={`/inquiries/${i.id}`} className="inline-flex min-h-9 items-center text-sm font-medium text-accent underline-offset-2 hover:underline">
+                  <Link to={`/inquiries/${i.id}`} className="inline-flex min-h-control-sm items-center text-sm font-medium text-accent underline-offset-2 hover:underline">
                     Open inquiry
                   </Link>
                   {i.resolution === 'associated' && canWrite && (
@@ -155,11 +154,11 @@ export function CustomerRecordPage() {
             {tab === 'overview' && (
               <div className="grid gap-8 lg:grid-cols-[1fr_1.4fr]">
                 <section aria-labelledby="notes-h">
-                  <h2 id="notes-h" className="text-[15px] font-semibold text-ink">
+                  <h2 id="notes-h" className="text-body font-semibold text-ink">
                     Notes
                   </h2>
                   <p className="mt-2 whitespace-pre-line text-sm text-ink-strong">{c.notes || 'No notes yet.'}</p>
-                  <h2 className="mt-6 text-[15px] font-semibold text-ink">At a glance</h2>
+                  <h2 className="mt-6 text-body font-semibold text-ink">At a glance</h2>
                   <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
                     <dt className="text-muted">Open follow-ups</dt>
                     <dd className="text-ink">{openCount}</dd>
@@ -175,7 +174,7 @@ export function CustomerRecordPage() {
                   </dl>
                 </section>
                 <section aria-labelledby="hist-h">
-                  <h2 id="hist-h" className="text-[15px] font-semibold text-ink">
+                  <h2 id="hist-h" className="text-body font-semibold text-ink">
                     History
                   </h2>
                   <div className="mt-1">

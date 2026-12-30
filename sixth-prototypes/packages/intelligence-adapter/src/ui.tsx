@@ -111,7 +111,7 @@ export function ProposalCard({
             {proposal.cost ? (
               <span>
                 <span className="font-mono tabular">{proposal.cost.display}</span>{' '}
-                <span className="text-muted">({proposal.cost.units} units) · illustrative</span>
+                <span className="text-muted">({proposal.cost.units} {proposal.cost.units === 1 ? 'unit' : 'units'}) · illustrative</span>
               </span>
             ) : (
               <span className="text-muted">No charge</span>
@@ -135,7 +135,7 @@ export function FailureCard({ failure, onRecover }: { failure: Failure; onRecove
   return (
     <div role="alert" className="rise-in rounded-card border border-line bg-surface px-4 py-3">
       <div className="flex items-center justify-between gap-2">
-        <Status tone={failure.failure === 'ambiguous' ? 'warn' : 'bad'}>{FAILURE_LABEL[failure.failure]}</Status>
+        <Status tone={failure.failure === 'ambiguous' ? 'warn' : 'bad'}>{failure.label ?? FAILURE_LABEL[failure.failure]}</Status>
         <SimulatedTag />
       </div>
       <h3 className="mt-2 text-[15px] font-semibold text-ink">{failure.title}</h3>
@@ -160,7 +160,7 @@ function ExecutionNote({ execution }: { execution: Execution }) {
         <div className="font-medium text-ink">{execution.message}</div>
         {execution.charged && (
           <div className="text-xs text-muted">
-            Used {execution.charged.units} units ({execution.charged.display}, illustrative).
+            Used {execution.charged.units} {execution.charged.units === 1 ? 'unit' : 'units'} ({execution.charged.display}, illustrative).
           </div>
         )}
       </div>
@@ -316,7 +316,7 @@ export function IntelligenceConsole({
           <ul className="flex flex-col gap-1">
             {suggestions.map((s) => (
               <li key={s}>
-                <button type="button" className="w-full rounded-control px-2 py-1.5 text-left text-[13px] text-ink-strong hover:bg-surface" onClick={() => { setText(s); void run(s); }}>
+                <button type="button" className="w-full rounded-control px-2 py-1.5 text-left text-[13px] max-md:min-h-control-sm text-ink-strong hover:bg-surface" onClick={() => { setText(s); void run(s); }}>
                   {s}
                 </button>
               </li>
