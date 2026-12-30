@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Button, ConfirmDialog, DeferredNote, IllustrativePrice, PermissionNote, SectionHeading, Select, SimulatedTag, Status, Toggle, useAnnouncer } from '@px/design-system';
 import { at } from '@px/prototype-data';
 import { can, roleLabel } from '../config/capabilities';
-import { ILLUSTRATIVE, introActive, introDaysLeft, money, usageRatio } from '../config/billing';
+import { ILLUSTRATIVE, allowanceUsed, introActive, introDaysLeft, memberUsed, money, paygSpent, usageRatio } from '../config/billing';
 import { patch, usePersonal } from '../data/store';
 import type { Plan } from '../data/types';
 import { useMe } from '../shell/PersonalShell';
@@ -23,9 +23,22 @@ export function PlanPage() {
   const plan = usePersonal((s) => s.plan);
   const recordCount = usePersonal((s) => s.records.length);
   const [confirm, setConfirm] = useState<null | 'cancel' | 'authorize'>(null);
+  const [showAll, setShowAll] = useState(false);
   const set = (p: Partial<Plan>) => patch((s) => ({ ...s, plan: { ...s.plan, ...p } }));
   const ratio = usageRatio(plan);
   const member = plan.tier === 'member' || plan.tier === 'trial';
+  const used = member ? memberUsed(plan) : allowanceUsed(plan);
+  const cap = member ? ILLUSTRATIVE.membershipUnits : plan.introUnits;
+  const meterRows = plan.usage.filter((u) => (member ? u.paidFrom === 'membership' && (!plan.periodStartedAt || u.at >= plan.periodStartedAt) : u.paidFrom === 'allowance'));
+  const rows = showAll ? plan.usage : plan.usage.slice(0, 20);
+
+  const useUp = () => {
+    const left = cap - used;
+    if (left <= 0) return;
+    const row = { id: `use_sim_${Date.now().toString(36)}`, at: new Date().toISOString(), label: 'Simulated heavy use (prototype control)', units: left, cost: left * ILLUSTRATIVE.unitCents, paidFrom: member ? ('membership' as const) : ('allowance' as const) };
+    set({ usage: [row, ...plan.usage] });
+    announce(`Added ${left} simulated units to the usage history.`);
+  };
 
   if (!can(me, 'billing.manage')) {
     return (
@@ -60,10 +73,10 @@ export function PlanPage() {
           <div className="mt-3 flex flex-wrap gap-2">
             {plan.tier === 'free' && (
               <>
-                <Button variant="primary" onClick={() => { set({ tier: 'trial', trialEndsAt: at(ILLUSTRATIVE.trialDays, 23, 59), memberUnitsUsed: 0 }); announce(`Membership trial started (simulated, ${ILLUSTRATIVE.trialDays} days).`, { tone: 'good' }); }}>
+                <Button variant="primary" onClick={() => { set({ tier: 'trial', trialEndsAt: at(ILLUSTRATIVE.trialDays, 23, 59), periodStartedAt: new Date().toISOString() }); announce(`Membership trial started (simulated, ${ILLUSTRATIVE.trialDays} days).`, { tone: 'good' }); }}>
                   Start {ILLUSTRATIVE.trialDays}-day trial
                 </Button>
-                <Button onClick={() => (plan.paymentAuthorized ? (set({ tier: 'member', memberUnitsUsed: 0 }), announce('Membership started (simulated).', { tone: 'good' })) : setConfirm('authorize'))}>Become a member</Button>
+                <Button onClick={() => (plan.paymentAuthorized ? (set({ tier: 'member', periodStartedAt: new Date().toISOString() }), announce('Membership started (simulated).', { tone: 'good' })) : setConfirm('authorize'))}>Become a member</Button>
               </>
             )}
             {plan.tier === 'trial' && (
@@ -85,7 +98,7 @@ export function PlanPage() {
         <Card label="Sixth usage">
           <p className="eyebrow">{member ? 'Membership units this month' : 'Complimentary allowance'}</p>
           <p className="mt-1 text-[22px] font-semibold text-ink tabular" data-testid="usage-figure">
-            {member ? `${plan.memberUnitsUsed} / ${ILLUSTRATIVE.membershipUnits}` : `${plan.usedUnits} / ${plan.introUnits}`} units
+            {used} / {cap} units
           </p>
           <div role="progressbar" aria-label="Allowance used" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(ratio * 100)} className="mt-2 h-2 overflow-hidden rounded-full bg-elevated">
             <div className={ratio >= plan.alertAt ? 'h-full bg-warn' : 'h-full bg-accent'} style={{ width: `${Math.min(100, ratio * 100)}%` }} />
@@ -93,6 +106,7 @@ export function PlanPage() {
           <p className="mt-2 text-[13px] text-ink-strong">
             {member ? 'Resets monthly (illustrative).' : introActive(plan) ? `${introDaysLeft(plan)} days left of the complimentary allowance.` : 'Complimentary allowance used up or ended.'}
           </p>
+          <p className="mt-1 text-xs text-muted">The sum of the {meterRows.length} {member ? 'membership' : 'allowance'} row{meterRows.length === 1 ? '' : 's'} in Usage history below.</p>
           {ratio >= plan.alertAt && <Status tone="warn">Over your {Math.round(plan.alertAt * 100)}% alert</Status>}
           <label className="mt-3 flex items-center justify-between gap-2 text-[13px] text-ink-strong">
             Alert me at
@@ -142,7 +156,7 @@ export function PlanPage() {
               </Select>
             </label>
             <p className="mt-1 text-xs text-muted">
-              Spent this month: {money(plan.paygSpentCents)} · payment method: {plan.paymentAuthorized ? 'test card authorized (simulated)' : 'none'}
+              Spent this month: {money(paygSpent(plan))} · payment method: {plan.paymentAuthorized ? 'test card authorized (simulated)' : 'none'}
             </p>
             {plan.paymentAuthorized && (
               <Button size="sm" variant="quiet" className="mt-1 px-0" onClick={() => { set({ paymentAuthorized: false, payg: false }); announce('Payment method removed (simulated).'); }}>
@@ -154,7 +168,17 @@ export function PlanPage() {
       </div>
 
       <section aria-labelledby="hist-h">
-        <SectionHeading id="hist-h" title="Usage history" />
+        <SectionHeading
+          id="hist-h"
+          title="Usage history"
+          action={
+            used < cap ? (
+              <Button size="sm" variant="quiet" onClick={useUp}>
+                Use up the {member ? 'membership units' : 'allowance'} <SimulatedTag />
+              </Button>
+            ) : undefined
+          }
+        />
         {plan.usage.length === 0 ? (
           <p className="mt-3 text-sm text-muted">No Sixth usage yet.</p>
         ) : (
@@ -169,7 +193,7 @@ export function PlanPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
-              {plan.usage.slice(0, 20).map((u) => (
+              {rows.map((u) => (
                 <tr key={u.id}>
                   <td className="py-2 font-mono text-[12px] tabular text-muted">{dt.format(new Date(u.at))}</td>
                   <td className="py-2 text-ink">{u.label}</td>
@@ -179,7 +203,21 @@ export function PlanPage() {
                 </tr>
               ))}
             </tbody>
+            <tfoot className="border-t border-line-strong text-ink-strong">
+              <tr>
+                <td className="py-2" />
+                <td className="py-2 font-medium">{member ? 'Membership units this period' : 'Allowance used'}</td>
+                <td className="py-2 text-right font-mono font-medium tabular" data-testid="history-total">{meterRows.reduce((n, u) => n + u.units, 0)}</td>
+                <td className="py-2 pr-6" />
+                <td className="hidden sm:table-cell" />
+              </tr>
+            </tfoot>
           </table>
+        )}
+        {plan.usage.length > 20 && (
+          <Button size="sm" variant="quiet" className="mt-2" onClick={() => setShowAll(!showAll)}>
+            {showAll ? 'Show the latest 20' : `Show all ${plan.usage.length}`}
+          </Button>
         )}
       </section>
 

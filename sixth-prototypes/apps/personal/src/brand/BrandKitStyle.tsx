@@ -1,10 +1,10 @@
 import { useEffect } from 'react';
 import { kitCss } from './brandkit';
-import { usePersonal } from '../data/store';
+import { kitOf, usePersonal } from '../data/store';
 
-/** Applies the saved brand kit to the Personal app only (Business never reads this). */
+/** Applies the acting person's own brand kit to the Personal app only (Business never reads this). */
 export function BrandKitStyle() {
-  const kit = usePersonal((s) => s.brandKit);
+  const kit = usePersonal((s) => kitOf(s, s.actingId));
   useEffect(() => {
     let el = document.getElementById('px-brandkit') as HTMLStyleElement | null;
     if (!el) {

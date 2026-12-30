@@ -4,7 +4,7 @@ import { Button, Field, Icon, Input, Segmented, Select, SimulatedTag, SixthAttri
 import { PRESETS } from '../brand/brandkit';
 import { INTENTS, TEMPLATES, templatesFromText } from '../config/library';
 import { createHubs, proposeHubs, type ProposedHub } from '../config/intelligence';
-import { members, patch, usePersonal } from '../data/store';
+import { kitOf, members, patch, prefsOf, setKitFor, setPrefsFor, usePersonal } from '../data/store';
 import type { HouseholdRole, HubTemplate, Prefs } from '../data/types';
 import { HubsReview } from '../sixth/SixthPanel';
 
@@ -20,6 +20,8 @@ function useElapsed(startedAt?: string): number {
   return startedAt ? Math.max(0, Math.floor((now - new Date(startedAt).getTime()) / 1000)) : 0;
 }
 
+const NONE: ProposedHub[] = [];
+
 const mmss = (n: number) => `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
 
 /**
@@ -32,12 +34,15 @@ export function OnboardingPage() {
   const { announce } = useAnnouncer();
   const ob = usePersonal((s) => s.onboarding);
   const account = usePersonal((s) => s.account);
-  const kit = usePersonal((s) => s.brandKit);
-  const prefs = usePersonal((s) => s.prefs);
+  const meId = usePersonal((s) => s.actingId);
+  const kit = usePersonal((s) => kitOf(s, s.actingId));
+  const prefs = usePersonal((s) => prefsOf(s, s.actingId));
   const invited = usePersonal((s) => s.members.filter((m) => m.status === 'invited'));
   const elapsed = useElapsed(ob.startedAt);
   const step = ob.step;
-  const [proposed, setProposed] = useState<ProposedHub[]>([]);
+  const proposed = usePersonal((s) => s.onboarding.proposals) ?? NONE;
+  const setProposed = (next: ProposedHub[] | ((p: ProposedHub[]) => ProposedHub[])) =>
+    patch((s) => ({ ...s, onboarding: { ...s.onboarding, proposals: typeof next === 'function' ? next(s.onboarding.proposals ?? []) : next } }));
   const [addTpl, setAddTpl] = useState<HubTemplate | ''>('');
   const [invite, setInvite] = useState({ name: '', via: 'email' as 'email' | 'phone', contact: '', role: 'adult' as HouseholdRole });
   const [inviteErr, setInviteErr] = useState<string>();
@@ -81,8 +86,7 @@ export function OnboardingPage() {
   };
 
   const finish = () => {
-    const me = 'mem_me';
-    createHubs(kept, me, 'onboarding');
+    createHubs(kept, meId, 'onboarding');
     patch((s) => ({
       ...s,
       onboarding: { ...s.onboarding, status: 'done', step: 4, finishedAt: new Date().toISOString() },
@@ -95,7 +99,7 @@ export function OnboardingPage() {
     navigate('/today');
   };
 
-  const setPrefs = (p: Partial<Prefs>) => patch((s) => ({ ...s, prefs: { ...s.prefs, ...p } }));
+  const setPrefs = (p: Partial<Prefs>) => setPrefsFor(meId, p);
 
   return (
     <div className="min-h-dvh bg-bg">
@@ -241,7 +245,7 @@ export function OnboardingPage() {
                       type="button"
                       role="radio"
                       aria-checked={on}
-                      onClick={() => patch((s) => ({ ...s, brandKit: { ...p } }))}
+                      onClick={() => setKitFor(meId, { ...p })}
                       className={cn('flex min-h-11 items-center gap-2 rounded-input border px-3 text-[14px]', on ? 'border-accent bg-accent-subtle font-medium text-ink' : 'border-line bg-surface text-ink-strong')}
                     >
                       <span aria-hidden="true" className="h-4 w-4 rounded-full" style={{ background: p.primary }} />
@@ -269,7 +273,7 @@ export function OnboardingPage() {
               <Segmented
                 label="Tone"
                 value={kit.tone}
-                onChange={(v) => patch((s) => ({ ...s, brandKit: { ...s.brandKit, tone: v } }))}
+                onChange={(v) => setKitFor(meId, { ...kit, tone: v })}
                 options={[
                   { value: 'calm', label: 'Calm' },
                   { value: 'direct', label: 'Direct' },

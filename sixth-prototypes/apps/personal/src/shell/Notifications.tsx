@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { IconButton, SimulatedTag, cn } from '@px/design-system';
 import { markRead, newestFirst, unreadCount } from '@px/shared-capabilities';
-import { patch, usePersonal } from '../data/store';
+import { patch, prefsOf, usePersonal } from '../data/store';
 
 const timeFmt = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
@@ -10,7 +10,7 @@ const timeFmt = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numer
 export function Notifications() {
   const navigate = useNavigate();
   const list = usePersonal((s) => s.notifications);
-  const attention = usePersonal((s) => s.prefs.attention);
+  const attention = usePersonal((s) => prefsOf(s, s.actingId).attention);
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const shown = attention === 'quiet' ? list.filter((n) => n.kind !== 'update') : list;

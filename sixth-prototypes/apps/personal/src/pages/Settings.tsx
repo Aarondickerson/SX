@@ -1,18 +1,24 @@
-import { useState, useSyncExternalStore } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, ConfirmDialog, IconButton, SectionHeading, Segmented, Select, SimulatedTag, Toggle, useAnnouncer, useTheme, type ThemeMode } from '@px/design-system';
+import { Button, ConfirmDialog, IconButton, PermissionNote, SectionHeading, Segmented, Select, SimulatedTag, Toggle, useAnnouncer, useTheme, type ThemeMode } from '@px/design-system';
 import { roleLabel } from '../config/capabilities';
 import { SOURCES } from '../config/fixtures';
-import { personalIntelligence } from '../config/intelligence';
-import { loadDemo, memories, patch, personalStore, resetToFresh, usePersonal } from '../data/store';
+import { setSimulation } from '../config/intelligence';
+import { isAdult, loadDemo, memories, patch, personalStore, prefsOf, resetToFresh, setPrefsFor, usePersonal } from '../data/store';
 import type { Prefs } from '../data/types';
 import { useMe } from '../shell/PersonalShell';
 import { Page, PageHeader } from '../ui/Page';
 
 function SourceToggle({ label }: { label: string }) {
-  const a = personalIntelligence;
-  const on = useSyncExternalStore(a.subscribe, () => a.isSourceAvailable(label), () => true);
-  return <Toggle label={label} description="Turn off to see the source-unavailable path." checked={on} onChange={(v) => a.setSourceAvailable(label, v)} />;
+  const offline = usePersonal((s) => s.sim.offline);
+  return (
+    <Toggle
+      label={label}
+      description="Turn off to see the source-unavailable path. Kept after a reload."
+      checked={!offline.includes(label)}
+      onChange={(v) => setSimulation({ offline: v ? offline.filter((x) => x !== label) : [...offline, label] })}
+    />
+  );
 }
 
 /** Settings and prototype controls: theme, attention, memory, acting member, simulation switches and reset. */
@@ -22,16 +28,17 @@ export function SettingsPage() {
   const { mode, setMode } = useTheme();
   const me = useMe();
   const s = usePersonal((x) => x);
-  const a = personalIntelligence;
-  const outage = useSyncExternalStore(a.subscribe, a.isOutage, a.isOutage);
+  const outage = s.sim.outage;
   const [confirming, setConfirming] = useState<null | 'fresh' | 'demo'>(null);
   const meta = personalStore.meta();
-  const setPrefs = (p: Partial<Prefs>) => patch((x) => ({ ...x, prefs: { ...x.prefs, ...p } }));
+  const prefs = prefsOf(s, me.id);
+  const setPrefs = (p: Partial<Prefs>) => setPrefsFor(me.id, p);
+  const adult = isAdult(me);
   const mine = s.memories.filter((m) => m.ownerId === me.id || m.scope === 'household');
 
   return (
     <Page>
-      <PageHeader eyebrow="Settings" title="Settings" intro={<>Prototype data is synthetic and stays in this browser under <code className="font-mono text-[12px]">{personalStore.namespace}</code>.</>} />
+      <PageHeader eyebrow="Settings" title="Settings" intro={<>Prototype data is synthetic and stays in this browser, under the storage prefix <code className="font-mono text-[12px]">{personalStore.namespace}</code></>} />
 
       <section aria-labelledby="appearance" className="flex flex-col gap-3">
         <SectionHeading id="appearance" title="Appearance" />
@@ -52,7 +59,7 @@ export function SettingsPage() {
         <SectionHeading id="attention" title="Sixth and your attention" />
         <Segmented
           label="Attention"
-          value={s.prefs.attention}
+          value={prefs.attention}
           onChange={(v) => { setPrefs({ attention: v }); announce(`Attention set to ${v}.`); }}
           options={[
             { value: 'quiet', label: 'Quiet' },
@@ -60,8 +67,8 @@ export function SettingsPage() {
             { value: 'proactive', label: 'Proactive' },
           ]}
         />
-        <p className="text-xs text-muted">Quiet hides update notifications; attention items (approvals, usage) always show.</p>
-        <Toggle label="Let Sixth read my journal" description="Off by default. When off, journal entries are never used for suggestions." checked={s.prefs.sixthReadsJournal} onChange={(v) => setPrefs({ sixthReadsJournal: v })} />
+        <p className="text-xs text-muted">Quiet hides update notifications; attention items (approvals, usage) always show. These are your own settings; others in the household keep theirs.</p>
+        <Toggle label="Let Sixth read my journal" description="Off by default. When off, journal entries are never used for suggestions." checked={prefs.sixthReadsJournal} onChange={(v) => setPrefs({ sixthReadsJournal: v })} />
       </section>
 
       <section aria-labelledby="memory" className="flex flex-col gap-2">
@@ -105,23 +112,30 @@ export function SettingsPage() {
         <p className="text-xs text-muted">Shows what each person would see: private records stay with their owner, and a simulated child can’t invite people or see billing.</p>
       </section>
 
-      <section aria-labelledby="sim" className="flex flex-col gap-2">
-        <SectionHeading id="sim" title="Simulation" action={<SimulatedTag />} />
-        <Toggle
-          label="Sixth outage"
-          description="Sixth stops proposing; Hubs, Today and every manual control keep working."
-          checked={outage}
-          onChange={(v) => {
-            a.setOutage(v);
-            announce(v ? 'Simulated Sixth outage on.' : 'Sixth is back.', { toast: true });
-          }}
-        />
-        {SOURCES.map((src) => (
-          <SourceToggle key={src} label={src} />
-        ))}
-      </section>
+      {adult ? (
+        <section aria-labelledby="sim" className="flex flex-col gap-2">
+          <SectionHeading id="sim" title="Simulation" action={<SimulatedTag />} />
+          <Toggle
+            label="Sixth outage"
+            description="Sixth stops proposing; Hubs, Today and every manual control keep working. Kept after a reload."
+            checked={outage}
+            onChange={(v) => {
+              setSimulation({ outage: v });
+              announce(v ? 'Simulated Sixth outage on.' : 'Sixth is back.', { toast: true });
+            }}
+          />
+          {SOURCES.map((src) => (
+            <SourceToggle key={src} label={src} />
+          ))}
+        </section>
+      ) : (
+        <section aria-label="Household settings" className="flex flex-col gap-2">
+          <PermissionNote role="child (simulated)" what="Household settings, simulation switches and resetting the prototype" />
+          <p className="text-xs text-muted">Switch back to an adult above to change these.</p>
+        </section>
+      )}
 
-      <section aria-labelledby="seed" className="flex flex-col gap-3">
+      {adult && <section aria-labelledby="seed" className="flex flex-col gap-3">
         <SectionHeading id="seed" title="Prototype data" />
         <p className="text-sm text-ink-strong">
           {s.records.length} records in {s.hubs.length} Hubs, {s.members.length} household members. Seeded {new Date(meta.seededAt).toLocaleString()}.
@@ -134,7 +148,7 @@ export function SettingsPage() {
             Load the demo household
           </Button>
         </div>
-      </section>
+      </section>}
 
       <ConfirmDialog
         open={!!confirming}
@@ -148,8 +162,6 @@ export function SettingsPage() {
         tone="danger"
         onCancel={() => setConfirming(null)}
         onConfirm={() => {
-          a.setOutage(false);
-          for (const src of SOURCES) a.setSourceAvailable(src, true);
           if (confirming === 'fresh') {
             resetToFresh();
             navigate('/welcome');

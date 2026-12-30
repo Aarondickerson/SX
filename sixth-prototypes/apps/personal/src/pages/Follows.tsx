@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { Button, ConfirmDialog, EmptyState, Field, Input, SectionHeading, Select, SimulatedTag, Status, useAnnouncer } from '@px/design-system';
 import { DISTANCES, FILMS_SOURCE, MUSIC_SOURCE, RACES_SOURCE, followMatches } from '../config/fixtures';
-import { ensureHubForFollow } from '../config/follows';
-import { follows, records, usePersonal } from '../data/store';
+import { useAddMatch } from '../config/follows';
+import { follows, usePersonal } from '../data/store';
 import type { Follow } from '../data/types';
 import { dayTimeFmt } from '../hub/recordUi';
 import { useMe, usePersonalShell } from '../shell/PersonalShell';
@@ -17,6 +17,7 @@ export function FollowsPage() {
   const { askSixth } = usePersonalShell();
   const { announce } = useAnnouncer();
   const list = usePersonal((s) => s.follows.filter((f) => f.ownerId === me.id));
+  const addMatch = useAddMatch(me.id);
   const [form, setForm] = useState({ topic: '', kind: 'films' as Follow['kind'], radius: 20 });
   const [err, setErr] = useState<string>();
   const [del, setDel] = useState<Follow | null>(null);
@@ -143,12 +144,7 @@ export function FollowsPage() {
                                 </Button>
                                 <Button
                                   size="sm"
-                                  onClick={() => {
-                                    const hubId = ensureHubForFollow(f, me.id);
-                                    records.create({ hubId, type: 'event', title: m.title, date: m.date, notes: m.where, ownerId: me.id, sharedWith: [], source: 'follow', sourceLabel: m.source, stage: 'todo' });
-                                    follows.update(f.id, { added: [...f.added, m.id] });
-                                    announce(`Added ${m.title} to your calendar.`, { tone: 'good' });
-                                  }}
+                                  onClick={() => addMatch.add(f, m)}
                                 >
                                   Add to calendar
                                 </Button>
@@ -184,6 +180,7 @@ export function FollowsPage() {
           setDel(null);
         }}
       />
+      {addMatch.dialog}
     </Page>
   );
 }

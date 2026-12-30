@@ -2,7 +2,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { Avatar, Button, Checkbox, EmptyState, Icon, Input, Segmented, Select, useAnnouncer } from '@px/design-system';
 import { HUB_ICON, libraryEntry, recordTypesFor, viewsFor } from '../config/library';
-import { canSeeHub, hubs, records, usePersonal, visibleTo } from '../data/store';
+import { canSeeHub, editRecordAs, hubs, records, usePersonal, visibleTo } from '../data/store';
 import type { LifeRecord, RecordType, ViewKind } from '../data/types';
 import { HubSettings, VIEW_LABEL } from '../hub/HubSettings';
 import { RecordEditor, blankRecord } from '../hub/RecordEditor';
@@ -72,7 +72,10 @@ export function HubPage() {
     if (openId) setParams({});
   };
   const onToggle = (r: LifeRecord, done: boolean) => {
-    records.update(r.id, { done, stage: done ? 'done' : 'todo' });
+    if (editRecordAs(me, r, { done, stage: done ? 'done' : 'todo' }) === 'held') {
+      announce(`Sent to an adult to approve: ${r.title}`, { tone: 'good' });
+      return;
+    }
     if (r.parentId && done) {
       const sibs = all.filter((x) => x.parentId === r.parentId);
       const doneCount = sibs.filter((x) => x.done || x.id === r.id).length;

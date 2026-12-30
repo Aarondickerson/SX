@@ -76,8 +76,33 @@ export interface Hub {
   updatedAt?: string;
 }
 
-export type RecordType = 'task' | 'event' | 'reminder' | 'goal' | 'milestone' | 'routine' | 'habit' | 'journal' | 'note' | 'expense' | 'bill';
+export type RecordType = 'task' | 'event' | 'reminder' | 'goal' | 'milestone' | 'routine' | 'habit' | 'journal' | 'note' | 'expense' | 'bill' | 'collection';
 export type Recurrence = 'none' | 'daily' | 'weekly' | 'biweekly' | 'monthly' | 'yearly';
+
+export interface CollectionEntry {
+  id: string;
+  text: string;
+  done?: boolean;
+}
+
+/** File kept on a record. Stored in this browser only (simulated storage); large files keep their name and size only. */
+export interface Attachment {
+  id: string;
+  name: string;
+  size: number;
+  type: string;
+  addedAt: string;
+  addedBy: string;
+  /** Small images only, as a data URL. */
+  preview?: string;
+}
+
+/** A simulated child's change to someone else's record, held until an adult approves it (P03-D06). */
+export interface PendingEdit {
+  by: string;
+  at: string;
+  changes: Partial<Omit<LifeRecord, 'id' | 'pendingEdit'>>;
+}
 
 /** One foundational record; every View renders the same records (P05-D04). */
 export interface LifeRecord {
@@ -105,6 +130,10 @@ export interface LifeRecord {
   sharedWith: string[];
   /** Child-created shared items wait for an adult (simulated guardian control). */
   pendingApproval?: boolean;
+  pendingEdit?: PendingEdit;
+  /** Collections: a grouped list such as a packing or reading list. */
+  entries?: CollectionEntry[];
+  attachments?: Attachment[];
   source: 'manual' | 'sixth' | 'import_simulated' | 'follow' | 'onboarding';
   sourceLabel?: string;
   createdAt?: string;
@@ -151,15 +180,14 @@ export interface Plan {
   /** Complimentary intelligence allowance (P07-D02): capped units for up to 30 days. */
   introUnits: number;
   introEndsAt: string;
-  usedUnits: number;
-  /** Membership units used this period (illustrative allowance). */
-  memberUnitsUsed: number;
+  /** Start of the current membership or trial period; membership units count from here. */
+  periodStartedAt?: string;
   prepaidCents: number;
   paymentAuthorized: boolean;
   payg: boolean;
   monthlyLimitCents: number | null;
-  paygSpentCents: number;
   alertAt: number;
+  /** The one usage ledger: the meter, pay-as-you-go spend and history are all derived from it. */
   usage: UsageRow[];
 }
 
@@ -170,6 +198,18 @@ export interface OnboardingState {
   finishedAt?: string;
   intents: string[];
   note: string;
+  /** Proposed Hubs as the user edited them, so a reload keeps renames, removals and additions. */
+  proposals?: ProposedHub[];
+}
+
+export interface ProposedHub {
+  key: string;
+  template: HubTemplate;
+  name: string;
+  capabilities: CapabilityKey[];
+  context: Hub['context'];
+  include: boolean;
+  why: string;
 }
 
 export interface Prefs {
@@ -192,8 +232,11 @@ export interface PersonalState {
   onboarding: OnboardingState;
   /** Acting member (prototype switch to check sharing boundaries). */
   actingId: string;
-  brandKit: BrandKit;
-  prefs: Prefs;
+  /** Each person's own brand kit and preferences (independent accounts, P02-D04). */
+  brandKits: Record<string, BrandKit>;
+  prefsBy: Record<string, Prefs>;
+  /** Prototype simulation switches, kept across reloads. */
+  sim: { outage: boolean; offline: string[] };
   members: Member[];
   hubs: Hub[];
   records: LifeRecord[];

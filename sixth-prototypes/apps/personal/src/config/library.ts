@@ -30,8 +30,8 @@ export const LIBRARY: LibraryEntry[] = [
   { key: 'bills', label: 'Bills & subscriptions', summary: 'Renewal dates with reminders before they charge.', icon: 'inbox', records: ['bill'], availability: 'functional', decisions: ['P02-D03'] },
   { key: 'follows', label: 'Follows', summary: 'Watch a topic from official sources and get relevant matches.', icon: 'eye', records: [], availability: 'simulated', decisions: ['P03-D04', 'P07-D06'], note: 'Sources and matches are synthetic.' },
   { key: 'assignments', label: 'Shared assignments', summary: 'Give household tasks to a person.', icon: 'users', records: [], availability: 'functional', decisions: ['P02-D04'] },
-  { key: 'collections', label: 'Collections', summary: 'Grouped lists such as packing or reading lists.', icon: 'library', records: [], availability: 'later', decisions: ['P02-D03'], note: 'Planned; not in PX-01.' },
-  { key: 'attachments', label: 'Attachments', summary: 'Files on records.', icon: 'link', records: [], availability: 'later', decisions: ['P02-D03'], note: 'Planned; imports read synthetic files only.' },
+  { key: 'collections', label: 'Collections', summary: 'Grouped lists such as packing or reading lists.', icon: 'library', records: ['collection'], availability: 'functional', decisions: ['P02-D03'], note: 'Works on synthetic data; tick items off as you go.' },
+  { key: 'attachments', label: 'Attachments', summary: 'Files on records.', icon: 'link', records: [], availability: 'simulated', decisions: ['P02-D03'], note: 'Simulated storage: files stay in this browser only and are never uploaded.' },
 ];
 
 export const libraryEntry = (k: CapabilityKey) => LIBRARY.find((e) => e.key === k)!;
@@ -68,10 +68,10 @@ export interface HubTemplateDef {
 
 export const TEMPLATES: Record<HubTemplate, HubTemplateDef> = {
   running: { template: 'running', name: 'Running', capabilities: ['events', 'goals', 'routines', 'follows'], context: 'personal', view: 'agenda', why: 'You mentioned running: races go on a calendar, a goal tracks your time, and a Follow can find 5Ks near you.', style: { tint: '#2F7D5B', cover: 'arc', icon: 'running' } },
-  household: { template: 'household', name: 'Household', capabilities: ['events', 'tasks', 'reminders', 'assignments'], context: 'household', view: 'list', why: 'Shared calendar, chores and reminders for the people you live with; private records stay private.', style: { tint: '#B4612B', cover: 'lines', icon: 'household' } },
+  household: { template: 'household', name: 'Household', capabilities: ['events', 'tasks', 'reminders', 'assignments', 'collections', 'attachments'], context: 'household', view: 'list', why: 'Shared calendar, chores and reminders for the people you live with; private records stay private.', style: { tint: '#B4612B', cover: 'lines', icon: 'household' } },
   journal: { template: 'journal', name: 'Journal', capabilities: ['journal', 'habits'], context: 'personal', view: 'list', why: 'A private place to write, with small daily habits. Sixth does not read it unless you allow it.', style: { tint: '#6B5CA5', cover: 'dots', icon: 'journal' } },
   money: { template: 'money', name: 'Money', capabilities: ['spending', 'bills'], context: 'personal', view: 'widget', why: 'Log spending by hand and get reminded before subscriptions renew.', style: { tint: '#1F6F8B', cover: 'lines', icon: 'wallet' } },
-  school: { template: 'school', name: 'School', capabilities: ['events', 'tasks', 'assignments', 'reminders'], context: 'household', view: 'calendar', why: 'School dates from newsletters on the shared calendar, with who is responsible for each.', style: { tint: '#9A4C7A', cover: 'dots', icon: 'library' } },
+  school: { template: 'school', name: 'School', capabilities: ['events', 'tasks', 'assignments', 'reminders', 'attachments'], context: 'household', view: 'calendar', why: 'School dates from newsletters on the shared calendar, with who is responsible for each.', style: { tint: '#9A4C7A', cover: 'dots', icon: 'library' } },
   going_out: { template: 'going_out', name: 'Going out', capabilities: ['follows', 'events'], context: 'personal', view: 'agenda', why: 'Follow films and concerts you care about; add the ones you pick to your calendar.', style: { tint: '#7A5B2F', cover: 'arc', icon: 'eye' } },
   custom: { template: 'custom', name: 'New Hub', capabilities: ['tasks', 'notes'], context: 'personal', view: 'list', why: 'Start small and add capabilities when you need them.', style: { tint: '#4A5568', cover: 'none', icon: 'hub' } },
 };

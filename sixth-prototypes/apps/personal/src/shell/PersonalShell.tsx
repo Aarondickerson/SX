@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import {
   AppFrame,
@@ -102,6 +102,24 @@ export function PersonalShell({ children }: { children: ReactNode }) {
     setDockOpen(true);
     setRequest({ text, nonce: Date.now() });
   }, []);
+
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (dockOpen) {
+      wasOpen.current = true;
+      if (bp !== 'desktop') return;
+      const onKey = (e: KeyboardEvent) => {
+        if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
+        setDockOpen(false);
+      };
+      document.addEventListener('keydown', onKey);
+      return () => document.removeEventListener('keydown', onKey);
+    }
+    if (wasOpen.current) {
+      wasOpen.current = false;
+      requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('button[aria-label="Open Sixth"]')?.focus());
+    }
+  }, [dockOpen, bp]);
 
   const openCount = (hubId: string) => s.records.filter((r) => r.hubId === hubId && (r.type === 'task' || r.type === 'reminder') && !r.done && visibleTo(me.id, r, s.hubs)).length;
 
@@ -243,7 +261,7 @@ export function PersonalShell({ children }: { children: ReactNode }) {
         }
         panel={
           <IntelligenceDock open={dockOpen} onOpenChange={setDockOpen} breakpoint={bp} subtitle={`${me.name.split(' ')[0]} · ${contextLabel}`}>
-            <SixthPanel actor={actor} context={{ label: contextLabel, route: pathname, recordId: hub?.id }} request={request} suggestions={suggestions} onClose={() => bp !== 'desktop' && setDockOpen(false)} />
+            <SixthPanel actor={actor} context={{ label: contextLabel, route: pathname, recordId: hub?.id }} request={request} suggestions={suggestions} autoFocus onClose={() => bp !== 'desktop' && setDockOpen(false)} />
           </IntelligenceDock>
         }
         bottomNav={bp === 'mobile' ? <BottomNav items={bottomItems} /> : undefined}

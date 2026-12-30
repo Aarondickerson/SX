@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { Avatar, Button, Checkbox, ConfirmDialog, DeferredNote, Field, Icon, Input, PermissionNote, SectionHeading, Segmented, SimulatedTag, Status, useAnnouncer } from '@px/design-system';
 import { can, roleLabel } from '../config/capabilities';
-import { hubs as hubsCol, isAdult, members, patch, personalStore, records, usePersonal } from '../data/store';
+import { approveEdit, declineEdit, hubs as hubsCol, isAdult, members, patch, personalStore, records, setHubMembers, usePersonal } from '../data/store';
+import { describeChanges } from '../hub/recordUi';
 import type { HouseholdRole, Member } from '../data/types';
 import { useMe, usePersonalShell } from '../shell/PersonalShell';
 import { Page, PageHeader } from '../ui/Page';
@@ -23,7 +24,10 @@ export function PeoplePage() {
   const householdHubs = s.hubs.filter((h) => h.context === 'household' && (h.ownerId === me.id || h.memberIds.includes(me.id)));
   const myPrivate = s.records.filter((r) => r.ownerId === me.id && r.private).length;
   const sharedWithMe = s.records.filter((r) => r.ownerId !== me.id && !r.private && r.sharedWith.includes(me.id));
-  const pending = isAdult(me) ? s.records.filter((r) => r.pendingApproval) : s.records.filter((r) => r.pendingApproval && r.ownerId === me.id);
+  const pending = isAdult(me)
+    ? s.records.filter((r) => r.pendingApproval || r.pendingEdit)
+    : s.records.filter((r) => (r.pendingApproval && r.ownerId === me.id) || r.pendingEdit?.by === me.id);
+  const [revoke, setRevoke] = useState<{ hubId: string; memberId: string } | null>(null);
 
   const invite = (e: FormEvent) => {
     e.preventDefault();
@@ -39,7 +43,7 @@ export function PeoplePage() {
 
   const accept = (m: Member) => {
     members.update(m.id, { status: 'active' });
-    for (const h of personalStore.getState().hubs.filter((x) => x.context === 'household' && x.ownerId === me.id)) hubsCol.update(h.id, { memberIds: Array.from(new Set([...h.memberIds, m.id])) });
+    for (const h of personalStore.getState().hubs.filter((x) => x.context === 'household' && x.ownerId === me.id)) setHubMembers(h, [...h.memberIds, m.id]);
     announce(`${m.name} joined (simulated acceptance). They can see your household Hubs, not your private records.`, { tone: 'good' });
   };
 
@@ -53,12 +57,14 @@ export function PeoplePage() {
   };
 
   const toggleHubMember = (hubId: string, memberId: string, on: boolean) => {
+    if (!on) return setRevoke({ hubId, memberId });
     const h = personalStore.getState().hubs.find((x) => x.id === hubId)!;
-    hubsCol.update(hubId, { memberIds: on ? [...h.memberIds, memberId] : h.memberIds.filter((x) => x !== memberId) });
-    if (!on) for (const r of personalStore.getState().records.filter((x) => x.hubId === hubId && x.sharedWith.includes(memberId))) records.update(r.id, { sharedWith: r.sharedWith.filter((x) => x !== memberId) });
-    const name = s.members.find((m) => m.id === memberId)?.name;
-    announce(on ? `${name} can now see ${h.name}.` : `Revoked ${name}’s access to ${h.name}.`, { tone: on ? 'good' : 'info' });
+    setHubMembers(h, [...h.memberIds, memberId]);
+    announce(`${s.members.find((m) => m.id === memberId)?.name} can now see ${h.name} and its shared records.`, { tone: 'good' });
   };
+
+  const revokeHub = s.hubs.find((h) => h.id === revoke?.hubId);
+  const revokeName = s.members.find((m) => m.id === revoke?.memberId)?.name.split(' ')[0] ?? '';
 
   return (
     <Page wide>
@@ -205,14 +211,17 @@ export function PeoplePage() {
             {pending.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center gap-3 rounded-input border border-line bg-surface px-3 py-2.5">
                 <span className="flex-1 text-[14px] text-ink">
-                  {r.title} <span className="text-xs text-muted">· from {s.members.find((m) => m.id === r.ownerId)?.name}</span>
+                  {r.title}{' '}
+                  <span className="text-xs text-muted">
+                    · {r.pendingEdit ? `change from ${s.members.find((m) => m.id === r.pendingEdit!.by)?.name}: ${describeChanges(r, r.pendingEdit.changes)}` : `from ${s.members.find((m) => m.id === r.ownerId)?.name}`}
+                  </span>
                 </span>
                 {isAdult(me) ? (
                   <>
-                    <Button size="sm" variant="quiet" onClick={() => { records.remove(r.id); announce(`Declined: ${r.title}`); }}>
+                    <Button size="sm" variant="quiet" onClick={() => { if (r.pendingEdit) declineEdit(r); else records.remove(r.id); announce(`Declined: ${r.title}`); }}>
                       Decline
                     </Button>
-                    <Button size="sm" variant="primary" onClick={() => { records.update(r.id, { pendingApproval: false }); announce(`Approved: ${r.title}`, { tone: 'good' }); }}>
+                    <Button size="sm" variant="primary" onClick={() => { if (r.pendingEdit) approveEdit(r); else records.update(r.id, { pendingApproval: false }); announce(`Approved: ${r.title}`, { tone: 'good' }); }}>
                       Approve
                     </Button>
                   </>
@@ -245,6 +254,21 @@ export function PeoplePage() {
         <DeferredNote feature="Real email or SMS delivery of invitations" phase="a later phase with a delivery provider" />
       </section>
 
+      <ConfirmDialog
+        open={!!revoke}
+        title={`Revoke ${revokeName}’s access to ${revokeHub?.name ?? ''}?`}
+        description="They will no longer see this Hub or its shared records. Their own records are not deleted, and you can add them back later."
+        confirmLabel="Revoke access"
+        tone="danger"
+        onCancel={() => setRevoke(null)}
+        onConfirm={() => {
+          if (revokeHub && revoke) {
+            setHubMembers(revokeHub, revokeHub.memberIds.filter((x) => x !== revoke.memberId));
+            announce(`Revoked ${revokeName}’s access to ${revokeHub.name}.`);
+          }
+          setRevoke(null);
+        }}
+      />
       <ConfirmDialog
         open={!!removing}
         title={`Remove ${removing?.name ?? ''}?`}

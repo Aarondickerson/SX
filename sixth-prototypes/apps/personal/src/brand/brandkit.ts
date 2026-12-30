@@ -42,13 +42,44 @@ export const FONT_LABEL: Record<FontChoice, string> = {
 
 const mix = (a: Rgb, b: Rgb, t: number): Rgb => [0, 1, 2].map((i) => Math.round(a[i] + (b[i] - a[i]) * t)) as Rgb;
 
-/** Darkens (light theme) or lightens (dark theme) until the colour reads 4.5:1 as text. */
+function toHsl([r, g, b]: Rgb): [number, number, number] {
+  const [R, G, B] = [r / 255, g / 255, b / 255];
+  const max = Math.max(R, G, B);
+  const min = Math.min(R, G, B);
+  const l = (max + min) / 2;
+  if (max === min) return [0, 0, l];
+  const d = max - min;
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  const h = max === R ? (G - B) / d + (G < B ? 6 : 0) : max === G ? (B - R) / d + 2 : (R - G) / d + 4;
+  return [h / 6, s, l];
+}
+
+function fromHsl([h, s, l]: [number, number, number]): Rgb {
+  if (s === 0) return [l, l, l].map((v) => Math.round(v * 255)) as Rgb;
+  const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+  const p = 2 * l - q;
+  const hue = (t: number) => {
+    const x = t < 0 ? t + 1 : t > 1 ? t - 1 : t;
+    if (x < 1 / 6) return p + (q - p) * 6 * x;
+    if (x < 1 / 2) return q;
+    if (x < 2 / 3) return p + (q - p) * (2 / 3 - x) * 6;
+    return p;
+  };
+  return [hue(h + 1 / 3), hue(h), hue(h - 1 / 3)].map((v) => Math.round(v * 255)) as Rgb;
+}
+
+/**
+ * Darkens (light theme) or lightens (dark theme) until the colour reads 4.5:1
+ * as text, keeping its hue and saturation so a salmon stays a warm orange.
+ */
 export function nearestAccessible(hex: string, theme: 'light' | 'dark'): string {
   const rgb = hexToRgb(hex);
   if (!rgb) return theme === 'light' ? DEFAULT_KIT.primary : '#6FA8FF';
-  const target: Rgb = theme === 'light' ? [0, 0, 0] : [255, 255, 255];
-  for (let t = 0; t <= 1.0001; t += 0.02) {
-    const c = rgbToHex(mix(rgb, target, t));
+  const [h, s, l] = toHsl(rgb);
+  for (let step = 0; step <= 100; step++) {
+    const next = theme === 'light' ? l - step * 0.01 : l + step * 0.01;
+    if (next < 0 || next > 1) break;
+    const c = rgbToHex(fromHsl([h, s, next]));
     if (checkAccent(c, theme).ok) return c;
   }
   return theme === 'light' ? DEFAULT_KIT.primary : '#6FA8FF';

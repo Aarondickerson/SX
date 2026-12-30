@@ -1,30 +1,45 @@
 import { at } from '@px/prototype-data';
-import { DEFAULT_KIT } from '../brand/brandkit';
 import { TEMPLATES } from '../config/library';
-import type { Hub, HubTemplate, PersonalState, Plan } from './types';
+import type { Hub, HubTemplate, PersonalState, Plan, Prefs } from './types';
 
 /** Synthetic household. Every person is invented; the child account is simulated. */
 
-const plan = (usedUnits: number): Plan => ({
+const plan = (): Plan => ({
   tier: 'free',
   introUnits: 200,
   introEndsAt: at(23, 23, 59),
-  usedUnits,
-  memberUnitsUsed: 0,
   prepaidCents: 0,
   paymentAuthorized: false,
   payg: false,
   monthlyLimitCents: null,
-  paygSpentCents: 0,
   alertAt: 0.8,
   usage: [],
 });
 
+/** The demo's past week of Sixth use; the meter is the sum of these rows. */
+const DEMO_USAGE: [string, number, number, number][] = [
+  ['Create Hubs', 3, -7, 9],
+  ['Import dates from a schedule', 6, -6, 19],
+  ['Find races nearby', 2, -5, 7],
+  ['Set a goal', 2, -5, 7],
+  ['Log spending', 1, -4, 13],
+  ['Remind me before a renewal', 1, -4, 20],
+  ['Import dates from a schedule', 6, -3, 18],
+  ['Write a journal entry', 1, -3, 21],
+  ['Set a reminder', 1, -2, 9],
+  ['Follow a topic', 1, -2, 19],
+  ['Log spending', 1, -1, 12],
+  ['Add a task', 1, -1, 17],
+];
+
+export const DEFAULT_PREFS: Prefs = Object.freeze({ attention: 'balanced', sixthReadsJournal: false });
+
 const base = (): Omit<PersonalState, 'account' | 'onboarding' | 'members' | 'hubs' | 'records' | 'follows' | 'notifications' | 'memories'> => ({
   actingId: 'mem_maya',
-  brandKit: { ...DEFAULT_KIT },
-  prefs: { attention: 'balanced', sixthReadsJournal: false },
-  plan: plan(0),
+  brandKits: {},
+  prefsBy: {},
+  sim: { outage: false, offline: [] },
+  plan: plan(),
   concepts: { aLayout: 0, bOrder: [], bHidden: [], bLog: [] },
 });
 
@@ -65,10 +80,7 @@ export function seedDemo(): PersonalState {
   const fam = ['mem_maya', 'mem_sam', 'mem_leo'];
   return {
     ...base(),
-    plan: { ...plan(150), usage: [
-      { id: 'use_1', at: at(-2, 9), label: 'Set a reminder', units: 1, cost: 1, paidFrom: 'allowance' },
-      { id: 'use_2', at: at(-3, 18), label: 'Generated a Running Hub', units: 3, cost: 3, paidFrom: 'allowance' },
-    ] },
+    plan: { ...plan(), usage: DEMO_USAGE.map(([label, units, day, h], n) => ({ id: `use_${n + 1}`, at: at(day, h), label, units, cost: units, paidFrom: 'allowance' as const })).reverse() },
     account: { status: 'created', name: 'Maya Thompson', email: 'maya@example.test', createdAt: at(-7, 9) },
     onboarding: { status: 'done', step: 5, intents: ['household', 'running', 'money', 'journal'], note: '', startedAt: at(-7, 9), finishedAt: at(-7, 9, 2) },
     members: [
@@ -90,7 +102,8 @@ export function seedDemo(): PersonalState {
       { id: 'rec_2b', hubId: 'hub_running', type: 'milestone', title: 'Run 5 km under 34 minutes', parentId: 'rec_2', date: at(20), done: false, ownerId: 'mem_maya', sharedWith: [], source: 'manual', stage: 'todo' },
       { id: 'rec_2c', hubId: 'hub_running', type: 'routine', title: 'Long run', date: at(3, 8), recurrence: 'weekly', ownerId: 'mem_maya', sharedWith: [], source: 'manual', stage: 'todo' },
       { id: 'rec_3', hubId: 'hub_household', type: 'task', title: 'Pack Leo’s lunch', date: at(0, 7, 30), done: false, stage: 'todo', assigneeId: 'mem_sam', ownerId: 'mem_sam', sharedWith: fam, source: 'manual' },
-      { id: 'rec_4', hubId: 'hub_household', type: 'event', title: 'Dentist — Leo', date: at(0, 16, 30), assigneeId: 'mem_maya', ownerId: 'mem_maya', sharedWith: fam, source: 'manual', stage: 'todo' },
+      { id: 'rec_4', hubId: 'hub_household', type: 'event', title: 'Dentist — Leo', date: at(0, 16, 30), assigneeId: 'mem_maya', ownerId: 'mem_maya', sharedWith: fam, source: 'manual', stage: 'todo', attachments: [{ id: 'att_1', name: 'appointment-card.pdf', size: 48_213, type: 'application/pdf', addedAt: at(-3, 10), addedBy: 'mem_maya' }] },
+      { id: 'rec_4b', hubId: 'hub_household', type: 'collection', title: 'Weekend packing list', date: at(4, 9), ownerId: 'mem_maya', sharedWith: fam, source: 'manual', stage: 'doing', entries: [{ id: 'ent_1', text: 'Sunscreen', done: true }, { id: 'ent_2', text: 'Leo’s swim kit' }, { id: 'ent_3', text: 'Snacks for the drive' }] },
       { id: 'rec_5', hubId: 'hub_household', type: 'task', title: 'Tidy room', date: at(0, 18), done: false, stage: 'todo', assigneeId: 'mem_leo', ownerId: 'mem_maya', sharedWith: fam, source: 'manual' },
       { id: 'rec_6', hubId: 'hub_household', type: 'reminder', title: 'Water the plants', date: at(1, 9), recurrence: 'weekly', ownerId: 'mem_sam', sharedWith: fam, source: 'manual', stage: 'todo' },
       { id: 'rec_6b', hubId: 'hub_household', type: 'task', title: 'Book HOA clubhouse for Leo’s party', date: at(5, 12), done: false, stage: 'doing', assigneeId: 'mem_maya', ownerId: 'mem_maya', sharedWith: fam, source: 'manual' },

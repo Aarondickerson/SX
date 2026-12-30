@@ -1,14 +1,15 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { AgendaList, Button, Icon, Input, SectionHeading, SimulatedTag, TaskList, useAnnouncer, type TaskItem } from '@px/design-system';
+import { AgendaList, Button, ConfirmDialog, Icon, Input, SectionHeading, SimulatedTag, TaskList, useAnnouncer, type TaskItem } from '@px/design-system';
 import { greeting, isOverdue, isSameDay } from '@px/prototype-data';
 import { HUB_ICON } from '../config/library';
 import { followMatches } from '../config/fixtures';
-import { ensureHubForFollow } from '../config/follows';
-import { follows, isAdult, personalStore, records, usePersonal, visibleTo } from '../data/store';
+import { useAddMatch } from '../config/follows';
+import { approveEdit, declineEdit, editRecordAs, follows, isAdult, kitOf, records, usePersonal, visibleTo } from '../data/store';
 import { DEFAULT_KIT, sameKit } from '../brand/brandkit';
 import { useMe, usePersonalShell, useVisibleHubs } from '../shell/PersonalShell';
 import { Page } from '../ui/Page';
+import { describeChanges } from '../hub/recordUi';
 
 const dateFmt = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
 const timeFmt = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
@@ -31,13 +32,16 @@ export function TodayPage() {
   const nameOf = (id?: string) => s.members.find((m) => m.id === id)?.name.split(' ')[0];
   const soon = Date.now() + 8 * 86_400_000;
   const renewals = mine.filter((r) => r.type === 'bill' && r.date && new Date(r.date).getTime() <= soon && new Date(r.date).getTime() >= Date.now() - 86_400_000);
-  const pending = isAdult(me) ? s.records.filter((r) => r.pendingApproval && s.hubs.find((h) => h.id === r.hubId)?.memberIds.includes(me.id)) : [];
+  const inMyHub = (r: (typeof s.records)[number]) => !!s.hubs.find((h) => h.id === r.hubId && (h.ownerId === me.id || h.memberIds.includes(me.id)));
+  const pending = isAdult(me) ? s.records.filter((r) => (r.pendingApproval || r.pendingEdit) && inMyHub(r)) : [];
+  const addMatch = useAddMatch(me.id);
+  const [declining, setDeclining] = useState<string | null>(null);
   const myFollows = s.follows.filter((f) => f.ownerId === me.id && f.status === 'active');
   const matches = followMatches().filter((m) => myFollows.some((f) => f.kind === m.kind && !f.dismissed.includes(m.id) && !f.added.includes(m.id)));
 
   const setup = [
     { key: 'hub', label: 'Create your first Hubs', done: s.hubs.some((h) => h.ownerId === me.id), to: '/library' },
-    { key: 'brand', label: 'Pick colours for your space', done: !sameKit(s.brandKit, DEFAULT_KIT), to: '/brand' },
+    { key: 'brand', label: 'Pick colours for your space', done: !sameKit(kitOf(s, me.id), DEFAULT_KIT), to: '/brand' },
     { key: 'people', label: 'Invite your household', done: s.members.length > 1, to: '/people' },
     { key: 'import', label: 'Import a schedule', done: s.records.some((r) => r.source === 'import_simulated'), to: '/import' },
     { key: 'follow', label: 'Follow something you care about', done: s.follows.some((f) => f.ownerId === me.id), to: '/follows' },
@@ -53,8 +57,10 @@ export function TodayPage() {
   }));
 
   const toggle = (id: string, done: boolean) => {
-    const r = records.update(id, { done, stage: done ? 'done' : 'todo' });
-    announce(done ? `Done: ${r.title}` : `Reopened: ${r.title}`, { tone: 'good' });
+    const r = s.records.find((x) => x.id === id);
+    if (!r) return;
+    const out = editRecordAs(me, r, { done, stage: done ? 'done' : 'todo' });
+    announce(out === 'held' ? `Sent to an adult to approve: ${r.title}` : done ? `Done: ${r.title}` : `Reopened: ${r.title}`, { tone: 'good' });
   };
 
   const submit = (e: FormEvent) => {
@@ -92,7 +98,9 @@ export function TodayPage() {
             Prepare
           </Button>
         </div>
-        <p className="text-xs text-muted">Sixth shows you what it will do first. Nothing is saved until you apply it.</p>
+        <p className="text-xs text-muted">
+          {s.sim.outage ? 'Sixth is offline (simulated outage). Everything you do by hand still works.' : 'Sixth shows you what it will do first. Nothing is saved until you apply it.'}
+        </p>
       </form>
 
       {setupDone < setup.length && (
@@ -135,12 +143,23 @@ export function TodayPage() {
             {pending.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center gap-3 rounded-input border border-line bg-surface px-3 py-2.5">
                 <span className="min-w-0 flex-1 text-[14px] text-ink">
-                  {r.title} <span className="text-xs text-muted">· {nameOf(r.ownerId)} added this</span>
+                  {r.title}{' '}
+                  <span className="text-xs text-muted">
+                    · {r.pendingEdit ? `${nameOf(r.pendingEdit.by)} wants to change this: ${describeChanges(r, r.pendingEdit.changes)}` : `${nameOf(r.ownerId)} added this`}
+                  </span>
                 </span>
-                <Button size="sm" variant="quiet" onClick={() => { records.remove(r.id); announce(`Declined: ${r.title}`); }}>
+                <Button size="sm" variant="quiet" onClick={() => (r.pendingEdit ? (declineEdit(r), announce(`Change declined: ${r.title}`)) : setDeclining(r.id))}>
                   Decline
                 </Button>
-                <Button size="sm" variant="primary" onClick={() => { records.update(r.id, { pendingApproval: false }); announce(`Approved: ${r.title}`, { tone: 'good' }); }}>
+                <Button
+                  size="sm"
+                  variant="primary"
+                  onClick={() => {
+                    if (r.pendingEdit) approveEdit(r);
+                    else records.update(r.id, { pendingApproval: false });
+                    announce(`Approved: ${r.title}`, { tone: 'good' });
+                  }}
+                >
                   Approve
                 </Button>
               </li>
@@ -212,13 +231,7 @@ export function TodayPage() {
                   </Button>
                   <Button
                     size="sm"
-                    onClick={() => {
-                      const hubId = ensureHubForFollow(f, me.id);
-                      const hub = { name: personalStore.getState().hubs.find((h) => h.id === hubId)?.name ?? 'your calendar' };
-                      records.create({ hubId, type: 'event', title: m.title, date: m.date, notes: m.where, ownerId: me.id, sharedWith: [], source: 'follow', sourceLabel: m.source, stage: 'todo' });
-                      follows.update(f.id, { added: [...f.added, m.id] });
-                      announce(`Added to ${hub.name}: ${m.title}`, { tone: 'good' });
-                    }}
+                    onClick={() => addMatch.add(f, m)}
                   >
                     Add to calendar
                   </Button>
@@ -228,6 +241,21 @@ export function TodayPage() {
           </ul>
         </section>
       )}
+
+      {addMatch.dialog}
+      <ConfirmDialog
+        open={!!declining}
+        title="Decline this addition?"
+        description="Removes the record the simulated child added. They can add it again."
+        confirmLabel="Decline and remove"
+        tone="danger"
+        onCancel={() => setDeclining(null)}
+        onConfirm={() => {
+          const r = s.records.find((x) => x.id === declining);
+          if (r) { records.remove(r.id); announce(`Declined: ${r.title}`); }
+          setDeclining(null);
+        }}
+      />
 
       <section aria-labelledby="today-hubs">
         <SectionHeading id="today-hubs" title="Your Hubs" action={<Link to="/library" className="text-sm font-medium text-accent hover:underline">Add or change</Link>} />

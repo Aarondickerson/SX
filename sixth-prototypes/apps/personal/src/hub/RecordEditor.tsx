@@ -1,11 +1,28 @@
-import { useEffect, useState } from 'react';
-import { Button, Checkbox, ConfirmDialog, Drawer, Field, Input, Select, SimulatedTag, Textarea, Toggle, useAnnouncer } from '@px/design-system';
+import { useEffect, useState, type ChangeEvent } from 'react';
+import { Button, Checkbox, ConfirmDialog, Drawer, Field, IconButton, Input, Select, SimulatedTag, Textarea, Toggle, useAnnouncer } from '@px/design-system';
 import { recordTypesFor } from '../config/library';
-import { isAdult, records, usePersonal } from '../data/store';
-import type { Hub, LifeRecord, Member, RecordType, Recurrence } from '../data/types';
-import { TYPE_LABEL, fromLocalInput, toLocalInput } from './recordUi';
+import { editRecordAs, isAdult, needsApproval, records, usePersonal } from '../data/store';
+import type { Attachment, Hub, LifeRecord, Member, RecordType, Recurrence } from '../data/types';
+import { TYPE_LABEL, describeChanges, fromLocalInput, toLocalInput } from './recordUi';
 
 type Draft = Omit<LifeRecord, 'id'> & { id?: string };
+
+const PREVIEW_LIMIT = 150_000;
+const kb = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
+const uid = (p: string) => `${p}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+
+/** Only the fields that differ from the saved record. */
+function changed(before: Draft, after: Draft): Partial<LifeRecord> {
+  const out: Record<string, unknown> = {};
+  const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
+  for (const k of keys) {
+    if (k === 'id' || k === 'pendingEdit') continue;
+    const a = (before as Record<string, unknown>)[k];
+    const b = (after as Record<string, unknown>)[k];
+    if (JSON.stringify(a) !== JSON.stringify(b)) out[k] = b;
+  }
+  return out as Partial<LifeRecord>;
+}
 
 export function blankRecord(hub: Hub, me: Member, type?: RecordType): Draft {
   const types = recordTypesFor(hub.capabilities);
@@ -29,6 +46,8 @@ export function RecordEditor({ hub, me, record, onClose }: { hub: Hub; me: Membe
   const [d, setD] = useState<Draft | null>(record);
   const [err, setErr] = useState<string>();
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [entry, setEntry] = useState('');
+  const [fileNote, setFileNote] = useState<string>();
   useEffect(() => {
     setD(record);
     setErr(undefined);
@@ -48,10 +67,14 @@ export function RecordEditor({ hub, me, record, onClose }: { hub: Hub; me: Membe
       return;
     }
     const clean = { ...d, title: d.title.trim(), sharedWith: d.private ? [] : d.sharedWith };
-    if (d.id) {
-      const { id, ...rest } = clean;
-      records.update(id!, rest);
-      announce(`Saved: ${clean.title}`, { tone: 'good' });
+    if (d.id && record) {
+      const diff = changed(record, clean);
+      if (Object.keys(diff).length === 0) {
+        onClose();
+        return;
+      }
+      const out = editRecordAs(me, { ...(record as LifeRecord) }, diff);
+      announce(out === 'held' ? `Sent to an adult to approve: ${clean.title}. Nothing changes until they do (simulated guardian control).` : `Saved: ${clean.title}`, { tone: 'good' });
     } else {
       records.create(clean);
       announce(clean.pendingApproval ? `Added: ${clean.title}. An adult will approve it (simulated).` : `Added: ${clean.title}`, { tone: 'good' });
@@ -59,7 +82,37 @@ export function RecordEditor({ hub, me, record, onClose }: { hub: Hub; me: Membe
     onClose();
   };
 
+  const holds = !!d.id && !!record && needsApproval(me, record as LifeRecord, { title: d.title });
   const showAmount = d.type === 'expense' || d.type === 'bill';
+  const showFiles = hub.capabilities.includes('attachments') || (d.attachments?.length ?? 0) > 0;
+
+  const addEntry = () => {
+    if (!entry.trim()) return;
+    set({ entries: [...(d.entries ?? []), { id: uid('ent'), text: entry.trim() }] });
+    setEntry('');
+  };
+
+  const addFiles = (e: ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = '';
+    if (!files.length) return;
+    Promise.all(
+      files.map(
+        (f) =>
+          new Promise<Attachment>((resolve) => {
+            const base: Attachment = { id: uid('att'), name: f.name, size: f.size, type: f.type || 'file', addedAt: new Date().toISOString(), addedBy: me.id };
+            if (!f.type.startsWith('image/') || f.size > PREVIEW_LIMIT) return resolve(base);
+            const reader = new FileReader();
+            reader.onload = () => resolve({ ...base, preview: String(reader.result) });
+            reader.onerror = () => resolve(base);
+            reader.readAsDataURL(f);
+          }),
+      ),
+    ).then((list) => {
+      set({ attachments: [...(d.attachments ?? []), ...list] });
+      setFileNote(`${list.length} file${list.length === 1 ? '' : 's'} attached. Save to keep ${list.length === 1 ? 'it' : 'them'}.`);
+    });
+  };
   const showRecurrence = ['event', 'reminder', 'routine', 'habit', 'bill', 'task'].includes(d.type);
 
   return (
@@ -84,7 +137,7 @@ export function RecordEditor({ hub, me, record, onClose }: { hub: Hub; me: Membe
               </Button>
               {canEdit && (
                 <Button variant="primary" onClick={save}>
-                  {d.id ? 'Save' : 'Add'}
+                  {d.id ? (holds ? 'Ask an adult to approve' : 'Save') : 'Add'}
                 </Button>
               )}
             </div>
@@ -98,6 +151,12 @@ export function RecordEditor({ hub, me, record, onClose }: { hub: Hub; me: Membe
             </p>
           )}
           {d.pendingApproval && <p className="rounded-input bg-elevated px-3 py-2 text-[13px] text-ink-strong">Waiting for an adult to approve (simulated guardian control).</p>}
+          {record?.pendingEdit && (
+            <p className="rounded-input bg-elevated px-3 py-2 text-[13px] text-ink-strong" data-testid="pending-edit">
+              A change is waiting for an adult to approve: {describeChanges(record as LifeRecord, record.pendingEdit.changes)}. Until then everyone sees the version below.
+            </p>
+          )}
+          {holds && <p className="text-xs text-muted">This belongs to {people.find((m) => m.id === d.ownerId)?.name ?? 'an adult'}. As a simulated child account, your changes wait for an adult to approve them.</p>}
           <Field label="Title" error={err} required>
             {(p) => <Input {...p} value={d.title} disabled={!canEdit} onChange={(e) => set({ title: e.target.value })} autoFocus={!d.id} />}
           </Field>
@@ -183,7 +242,58 @@ export function RecordEditor({ hub, me, record, onClose }: { hub: Hub; me: Membe
               )}
             </Field>
           )}
+          {d.type === 'collection' && (
+            <fieldset className="flex flex-col gap-2 rounded-input border border-line p-3">
+              <legend className="px-1 text-[13px] font-medium text-ink-strong">Items</legend>
+              {(d.entries ?? []).length === 0 && <p className="text-xs text-muted">No items yet.</p>}
+              <ul role="list" className="flex flex-col gap-1">
+                {(d.entries ?? []).map((x) => (
+                  <li key={x.id} className="flex items-center gap-2">
+                    <span className="flex-1">
+                      <Checkbox checked={!!x.done} disabled={!canEdit} label={x.text} onChange={(v) => set({ entries: (d.entries ?? []).map((y) => (y.id === x.id ? { ...y, done: v } : y)) })} />
+                    </span>
+                    {canEdit && <IconButton icon="close" label={`Remove ${x.text}`} onClick={() => set({ entries: (d.entries ?? []).filter((y) => y.id !== x.id) })} />}
+                  </li>
+                ))}
+              </ul>
+              {canEdit && (
+                <div className="flex gap-2">
+                  <Input aria-label="New item" placeholder="Add an item" value={entry} onChange={(e) => setEntry(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addEntry(); } }} className="flex-1" />
+                  <Button size="sm" icon="plus" onClick={addEntry} disabled={!entry.trim()}>
+                    Add
+                  </Button>
+                </div>
+              )}
+            </fieldset>
+          )}
           <Field label="Notes">{(p) => <Textarea {...p} rows={3} value={d.notes ?? ''} disabled={!canEdit} onChange={(e) => set({ notes: e.target.value })} />}</Field>
+          {showFiles && (
+            <fieldset className="flex flex-col gap-2 rounded-input border border-line p-3">
+              <legend className="flex items-center gap-2 px-1 text-[13px] font-medium text-ink-strong">
+                Files <SimulatedTag />
+              </legend>
+              <p className="text-xs text-muted">Stored in this browser only (simulated storage). Nothing is uploaded; small images keep a preview, other files keep their name and size.</p>
+              {(d.attachments ?? []).length > 0 && (
+                <ul role="list" className="flex flex-col gap-1">
+                  {(d.attachments ?? []).map((a) => (
+                    <li key={a.id} className="flex items-center gap-2 text-[13px]">
+                      {a.preview ? <img src={a.preview} alt="" className="h-8 w-8 rounded object-cover" /> : <span aria-hidden className="grid h-8 w-8 place-items-center rounded bg-elevated text-[10px] uppercase text-muted">{a.name.split('.').pop()?.slice(0, 4)}</span>}
+                      <span className="min-w-0 flex-1 truncate text-ink">{a.name}</span>
+                      <span className="text-xs text-muted">{kb(a.size)}</span>
+                      {canEdit && <IconButton icon="close" label={`Remove ${a.name}`} onClick={() => set({ attachments: (d.attachments ?? []).filter((x) => x.id !== a.id) })} />}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {canEdit && (
+                <label className="inline-flex w-fit cursor-pointer items-center gap-2 rounded-control border border-line px-3 py-1.5 text-[13px] font-medium text-ink hover:border-line-strong focus-within:outline focus-within:outline-2 focus-within:outline-accent">
+                  Attach files
+                  <input type="file" multiple className="sr-only" onChange={addFiles} aria-label="Attach files" />
+                </label>
+              )}
+              {fileNote && <p role="status" className="text-xs text-good-text">{fileNote}</p>}
+            </fieldset>
+          )}
 
           {isOwner && (
             <fieldset className="flex flex-col gap-2 rounded-input border border-line p-3">

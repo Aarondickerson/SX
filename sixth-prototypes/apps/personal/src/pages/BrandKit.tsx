@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Button, ConfirmDialog, Icon, Input, Segmented, Select, SixthWordmark, Status, cn, useAnnouncer } from '@px/design-system';
+import { Button, ConfirmDialog, Icon, Input, PermissionNote, Segmented, Select, SixthWordmark, Status, cn, useAnnouncer } from '@px/design-system';
 import { DEFAULT_KIT, FONT_LABEL, FONT_STACK, PRESETS, checkKit, kitCss, sameKit } from '../brand/brandkit';
-import { patch, usePersonal } from '../data/store';
+import { isAdult, kitOf, setKitFor, usePersonal } from '../data/store';
 import type { AiTone, BrandKit, FontChoice } from '../data/types';
 import { greeting } from '@px/prototype-data';
 import { useMe } from '../shell/PersonalShell';
@@ -13,20 +13,29 @@ const TONE_SAMPLE: Record<AiTone, string> = {
   warm: 'Good news — I spotted 6 dates in the newsletter. Want to check them with me before I add them?',
 };
 
-function ColorField({ label, value, onChange, help }: { label: string; value: string; onChange: (v: string) => void; help: string }) {
+const isHex = (v: string) => /^#[0-9a-f]{6}$/i.test(v);
+
+function ColorField({ label, value, onChange, help, disabled }: { label: string; value: string; onChange: (v: string) => void; help: string; disabled?: boolean }) {
   const id = `kit-${label.toLowerCase()}`;
+  const bad = !isHex(value);
   return (
     <div className="flex flex-col gap-1">
       <label htmlFor={id} className="text-[13px] font-medium text-ink-strong">
         {label}
       </label>
       <div className="flex items-center gap-2">
-        <input type="color" aria-label={`${label} colour picker`} value={/^#[0-9a-f]{6}$/i.test(value) ? value : '#000000'} onChange={(e) => onChange(e.target.value.toUpperCase())} className="h-10 w-12 shrink-0 cursor-pointer rounded-input border border-line bg-surface p-1" />
-        <Input id={id} value={value} onChange={(e) => onChange(e.target.value.trim())} className="h-10 min-w-0 flex-1 !px-2 font-mono text-[13px]" aria-describedby={`${id}-help`} />
+        <input type="color" aria-label={`${label} colour picker`} value={isHex(value) ? value : '#FFFFFF'} disabled={disabled} onChange={(e) => onChange(e.target.value.toUpperCase())} className="h-10 w-12 shrink-0 cursor-pointer rounded-input border border-line bg-surface p-1" />
+        <Input id={id} value={value} disabled={disabled} aria-invalid={bad || undefined} onChange={(e) => onChange(e.target.value.trim())} className={cn('h-10 min-w-0 flex-1 !px-2 font-mono text-[13px]', bad && 'border-bad')} aria-describedby={`${id}-help`} />
       </div>
-      <p id={`${id}-help`} className="text-xs text-muted">
-        {help}
-      </p>
+      {bad ? (
+        <p id={`${id}-help`} className="text-xs text-bad-text">
+          Enter a hex colour like #1D4ED8.
+        </p>
+      ) : (
+        <p id={`${id}-help`} className="text-xs text-muted">
+          {help}
+        </p>
+      )}
     </div>
   );
 }
@@ -37,8 +46,9 @@ function ColorField({ label, value, onChange, help }: { label: string; value: st
  */
 export function BrandKitPage() {
   const { announce } = useAnnouncer();
-  const saved = usePersonal((s) => s.brandKit);
   const me = useMe();
+  const saved = usePersonal((s) => kitOf(s, me.id));
+  const mayEdit = isAdult(me);
   const [d, setD] = useState<BrandKit>(saved);
   const [confirmReset, setConfirmReset] = useState(false);
   useEffect(() => setD(saved), [saved]);
@@ -56,11 +66,11 @@ export function BrandKitPage() {
       <PageHeader
         eyebrow="Brand kit"
         title="Make it yours"
-        intro="Choose colours, fonts and how Sixth sounds. Changes preview live; they apply across Personal only after you save. Status colours and the Sixth mark never change, so warnings always look like warnings."
+        intro="Choose colours, fonts and how Sixth sounds for your own account; other people in your household keep theirs. Changes preview live and apply only after you save. Status colours and the Sixth mark never change, so warnings always look like warnings."
         decisions={['P04-D03', 'P05-D05', 'P05-D03']}
         actions={
           <>
-            <Button variant="quiet" onClick={() => setConfirmReset(true)} disabled={sameKit(saved, DEFAULT_KIT) && !dirty}>
+            <Button variant="quiet" onClick={() => setConfirmReset(true)} disabled={!mayEdit || (sameKit(saved, DEFAULT_KIT) && !dirty)}>
               Reset to Sixth default
             </Button>
             <Button variant="quiet" disabled={!dirty} onClick={() => { setD(saved); announce('Changes discarded.'); }}>
@@ -68,9 +78,9 @@ export function BrandKitPage() {
             </Button>
             <Button
               variant="primary"
-              disabled={!dirty || !check.ok}
+              disabled={!mayEdit || !dirty || !check.ok}
               onClick={() => {
-                patch((s) => ({ ...s, brandKit: d }));
+                setKitFor(me.id, d);
                 announce(`Brand kit saved: ${d.name}.`, { tone: 'good' });
               }}
             >
@@ -79,6 +89,9 @@ export function BrandKitPage() {
           </>
         }
       />
+
+      {!mayEdit && <PermissionNote role="child (simulated)" what="Saving a brand kit" />}
+      {!mayEdit && <p className="-mt-2 text-[13px] text-muted">An adult in the household sets this account’s look (simulated guardian control). You can still try colours in the preview.</p>}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_1.1fr]">
         <div className="flex flex-col gap-6">
@@ -206,7 +219,7 @@ export function BrandKitPage() {
                   2 things on today. <a className="text-accent underline">See the week</a>
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  <button type="button" tabIndex={-1} className="h-9 rounded-control bg-accent-solid px-3 text-[13px] font-medium text-accent-on-solid">
+                  <button type="button" tabIndex={-1} className="h-9 rounded-control bg-accent-solid px-3 text-[13px] font-medium" style={{ color: '#FFFFFF' }}>
                     Apply
                   </button>
                   <button type="button" tabIndex={-1} className="h-9 rounded-control border border-line bg-surface px-3 text-[13px] text-ink">
@@ -242,7 +255,7 @@ export function BrandKitPage() {
         confirmLabel="Reset"
         onCancel={() => setConfirmReset(false)}
         onConfirm={() => {
-          patch((s) => ({ ...s, brandKit: { ...DEFAULT_KIT } }));
+          setKitFor(me.id, { ...DEFAULT_KIT });
           setD({ ...DEFAULT_KIT });
           setConfirmReset(false);
           announce('Brand kit reset to the Sixth default.', { tone: 'good' });

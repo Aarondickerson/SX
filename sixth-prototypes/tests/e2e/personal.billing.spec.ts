@@ -5,19 +5,19 @@ test.describe('Simulated billing controls', () => {
   test('all figures illustrative; trial start and cancel keep every record', async ({ page }) => {
     await demo(page, '/plan');
     await expect(page.getByText(/Illustrative — not a final price/).first()).toBeVisible();
-    const records = await page.evaluate(() => JSON.parse(localStorage.getItem('sixth.px.personal.v2.state')!).records.length);
+    const records = await page.evaluate(() => JSON.parse(localStorage.getItem('sixth.px.personal.v3.state')!).records.length);
     await page.getByRole('button', { name: 'Start 30-day trial' }).click();
     await expect(page.getByTestId('plan-tier')).toHaveText('Membership trial');
     await page.getByRole('button', { name: 'Cancel trial' }).click();
     await expect(page.getByRole('alertdialog')).toContainText(`All ${records} of your records`);
     await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel and keep my records' }).click();
     await expect(page.getByTestId('plan-tier')).toHaveText('Free');
-    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('sixth.px.personal.v2.state')!).records.length)).toBe(records);
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('sixth.px.personal.v3.state')!).records.length)).toBe(records);
   });
 
   test('allowance used up: Sixth is blocked with recovery; a prepaid top-up unblocks it; manual stays free', async ({ page }) => {
     await demo(page);
-    await patchState(page, 'return { ...s, plan: { ...s.plan, usedUnits: 200 } };');
+    await patchState(page, "return { ...s, plan: { ...s.plan, usage: [{ id: 'u_fix', at: new Date().toISOString(), label: 'Fixture', units: 200, cost: 200, paidFrom: 'allowance' }] } };");
     let panel = await ask(page, 'Spent $14 on lunch');
     await expect(panel).toContainText('Your complimentary allowance is used up');
     await expect(panel.getByRole('button', { name: 'Apply' })).toBeDisabled();
@@ -45,7 +45,7 @@ test.describe('Simulated billing controls', () => {
 
   test('pay as you go needs authorization and respects the monthly limit; high usage alerts', async ({ page }) => {
     await demo(page, '/plan');
-    await patchState(page, 'return { ...s, plan: { ...s.plan, usedUnits: 159, alertAt: 0.8 } };');
+    await patchState(page, "return { ...s, plan: { ...s.plan, alertAt: 0.8, usage: [{ id: 'u_fix', at: new Date().toISOString(), label: 'Fixture', units: 159, cost: 159, paidFrom: 'allowance' }] } };");
     await page.goto('/today');
     let panel = await ask(page, 'Spent $3 on parking');
     await panel.getByRole('button', { name: 'Apply' }).click();
@@ -53,7 +53,7 @@ test.describe('Simulated billing controls', () => {
     await page.getByRole('button', { name: /Notifications/ }).click();
     await expect(page.getByRole('region', { name: 'Notifications' })).toContainText('of your Sixth allowance');
 
-    await patchState(page, 'return { ...s, plan: { ...s.plan, usedUnits: 200 } };');
+    await patchState(page, "return { ...s, plan: { ...s.plan, usage: [{ id: 'u_fix', at: new Date().toISOString(), label: 'Fixture', units: 200, cost: 200, paidFrom: 'allowance' }] } };");
     await page.goto('/plan');
     await page.getByRole('switch', { name: 'Pay as you go' }).click();
     await expect(page.getByRole('alertdialog')).toContainText('no card details are collected');
@@ -62,7 +62,7 @@ test.describe('Simulated billing controls', () => {
     await page.getByLabel('Monthly limit').selectOption('500');
     panel = await ask(page, 'Spent $4 on snacks');
     await expect(panel).toContainText('Paid from: Pay as you go');
-    await patchState(page, 'return { ...s, plan: { ...s.plan, paygSpentCents: 500 } };');
+    await patchState(page, "return { ...s, plan: { ...s.plan, usage: [...s.plan.usage, { id: 'u_payg', at: new Date().toISOString(), label: 'Fixture', units: 500, cost: 500, paidFrom: 'payg' }] } };");
     panel = await ask(page, 'Spent $4 on snacks');
     await expect(panel).toContainText('over the monthly limit');
   });

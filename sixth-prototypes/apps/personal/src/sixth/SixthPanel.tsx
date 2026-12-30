@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Button, Checkbox, Icon, Input, Select, SimulatedTag, SixthAttribution, Status, Textarea, cn, useAnnouncer } from '@px/design-system';
 import { FailureCard, type Execution, type Failure, type Proposal, type RecoveryOption, type RequestContext } from '@px/intelligence-adapter';
 import { RISK_LABEL, type Actor } from '@px/shared-capabilities';
-import { applyCharge, decideCharge, money, usageRatio } from '../config/billing';
+import { applyCharge, decideCharge, money, units, usageRatio } from '../config/billing';
 import { LIBRARY } from '../config/library';
 import { personalIntelligence, personalScenarios, type ProposedHub, type ReviewItem } from '../config/intelligence';
 import { notify, patch, personalStore, usePersonal } from '../data/store';
@@ -132,20 +132,22 @@ export function HubsReview({ hubs, onChange }: { hubs: ProposedHub[]; onChange: 
   );
 }
 
+const HIDDEN_INPUTS = new Set(['items', 'hubs', 'billId', 'listId', 'hub', 'hubId', 'newHub', 'alreadyExists', 'distance']);
+
 function CostRow({ proposal }: { proposal: Proposal }) {
   const plan = usePersonal((s) => s.plan);
-  if (!proposal.cost) return <span className="text-muted">No charge</span>;
+  if (!proposal.cost || proposal.inputs.alreadyExists) return <span className="text-muted">No charge</span>;
   const d = decideCharge(plan, proposal.cost.units);
   return (
     <span>
-      <span className="font-mono tabular">{proposal.cost.display}</span> <span className="text-muted">· {proposal.cost.units} units · illustrative</span>
+      <span className="font-mono tabular">{proposal.cost.display}</span> <span className="text-muted">· {units(proposal.cost.units)} · illustrative</span>
       <br />
       {d.ok ? <span className="text-muted">Paid from: {d.label}</span> : <Status tone="warn">Needs a payment choice</Status>}
     </span>
   );
 }
 
-export function SixthPanel({ actor, context, request, suggestions, onClose }: { actor: Actor; context: RequestContext; request?: { text: string; nonce: number }; suggestions: string[]; onClose?: () => void }) {
+export function SixthPanel({ actor, context, request, suggestions, onClose, autoFocus }: { actor: Actor; context: RequestContext; request?: { text: string; nonce: number }; suggestions: string[]; onClose?: () => void; autoFocus?: boolean }) {
   const navigate = useNavigate();
   const { announce } = useAnnouncer();
   const adapter = personalIntelligence;
@@ -159,6 +161,10 @@ export function SixthPanel({ actor, context, request, suggestions, onClose }: { 
   const [step, setStep] = useState(0);
   const [last, setLast] = useState('');
   const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    if (autoFocus) inputRef.current?.focus();
+  }, [autoFocus]);
 
   async function run(req: string, capabilityId?: string) {
     setLast(req);
@@ -185,27 +191,29 @@ export function SixthPanel({ actor, context, request, suggestions, onClose }: { 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [request?.nonce]);
 
-  const charge = proposal?.cost ? decideCharge(plan, proposal.cost.units) : null;
+  const exists = !!proposal?.inputs.alreadyExists;
+  const charge = proposal?.cost && !exists ? decideCharge(plan, proposal.cost.units) : null;
   const items = proposal?.inputs.items as ReviewItem[] | undefined;
   const hubs = proposal?.inputs.hubs as ProposedHub[] | undefined;
   const nothingKept = (items && items.every((x) => !x.include)) || (hubs && hubs.every((h) => !h.include || !h.name.trim()));
 
   async function apply() {
-    if (!proposal) return;
+    if (!proposal || exists) return;
     if (charge && !charge.ok) return;
     setPhase('executing');
     setStep(1);
     const ex = await adapter.commit(proposal, { confirmed: true, actor });
     if (ex.status === 'succeeded') {
       setStep(3);
-      if (proposal.cost && charge?.ok) {
+      const noop = !!(ex.result as { noop?: boolean } | undefined)?.noop;
+      if (proposal.cost && charge?.ok && !noop) {
         const before = personalStore.getState().plan;
         const after = applyCharge(before, charge, proposal.cost.units, proposal.capability.label, `use_${Date.now().toString(36)}`);
         patch((s) => ({ ...s, plan: after }));
         if (usageRatio(before) < before.alertAt && usageRatio(after) >= after.alertAt)
           notify({ kind: 'usage', title: `You've used ${Math.round(usageRatio(after) * 100)}% of your Sixth allowance`, body: 'Add prepaid funds, set a limit, or keep doing things by hand — core planning stays free.', href: '/plan' });
       }
-      setDone(ex);
+      setDone(noop ? { ...ex, charged: null } : ex);
       setPhase('succeeded');
       setProposal(null);
       announce(ex.message, { tone: 'good' });
@@ -285,7 +293,7 @@ export function SixthPanel({ actor, context, request, suggestions, onClose }: { 
         </div>
       </form>
 
-      {phase === 'idle' && suggestions.length > 0 && (
+      {(phase === 'idle' || (phase === 'failed' && failure?.failure === 'ambiguous' && !failure.recovery.some((r) => r.id === 'choose'))) && suggestions.length > 0 && (
         <div>
           <div className="eyebrow mb-1.5">Try</div>
           <ul className="flex flex-col gap-1">
@@ -341,8 +349,14 @@ export function SixthPanel({ actor, context, request, suggestions, onClose }: { 
             <dl className="mt-3 divide-y divide-line">
               <Row label="Intent">{proposal.intent}</Row>
               <Row label="Context">{proposal.context.label}</Row>
+              {typeof proposal.inputs.hub === 'string' && (
+                <Row label="Lands in">
+                  {proposal.inputs.hub}
+                  {proposal.inputs.newHub ? <span className="text-muted"> · new Hub, created only if you apply</span> : null}
+                </Row>
+              )}
               {Object.entries(proposal.inputs)
-                .filter(([k, v]) => k !== 'items' && k !== 'hubs' && k !== 'billId' && v !== undefined && v !== '')
+                .filter(([k, v]) => !HIDDEN_INPUTS.has(k) && v !== undefined && v !== '')
                 .map(([k, v]) => (
                   <Row key={k} label={proposal.capability.inputs.find((i) => i.key === k)?.label ?? k}>
                     {typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v) ? dt.format(new Date(v)) : String(v)}
@@ -385,9 +399,15 @@ export function SixthPanel({ actor, context, request, suggestions, onClose }: { 
             <Button size="sm" variant="quiet" disabled={phase === 'executing'} onClick={() => { setProposal(null); setPhase('idle'); announce('Proposal discarded. Nothing changed.', { toast: false }); }}>
               Discard
             </Button>
-            <Button size="sm" variant="primary" onClick={apply} loading={phase === 'executing'} loadingLabel="Applying…" disabled={!!nothingKept || (charge !== null && !charge.ok)}>
-              {proposal.permissions.needsConfirmation ? 'Confirm and apply' : 'Apply'}
-            </Button>
+            {exists ? (
+              <Button size="sm" variant="primary" disabled>
+                Already set
+              </Button>
+            ) : (
+              <Button size="sm" variant="primary" onClick={apply} loading={phase === 'executing'} loadingLabel="Applying…" disabled={!!nothingKept || (charge !== null && !charge.ok)}>
+                {proposal.permissions.needsConfirmation ? 'Confirm and apply' : 'Apply'}
+              </Button>
+            )}
           </footer>
           {phase === 'executing' && (
             <ol aria-label="Execution status" className="border-t border-line px-4 py-2 text-[12.5px]">
@@ -429,7 +449,7 @@ export function SixthPanel({ actor, context, request, suggestions, onClose }: { 
               </ol>
               {done.charged && (
                 <div className="mt-1 text-xs text-muted">
-                  Used {done.charged.units} units ({money(done.charged.units)}, illustrative).{' '}
+                  Used {units(done.charged.units)} ({money(done.charged.units)}, illustrative).{' '}
                   <Link to="/plan" className="text-accent underline">
                     Usage
                   </Link>

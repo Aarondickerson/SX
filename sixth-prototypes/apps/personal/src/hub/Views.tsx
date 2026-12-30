@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { AgendaList, Checkbox, Icon, IconButton, MonthGrid, cn, dayKey } from '@px/design-system';
 import { isOverdue } from '@px/prototype-data';
-import { records, usePersonal } from '../data/store';
+import { editRecordAs, usePersonal } from '../data/store';
 import type { Hub, LifeRecord, Member } from '../data/types';
 import { CHECKABLE, TYPE_ICON, TYPE_LABEL, dayFmt, whenLabel } from './recordUi';
 
@@ -22,6 +22,8 @@ function Meta({ r, me }: { r: LifeRecord; me: Member }) {
   const name = useNames();
   const bits = [TYPE_LABEL[r.type], whenLabel(r)];
   if (r.amount !== undefined) bits.push(`$${r.amount.toFixed(2)}`);
+  if (r.type === 'collection') bits.push(`${(r.entries ?? []).filter((x) => x.done).length} of ${(r.entries ?? []).length} ticked`);
+  if (r.attachments?.length) bits.push(`${r.attachments.length} file${r.attachments.length === 1 ? '' : 's'}`);
   if (r.assigneeId) bits.push(name(r.assigneeId) ?? '');
   if (r.ownerId !== me.id) bits.push(`from ${name(r.ownerId)}`);
   return (
@@ -33,6 +35,7 @@ function Meta({ r, me }: { r: LifeRecord; me: Member }) {
         </span>
       )}
       {r.pendingApproval && <span className="text-warn-text">· Waiting for approval</span>}
+      {r.pendingEdit && <span className="text-warn-text">· Change waiting for approval</span>}
       {r.recurrence && r.recurrence !== 'none' && <span>· repeats {r.recurrence}</span>}
     </span>
   );
@@ -75,7 +78,7 @@ export function BoardView({ items, me, onOpen }: ViewProps) {
   const move = (r: LifeRecord, dir: -1 | 1) => {
     const i = STAGES.findIndex((s) => s.key === (r.stage ?? 'todo'));
     const next = STAGES[Math.min(2, Math.max(0, i + dir))].key;
-    records.update(r.id, { stage: next, done: next === 'done' });
+    editRecordAs(me, r, { stage: next, done: next === 'done' });
   };
   return (
     <div className="grid gap-3 md:grid-cols-3" role="region" aria-label="Board">
