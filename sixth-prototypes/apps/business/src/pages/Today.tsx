@@ -136,13 +136,14 @@ export function TodayPage() {
                 title="Today's schedule"
                 action={
                   <span className="flex items-center gap-2">
-                    <SimulatedTag>Practice system</SimulatedTag>
-                    <Link to="/schedule" className="text-sm font-medium text-accent underline-offset-2 hover:underline">
+                    <SimulatedTag className="hidden sm:inline-flex">Practice system</SimulatedTag>
+                    <Link to="/schedule" className="inline-flex min-h-9 items-center text-sm font-medium text-accent underline-offset-2 hover:underline">
                       Open
                     </Link>
                   </span>
                 }
               />
+              <p className="mt-1 text-xs text-muted sm:hidden">From the practice system (simulated)</p>
               <div className="mt-3">
                 <AgendaList
                   label="Today's schedule"
