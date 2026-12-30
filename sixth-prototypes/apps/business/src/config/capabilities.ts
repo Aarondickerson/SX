@@ -1,0 +1,71 @@
+import { createRegistry, type CapabilityContract } from '@px/shared-capabilities';
+
+/** Business capability set. Direct controls and Sixth both invoke these. */
+const contracts: CapabilityContract[] = [
+  {
+    id: 'business.task.create',
+    version: 1,
+    product: 'business',
+    label: 'Create follow-up',
+    summary: 'Adds a follow-up task with an owner and a due time.',
+    context: 'business',
+    risk: 'reversible',
+    surfaces: ['direct', 'intelligence'],
+    inputs: [
+      { key: 'title', label: 'Task', type: 'text', required: true },
+      { key: 'customer', label: 'Customer', type: 'text' },
+      { key: 'due', label: 'Due', type: 'datetime', required: true },
+    ],
+    requires: ['tasks.write'],
+    idempotent: true,
+    intelligenceCost: { units: 1, display: '$0.01' },
+  },
+  {
+    id: 'business.appointment.request',
+    version: 1,
+    product: 'business',
+    label: 'Request appointment',
+    summary: 'Sends an appointment request to the practice system. A request is not a booking.',
+    context: 'business',
+    risk: 'consequential',
+    surfaces: ['direct', 'intelligence'],
+    inputs: [
+      { key: 'customer', label: 'Customer', type: 'text', required: true },
+      { key: 'start', label: 'Requested time', type: 'datetime', required: true },
+    ],
+    requires: ['schedule.request'],
+    idempotent: true,
+    simulated: true,
+    intelligenceCost: { units: 2, display: '$0.02' },
+  },
+  {
+    id: 'business.report.summarize',
+    version: 1,
+    product: 'business',
+    label: 'Summarize this week',
+    summary: 'Drafts a plain-language summary from the basic report metrics.',
+    context: 'business',
+    risk: 'draft',
+    surfaces: ['intelligence'],
+    inputs: [],
+    requires: ['reports.read'],
+    idempotent: true,
+    intelligenceCost: { units: 3, display: '$0.03' },
+  },
+  {
+    id: 'business.campaign.publish',
+    version: 1,
+    product: 'business',
+    label: 'Publish campaign',
+    summary: 'Publishes a marketing campaign.',
+    context: 'business',
+    risk: 'consequential',
+    surfaces: ['direct', 'intelligence'],
+    inputs: [],
+    requires: ['campaigns.publish'],
+    idempotent: false,
+    deferred: { reason: 'Growth & marketing is outside the PX-01 Business slice.', phase: 'a later phase' },
+  },
+];
+
+export const businessRegistry = createRegistry(contracts);
