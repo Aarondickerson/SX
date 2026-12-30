@@ -1,12 +1,6 @@
 import type { IconName } from '@px/design-system';
-import type { HubKind } from '../data/types';
 
-export const HUB_ICON: Record<HubKind, IconName> = {
-  running: 'running',
-  household: 'household',
-  journal: 'journal',
-  money: 'wallet',
-};
+export { HUB_ICON } from './library';
 
 export interface PersonalNavItem {
   key: string;
@@ -15,11 +9,20 @@ export interface PersonalNavItem {
   icon: IconName;
 }
 
-/** Fixed places. Hubs are listed between Today and these, from the user's own data. */
+/** Fixed places. The user's own Hubs are listed between Today and these. */
 export const PLACES: PersonalNavItem[] = [
   { key: 'library', label: 'Library', to: '/library', icon: 'library' },
+  { key: 'follows', label: 'Follows', to: '/follows', icon: 'eye' },
+  { key: 'import', label: 'Import', to: '/import', icon: 'inbox' },
   { key: 'people', label: 'People & sharing', to: '/people', icon: 'users' },
-  { key: 'plan', label: 'Plan & usage', to: '/plan', icon: 'check' },
 ];
 
-export const SETTINGS: PersonalNavItem = { key: 'settings', label: 'Settings', to: '/settings', icon: 'admin' };
+export const ACCOUNT: PersonalNavItem[] = [
+  { key: 'brand', label: 'Brand kit', to: '/brand', icon: 'sparkle' },
+  { key: 'plan', label: 'Plan & usage', to: '/plan', icon: 'wallet' },
+  { key: 'settings', label: 'Settings', to: '/settings', icon: 'admin' },
+];
+
+export const PROTOTYPE: PersonalNavItem = { key: 'concepts', label: 'Compare concepts', to: '/concepts', icon: 'board' };
+
+export const ALL_PLACES = [...PLACES, ...ACCOUNT, PROTOTYPE];

@@ -1,0 +1,131 @@
+import { checkAccent, contrastRatio, hexToRgb, rgbToHex, type Rgb } from '@px/design-system';
+import type { BrandKit, FontChoice } from '../data/types';
+
+/**
+ * Governed personal brand kits (P04-D03, P05-D05). A kit may change the
+ * primary (buttons, links, active nav), secondary (tinted surfaces) and accent
+ * (markers and highlights) colours, fonts and Sixth's tone. Ink, surfaces,
+ * status colours and the Sixth dot are never skinnable.
+ */
+export const DEFAULT_KIT: BrandKit = {
+  presetId: 'sixth',
+  name: 'Sixth default',
+  primary: '#1D4ED8',
+  secondary: '#EAF0FF',
+  accent: '#1D4ED8',
+  heading: 'geist',
+  body: 'geist',
+  tone: 'calm',
+};
+
+export const PRESETS: BrandKit[] = [
+  DEFAULT_KIT,
+  { presetId: 'sage', name: 'Sage', primary: '#2F6B4F', secondary: '#E7F1EA', accent: '#3E8A66', heading: 'humanist', body: 'geist', tone: 'warm' },
+  { presetId: 'clay', name: 'Clay', primary: '#A2462A', secondary: '#F7EAE3', accent: '#C0602F', heading: 'serif', body: 'geist', tone: 'warm' },
+  { presetId: 'plum', name: 'Plum', primary: '#6B3FA0', secondary: '#F1EAF8', accent: '#8A5CC2', heading: 'geist', body: 'geist', tone: 'calm' },
+  { presetId: 'ink', name: 'Ink', primary: '#2B2B33', secondary: '#ECECE8', accent: '#4A4A55', heading: 'mono', body: 'geist', tone: 'direct' },
+];
+
+export const FONT_STACK: Record<FontChoice, string> = {
+  geist: "'Geist', 'IBM Plex Sans', system-ui, sans-serif",
+  humanist: "'Avenir Next', 'Segoe UI', 'Helvetica Neue', system-ui, sans-serif",
+  serif: "'Iowan Old Style', 'Palatino Linotype', Georgia, serif",
+  mono: "'Geist Mono', ui-monospace, monospace",
+};
+
+export const FONT_LABEL: Record<FontChoice, string> = {
+  geist: 'Geist (Sixth)',
+  humanist: 'Humanist sans (system)',
+  serif: 'Serif (system)',
+  mono: 'Geist Mono',
+};
+
+const mix = (a: Rgb, b: Rgb, t: number): Rgb => [0, 1, 2].map((i) => Math.round(a[i] + (b[i] - a[i]) * t)) as Rgb;
+
+/** Darkens (light theme) or lightens (dark theme) until the colour reads 4.5:1 as text. */
+export function nearestAccessible(hex: string, theme: 'light' | 'dark'): string {
+  const rgb = hexToRgb(hex);
+  if (!rgb) return theme === 'light' ? DEFAULT_KIT.primary : '#6FA8FF';
+  const target: Rgb = theme === 'light' ? [0, 0, 0] : [255, 255, 255];
+  for (let t = 0; t <= 1.0001; t += 0.02) {
+    const c = rgbToHex(mix(rgb, target, t));
+    if (checkAccent(c, theme).ok) return c;
+  }
+  return theme === 'light' ? DEFAULT_KIT.primary : '#6FA8FF';
+}
+
+export interface KitCheck {
+  ok: boolean;
+  problems: string[];
+  /** Suggested replacements that pass, keyed by field. */
+  fixes: Partial<Record<'primary' | 'secondary' | 'accent', string>>;
+}
+
+/** Accessibility safeguards: a kit can only be saved when every colour meets WCAG AA in its role. */
+export function checkKit(kit: BrandKit): KitCheck {
+  const problems: string[] = [];
+  const fixes: KitCheck['fixes'] = {};
+  const p = checkAccent(kit.primary, 'light');
+  if (!p.ok) {
+    problems.push(`Primary: ${p.problems.join(' ')}`);
+    fixes.primary = nearestAccessible(kit.primary, 'light');
+  }
+  const a = contrastRatio(kit.accent, '#FFFFFF');
+  if (a < 3) {
+    problems.push(`Accent markers read ${a}:1 on white; they need 3:1 to be seen.`);
+    fixes.accent = nearestAccessible(kit.accent, 'light');
+  }
+  const s = contrastRatio('#101013', kit.secondary);
+  if (s < 7) {
+    problems.push(`Text on the secondary tint reads ${s}:1; it needs 7:1 because body text sits on it.`);
+    fixes.secondary = rgbToHex(mix(hexToRgb(kit.secondary) ?? [255, 255, 255], [255, 255, 255], 0.6));
+  }
+  if (!hexToRgb(kit.primary) || !hexToRgb(kit.secondary) || !hexToRgb(kit.accent)) problems.push('Colours must be hex values like #1D4ED8.');
+  return { ok: problems.length === 0, problems, fixes };
+}
+
+const triplet = (hex: string) => (hexToRgb(hex) ?? [0, 0, 0]).join(' ');
+
+/** CSS custom properties for a kit, per theme. Dark values are derived so they stay readable. */
+export function kitVariables(kit: BrandKit): { light: Record<string, string>; dark: Record<string, string>; fonts: Record<string, string> } {
+  const primary = hexToRgb(kit.primary) ?? [29, 78, 216];
+  const darkAccent = nearestAccessible(rgbToHex(mix(primary, [255, 255, 255], 0.35)), 'dark');
+  const darkSolid = rgbToHex(mix(primary, [255, 255, 255], 0.08));
+  const solidOk = contrastRatio('#FFFFFF', darkSolid) >= 4.5 ? darkSolid : kit.primary;
+  const secondaryDark = rgbToHex(mix(hexToRgb(kit.secondary) ?? [234, 240, 255], [18, 18, 20], 0.86));
+  return {
+    light: {
+      '--accent': triplet(kit.primary),
+      '--accent-solid': triplet(kit.primary),
+      '--accent-hover': triplet(rgbToHex(mix(primary, [0, 0, 0], 0.18))),
+      '--accent-subtle': triplet(kit.secondary),
+      '--px-highlight': triplet(kit.accent),
+    },
+    dark: {
+      '--accent': triplet(darkAccent),
+      '--accent-solid': triplet(solidOk),
+      '--accent-hover': triplet(kit.primary),
+      '--accent-subtle': triplet(secondaryDark),
+      '--px-highlight': triplet(nearestAccessible(kit.accent, 'dark')),
+    },
+    fonts: { '--px-font-heading': FONT_STACK[kit.heading], '--px-font-body': FONT_STACK[kit.body] },
+  };
+}
+
+const block = (vars: Record<string, string>) =>
+  Object.entries(vars)
+    .map(([k, v]) => `${k}: ${v};`)
+    .join(' ');
+
+/** Stylesheet text for a kit, optionally scoped to a preview container. */
+export function kitCss(kit: BrandKit, scope?: string): string {
+  const v = kitVariables(kit);
+  if (scope) {
+    return `${scope}{${block(v.light)} ${block(v.fonts)}} html[data-theme='dark'] ${scope}{${block(v.dark)}}`;
+  }
+  return `html[data-theme='light']{${block(v.light)}} html[data-theme='dark']{${block(v.dark)}} html{${block(v.fonts)}}`;
+}
+
+export function sameKit(a: BrandKit, b: BrandKit): boolean {
+  return (['primary', 'secondary', 'accent', 'heading', 'body', 'tone'] as const).every((k) => a[k] === b[k]);
+}
