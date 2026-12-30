@@ -65,4 +65,23 @@ describe('collection', () => {
     expect(again.id).toBe(first.id);
     expect(createLocalStore<S>({ app: 'personal', version: 1, seed }).getState().items).toHaveLength(2);
   });
+
+  it('reports a full storage and, with roll-back, keeps the screen on the last saved state', () => {
+    const roll = createLocalStore<S>({ app: 'personal', version: 1, seed, onWriteFailure: 'roll-back' });
+    const keep = createLocalStore<S>({ app: 'business', version: 1, seed });
+    const quota = new DOMException('full', 'QuotaExceededError');
+    const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw quota;
+    });
+    roll.setState((s) => ({ items: [...s.items, { id: 'big', title: 'Big' }] }));
+    keep.setState((s) => ({ items: [...s.items, { id: 'big', title: 'Big' }] }));
+    expect(roll.lastWriteError()).toBe('quota');
+    expect(roll.getState().items.map((i) => i.id)).toEqual(['a']);
+    expect(keep.lastWriteError()).toBe('quota');
+    expect(keep.getState().items.map((i) => i.id)).toEqual(['a', 'big']);
+    spy.mockRestore();
+    roll.setState((s) => ({ items: [...s.items, { id: 'small', title: 'Small' }] }));
+    expect(roll.lastWriteError()).toBeNull();
+    expect(createLocalStore<S>({ app: 'personal', version: 1, seed }).getState().items.map((i) => i.id)).toEqual(['a', 'small']);
+  });
 });

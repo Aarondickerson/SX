@@ -111,3 +111,155 @@
   --radius-card: 14px;
   --radius-glass: 18px;
 }
+
+/* SX-DS-01 spacing. 4 px base, 8 px rhythm. Figma "Sixth Library" names
+   4 8 12 16 24 32 and "SX Spacing" adds 48; 20 40 64 80 96 are code-first
+   until the Figma library carries them. Nothing off this scale. */
+:root {
+  --space-0: 0px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+  --space-24: 96px;
+
+  /* Semantic layout tokens. Roles follow the founder layout guide video:
+     8 micro, 16 component gap, 24 card padding, 32 section gap, 40 structural
+     (page header / tabs to content). The defaults reproduce today's apps exactly
+     (44/36 px controls), so nothing moves until a surface opts into a
+     DensityProvider. */
+  --page-margin: var(--space-4);
+  --gap-section: var(--space-6);
+  --gap-component: var(--space-4);
+  --card-pad: var(--space-4);
+  --icon-label: var(--space-2);
+  --gap-micro: var(--space-2);
+  --gap-structural: var(--space-8);
+  --grid-gutter: var(--space-4);
+  --control-h: 44px;
+  --control-h-sm: 36px;
+  --row-h: 44px;
+  --title-size: 28px;
+  --title-line: 34px;
+
+  --nav-w: 248px;
+  --nav-w-collapsed: 64px;
+  --panel-w: 360px;
+  --topbar-h: 56px;
+  --bottombar-h: 64px;
+  --content-max: 1200px;
+  --reading-max: 720px;
+
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+
+  /* Type scale, from the Figma "Sixth Library" foundations specimen (Geist). */
+  --type-display: 60px;
+  --type-display-line: 64px;
+  --type-h1: 40px;
+  --type-h1-line: 46px;
+  --type-h2: 28px;
+  --type-h2-line: 34px;
+  --type-h3: 20px;
+  --type-h3-line: 26px;
+  --type-body: 15px;
+  --type-body-line: 22px;
+  --type-caption: 13px;
+  --type-caption-line: 18px;
+  --type-micro: 11px;
+  --type-micro-line: 14px;
+}
+@media (min-width: 768px) {
+  :root {
+    --page-margin: var(--space-6);
+    --card-pad: var(--space-5);
+  }
+}
+@media (min-width: 1024px) {
+  :root {
+    --page-margin: var(--space-8);
+    --gap-section: var(--space-8);
+    --gap-structural: var(--space-10);
+  }
+}
+
+/* Density modes (SX-DS-01 §5). Comfortable is the reference density and
+   carries the founder video's roles exactly (8 / 16 / 24 / 32 / 40). Compact
+   and spacious step one notch along the same scale. Desktop controls follow the
+   directive (~40 px). Below 768 px or on coarse pointers every mode keeps
+   ≥44 px targets (D04). */
+[data-density='compact'] {
+  --gap-micro: var(--space-1);
+  --gap-component: var(--space-3);
+  --card-pad: var(--space-4);
+  --gap-section: var(--space-6);
+  --gap-structural: var(--space-8);
+  --grid-gutter: var(--space-3);
+  --control-h: 32px;
+  --control-h-sm: 32px;
+  --row-h: 40px;
+  --title-size: var(--type-h2);
+  --title-line: var(--type-h2-line);
+}
+[data-density='comfortable'] {
+  --gap-micro: var(--space-2);
+  --gap-component: var(--space-4);
+  --card-pad: var(--space-6);
+  --gap-section: var(--space-8);
+  --gap-structural: var(--space-10);
+  --grid-gutter: var(--space-4);
+  --control-h: 40px;
+  --control-h-sm: 32px;
+  --row-h: 48px;
+  --title-size: var(--type-h2);
+  --title-line: var(--type-h2-line);
+}
+[data-density='spacious'] {
+  --gap-micro: var(--space-3);
+  --gap-component: var(--space-6);
+  --card-pad: var(--space-6);
+  --gap-section: var(--space-12);
+  --gap-structural: var(--space-16);
+  --grid-gutter: var(--space-6);
+  --control-h: 48px;
+  --control-h-sm: 40px;
+  --row-h: 56px;
+  --title-size: var(--type-h1);
+  --title-line: var(--type-h1-line);
+}
+@media (max-width: 767px), (pointer: coarse) {
+  /* Touch floor outside any provider too (portals, the Lab's Components page). */
+  :root {
+    --control-h-sm: 44px;
+  }
+  [data-density] {
+    --control-h: 48px;
+    --control-h-sm: 44px;
+    --row-h: 48px;
+  }
+  [data-density='spacious'] {
+    --title-size: var(--type-h2);
+    --title-line: var(--type-h2-line);
+  }
+}
+@media (max-width: 767px) {
+  [data-density] {
+    --card-pad: var(--space-4);
+    --gap-structural: var(--space-8);
+  }
+}
+
+/* One card title style (founder video): 15/22 semibold, on the Figma body size. */
+:root {
+  --type-card-title: var(--type-body);
+  --type-card-title-line: var(--type-body-line);
+}

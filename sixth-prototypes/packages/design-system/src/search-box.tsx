@@ -81,7 +81,7 @@ export function SearchBox({ query, placeholder = 'Search' }: { query: (q: string
             setOpen(false);
           }
         }}
-        className="h-10 w-full rounded-full border border-line bg-surface pl-9 pr-14 text-sm text-ink placeholder:text-muted focus:outline-none focus-visible:outline-2 focus-visible:outline-accent"
+        className="h-control w-full rounded-full border border-line bg-surface pl-9 pr-14 text-sm text-ink placeholder:text-muted focus:outline-none focus-visible:outline-2 focus-visible:outline-accent"
       />
       <span className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 sm:block">
         <Kbd>/</Kbd>

@@ -43,7 +43,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       className={cn(
         'inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-control font-medium transition-colors duration-quick ease-standard',
         'disabled:cursor-not-allowed disabled:border-transparent disabled:bg-elevated disabled:text-muted',
-        size === 'sm' ? 'h-9 min-w-9 px-3 text-[13px]' : 'h-11 min-w-11 px-4 text-sm',
+        size === 'sm' ? 'h-control-sm min-w-control-sm px-3 text-[13px]' : 'h-control min-w-control px-4 text-sm',
         buttonVariants[variant],
         className,
       )}
@@ -66,7 +66,7 @@ export const IconButton = forwardRef<
       type={type}
       aria-label={label}
       className={cn(
-        'relative inline-flex h-11 w-11 items-center justify-center rounded-control text-ink-strong transition-colors duration-quick hover:bg-elevated',
+        'relative inline-flex h-control w-control items-center justify-center rounded-control text-ink-strong transition-colors duration-quick hover:bg-elevated',
         active && 'bg-accent-subtle text-accent',
         className,
       )}
@@ -133,7 +133,7 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
   return (
     <input
       ref={ref}
-      className={cn(inputBase, 'h-11', rest['aria-invalid'] ? 'border-bad' : 'border-line-strong', className)}
+      className={cn(inputBase, 'h-control', rest['aria-invalid'] ? 'border-bad' : 'border-line-strong', className)}
       {...rest}
     />
   );
@@ -158,7 +158,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSel
   ref,
 ) {
   return (
-    <select ref={ref} className={cn(inputBase, 'h-11 border-line-strong pr-8', className)} {...rest}>
+    <select ref={ref} className={cn(inputBase, 'h-control border-line-strong pr-8', className)} {...rest}>
       {children}
     </select>
   );
@@ -178,8 +178,8 @@ export function Checkbox({
   disabled?: boolean;
 }) {
   return (
-    <label className={cn('inline-flex min-h-11 cursor-pointer items-center gap-2.5 text-sm', disabled && 'cursor-not-allowed opacity-60')}>
-      <span className="relative inline-flex h-5 w-5 items-center justify-center">
+    <label className={cn('inline-flex min-h-control cursor-pointer items-center gap-2.5 text-sm max-md:min-w-control-sm', disabled && 'cursor-not-allowed opacity-60')}>
+      <span className="relative inline-flex h-5 w-5 items-center justify-center max-md:h-6 max-md:w-6">
         <input
           type="checkbox"
           className="peer absolute inset-0 m-0 cursor-pointer appearance-none rounded-[5px] border border-line-strong bg-surface checked:border-accent-solid checked:bg-accent-solid"
@@ -207,7 +207,7 @@ export function Toggle({
 }) {
   const id = useId();
   return (
-    <div className="flex min-h-11 items-center justify-between gap-4">
+    <div className="flex min-h-control items-center justify-between gap-4">
       <div>
         <div id={`${id}-l`} className="text-sm font-medium text-ink">
           {label}
@@ -220,17 +220,22 @@ export function Toggle({
         aria-checked={checked}
         aria-labelledby={`${id}-l`}
         onClick={() => onChange(!checked)}
-        className={cn(
-          'relative h-6 w-10 shrink-0 rounded-full border transition-colors duration-quick',
-          checked ? 'border-accent-solid bg-accent-solid' : 'border-line-strong bg-elevated',
-        )}
+        className="inline-flex h-control min-w-control shrink-0 items-center justify-center rounded-full"
       >
         <span
+          aria-hidden="true"
           className={cn(
-            'absolute top-0.5 h-[18px] w-[18px] rounded-full bg-surface shadow transition-transform duration-quick',
-            checked ? 'translate-x-[18px]' : 'translate-x-0.5',
+            'relative h-6 w-10 rounded-full border transition-colors duration-quick',
+            checked ? 'border-accent-solid bg-accent-solid' : 'border-line-strong bg-elevated',
           )}
-        />
+        >
+          <span
+            className={cn(
+              'absolute left-0 top-0.5 h-[18px] w-[18px] rounded-full bg-surface shadow transition-transform duration-quick',
+              checked ? 'translate-x-[18px]' : 'translate-x-0.5',
+            )}
+          />
+        </span>
       </button>
     </div>
   );
@@ -310,7 +315,7 @@ export function Segmented<T extends string>({
             aria-checked={on}
             onClick={() => onChange(o.value)}
             className={cn(
-              'inline-flex h-9 items-center gap-1.5 rounded-[8px] px-3 text-[13px] font-medium transition-colors duration-quick',
+              'inline-flex h-control-sm items-center gap-1.5 rounded-[8px] px-3 text-[13px] font-medium transition-colors duration-quick',
               on ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink',
             )}
           >

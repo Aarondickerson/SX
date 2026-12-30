@@ -50,11 +50,11 @@ export function SixthWordmark({ className }: { className?: string }) {
   );
 }
 
-/** "Sixth" attribution for intelligence output (D04: always attributed, "Sixth" + dot). */
+/** "Sixth" attribution for intelligence output (D04: always attributed, "Sixth" + dot). Uses the Sixth colour, never the tenant accent. */
 export function SixthAttribution({ className }: { className?: string }) {
   return (
-    <span className={cn('inline-flex items-center gap-1.5 text-xs font-medium text-accent', className)}>
-      <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
+    <span className={cn('inline-flex items-center gap-1.5 text-xs font-medium text-[rgb(var(--sixth-dot))]', className)}>
+      <span className="h-1.5 w-1.5 rounded-full bg-[rgb(var(--sixth-dot))]" aria-hidden="true" />
       Sixth
     </span>
   );
