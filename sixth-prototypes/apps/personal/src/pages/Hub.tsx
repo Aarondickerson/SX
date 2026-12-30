@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
-import { Avatar, Button, Checkbox, EmptyState, Icon, Input, Segmented, Select, useAnnouncer } from '@px/design-system';
+import { Avatar, Button, Checkbox, EmptyState, Grid, GridItem, Icon, Input, Page, Segmented, Select, useAnnouncer } from '@px/design-system';
 import { HUB_ICON, libraryEntry, recordTypesFor, viewsFor } from '../config/library';
 import { canSeeHub, editRecordAs, hubs, records, usePersonal, visibleTo } from '../data/store';
 import type { LifeRecord, RecordType, ViewKind } from '../data/types';
@@ -9,7 +9,6 @@ import { RecordEditor, blankRecord } from '../hub/RecordEditor';
 import { TYPE_LABEL, fromLocalInput } from '../hub/recordUi';
 import { AgendaView, BoardView, CalendarView, ListView, WidgetView } from '../hub/Views';
 import { useMe, useVisibleHubs } from '../shell/PersonalShell';
-import { Page } from '../ui/Page';
 
 const VIEW_ICON = { list: 'list', board: 'board', calendar: 'calendar', agenda: 'agenda', widget: 'widget' } as const;
 
@@ -97,16 +96,16 @@ export function HubPage() {
   const View = { list: ListView, board: BoardView, calendar: CalendarView, agenda: AgendaView, widget: WidgetView }[view];
 
   return (
-    <Page wide>
+    <Page>
       <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div className="flex items-start gap-3">
-          <span className="mt-1 flex h-11 w-11 items-center justify-center rounded-card bg-accent-subtle">
+          <span className="mt-1 flex size-12 shrink-0 items-center justify-center rounded-card bg-accent-subtle">
             <Icon name={HUB_ICON[hub.template]} size={22} className="text-accent" />
           </span>
           <div>
             <p className="eyebrow">{hub.context === 'household' ? 'Household Hub' : 'Personal Hub'}</p>
-            <h1 className="text-[30px] font-semibold leading-[1.1] tracking-[-0.03em] text-ink">{hub.name}</h1>
-            <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
+            <h1 className="text-title text-ink">{hub.name}</h1>
+            <div className="mt-1 flex flex-wrap items-center gap-2 text-caption text-muted">
               {hub.context === 'household' ? (
                 <span className="flex items-center gap-1" aria-label={`Shared with ${members.map((m) => m.name).join(', ')}`}>
                   {members.slice(0, 4).map((m) => (
@@ -145,48 +144,68 @@ export function HubPage() {
             options={views.map((v) => ({ value: v, label: VIEW_LABEL[v], icon: VIEW_ICON[v] }))}
           />
         </div>
-        <div className="flex flex-wrap items-center gap-2" role="search" aria-label="Filter records">
-          <Input aria-label="Search this Hub" placeholder="Search this Hub" value={q} onChange={(e) => setQ(e.target.value)} className="h-10 sm:!w-[220px]" />
-          <Select aria-label="Type" value={type} onChange={(e) => setType(e.target.value as RecordType)} className="h-10 !w-[150px]">
-            <option value="">All types</option>
-            {Array.from(new Set([...types, ...inHub.map((r) => r.type)])).map((t) => (
-              <option key={t} value={t}>
-                {TYPE_LABEL[t]}
-              </option>
-            ))}
-          </Select>
-          {hub.capabilities.includes('assignments') && (
-            <Select aria-label="Responsible" value={who} onChange={(e) => setWho(e.target.value)} className="h-10 !w-[150px]">
-              <option value="">Anyone</option>
-              {members.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name.split(' ')[0]}
-                </option>
-              ))}
-            </Select>
-          )}
-          <Checkbox checked={showDone} onChange={setShowDone} label="Show done" />
-          {filtered && (
-            <Button size="sm" variant="quiet" onClick={() => { setQ(''); setType(''); setShowDone(true); setWho(''); }}>
-              Clear filters
-            </Button>
-          )}
+        <div role="search" aria-label="Filter records">
+          <Grid>
+            <GridItem span={{ sm: 4, md: 4, lg: 4 }}>
+              <Input aria-label="Search this Hub" placeholder="Search this Hub" value={q} onChange={(e) => setQ(e.target.value)} />
+            </GridItem>
+            <GridItem span={{ sm: hub.capabilities.includes('assignments') ? 2 : 4, md: 2, lg: 2 }}>
+              <Select aria-label="Type" value={type} onChange={(e) => setType(e.target.value as RecordType)}>
+                <option value="">All types</option>
+                {Array.from(new Set([...types, ...inHub.map((r) => r.type)])).map((t) => (
+                  <option key={t} value={t}>
+                    {TYPE_LABEL[t]}
+                  </option>
+                ))}
+              </Select>
+            </GridItem>
+            {hub.capabilities.includes('assignments') && (
+              <GridItem span={{ sm: 2, md: 2, lg: 2 }}>
+                <Select aria-label="Responsible" value={who} onChange={(e) => setWho(e.target.value)}>
+                  <option value="">Anyone</option>
+                  {members.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.name.split(' ')[0]}
+                    </option>
+                  ))}
+                </Select>
+              </GridItem>
+            )}
+            <GridItem span={{ sm: 4, md: 8, lg: 4 }} className="flex flex-wrap items-center gap-2">
+              <Checkbox checked={showDone} onChange={setShowDone} label="Show done" />
+              {filtered && (
+                <Button size="sm" variant="quiet" onClick={() => { setQ(''); setType(''); setShowDone(true); setWho(''); }}>
+                  Clear filters
+                </Button>
+              )}
+            </GridItem>
+          </Grid>
         </div>
       </div>
 
-      <form onSubmit={addQuick} className="flex flex-wrap items-end gap-2 rounded-card border border-dashed border-line p-3" aria-label="Quick add">
-        <Input aria-label="New item title" placeholder={`Add to ${hub.name}…`} value={quick.title} onChange={(e) => setQuick({ ...quick, title: e.target.value })} className="h-10 min-w-[180px] flex-1" />
-        <Select aria-label="New item type" value={quick.type || types[0]} onChange={(e) => setQuick({ ...quick, type: e.target.value as RecordType })} className="h-10 !w-[140px]">
-          {types.map((t) => (
-            <option key={t} value={t}>
-              {TYPE_LABEL[t]}
-            </option>
-          ))}
-        </Select>
-        <Input aria-label="New item date" type="datetime-local" value={quick.date} onChange={(e) => setQuick({ ...quick, date: e.target.value })} className="h-10 sm:!w-[210px]" />
-        <Button type="submit" size="sm" icon="plus" disabled={!quick.title.trim()}>
-          Add
-        </Button>
+      <form onSubmit={addQuick} className="rounded-card border border-dashed border-line p-3" aria-label="Quick add">
+        <Grid>
+          <GridItem span={{ sm: 4, md: 8, lg: 5 }}>
+            <Input aria-label="New item title" placeholder={`Add to ${hub.name}…`} value={quick.title} onChange={(e) => setQuick({ ...quick, title: e.target.value })} />
+          </GridItem>
+          <GridItem span={{ sm: 4, md: 3, lg: 2 }}>
+            <Select aria-label="New item type" value={quick.type || types[0]} onChange={(e) => setQuick({ ...quick, type: e.target.value as RecordType })}>
+              {types.map((t) => (
+                <option key={t} value={t}>
+                  {TYPE_LABEL[t]}
+                </option>
+              ))}
+            </Select>
+          </GridItem>
+          <GridItem span={{ sm: 4, md: 3, lg: 3 }}>
+            <Input aria-label="New item date" type="datetime-local" value={quick.date} onChange={(e) => setQuick({ ...quick, date: e.target.value })} />
+          </GridItem>
+          <GridItem span={{ sm: 4, md: 2, lg: 2 }} className="flex items-center">
+            <Button type="submit" icon="plus" className="w-full" disabled={!quick.title.trim()}>
+              Add
+            </Button>
+          </GridItem>
+        </Grid>
       </form>
 
       <p className="sr-only" aria-live="polite">

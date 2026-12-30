@@ -1,4 +1,5 @@
-import { checkAccent, contrastRatio, hexToRgb, rgbToHex, type Rgb } from '@px/design-system';
+import type { CSSProperties } from 'react';
+import { accentStyle, checkAccent, contrastRatio, hexToRgb, rgbToHex, type AccentSet, type Rgb } from '@px/design-system';
 import type { BrandKit, FontChoice } from '../data/types';
 
 /**
@@ -117,28 +118,32 @@ export function checkKit(kit: BrandKit): KitCheck {
 
 const triplet = (hex: string) => (hexToRgb(hex) ?? [0, 0, 0]).join(' ');
 
+/** The kit's skinnable accent group, light and dark, in the shared design-system shape. */
+export function kitAccent(kit: BrandKit): AccentSet {
+  const primary = hexToRgb(kit.primary) ?? [29, 78, 216];
+  const darkSolid = rgbToHex(mix(primary, [255, 255, 255], 0.08));
+  return {
+    accent: kit.primary,
+    solid: kit.primary,
+    hover: rgbToHex(mix(primary, [0, 0, 0], 0.18)),
+    subtle: kit.secondary,
+    dark: {
+      accent: nearestAccessible(rgbToHex(mix(primary, [255, 255, 255], 0.35)), 'dark'),
+      solid: contrastRatio('#FFFFFF', darkSolid) >= 4.5 ? darkSolid : kit.primary,
+      hover: kit.primary,
+      subtle: rgbToHex(mix(hexToRgb(kit.secondary) ?? [234, 240, 255], [18, 18, 20], 0.86)),
+    },
+  };
+}
+
+const asVars = (style: CSSProperties) => style as Record<string, string>;
+
 /** CSS custom properties for a kit, per theme. Dark values are derived so they stay readable. */
 export function kitVariables(kit: BrandKit): { light: Record<string, string>; dark: Record<string, string>; fonts: Record<string, string> } {
-  const primary = hexToRgb(kit.primary) ?? [29, 78, 216];
-  const darkAccent = nearestAccessible(rgbToHex(mix(primary, [255, 255, 255], 0.35)), 'dark');
-  const darkSolid = rgbToHex(mix(primary, [255, 255, 255], 0.08));
-  const solidOk = contrastRatio('#FFFFFF', darkSolid) >= 4.5 ? darkSolid : kit.primary;
-  const secondaryDark = rgbToHex(mix(hexToRgb(kit.secondary) ?? [234, 240, 255], [18, 18, 20], 0.86));
+  const set = kitAccent(kit);
   return {
-    light: {
-      '--accent': triplet(kit.primary),
-      '--accent-solid': triplet(kit.primary),
-      '--accent-hover': triplet(rgbToHex(mix(primary, [0, 0, 0], 0.18))),
-      '--accent-subtle': triplet(kit.secondary),
-      '--px-highlight': triplet(kit.accent),
-    },
-    dark: {
-      '--accent': triplet(darkAccent),
-      '--accent-solid': triplet(solidOk),
-      '--accent-hover': triplet(kit.primary),
-      '--accent-subtle': triplet(secondaryDark),
-      '--px-highlight': triplet(nearestAccessible(kit.accent, 'dark')),
-    },
+    light: { ...asVars(accentStyle(set, 'light')), '--px-highlight': triplet(kit.accent) },
+    dark: { ...asVars(accentStyle(set, 'dark')), '--px-highlight': triplet(nearestAccessible(kit.accent, 'dark')) },
     fonts: { '--px-font-heading': FONT_STACK[kit.heading], '--px-font-body': FONT_STACK[kit.body] },
   };
 }

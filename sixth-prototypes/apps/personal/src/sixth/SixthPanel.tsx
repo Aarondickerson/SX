@@ -1,26 +1,17 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, Checkbox, Icon, Input, Select, SimulatedTag, SixthAttribution, Status, Textarea, cn, useAnnouncer } from '@px/design-system';
-import { FailureCard, type Execution, type Failure, type Proposal, type RecoveryOption, type RequestContext } from '@px/intelligence-adapter';
-import { RISK_LABEL, type Actor } from '@px/shared-capabilities';
+import { Button, Checkbox, Icon, Input, Select, SimulatedTag, Status, Textarea, cn, useAnnouncer } from '@px/design-system';
+import { FailureCard, ProposalCard, ProposalRow, type Execution, type Failure, type Proposal, type RecoveryOption, type RequestContext } from '@px/intelligence-adapter';
+import type { Actor } from '@px/shared-capabilities';
 import { applyCharge, decideCharge, money, units, usageRatio } from '../config/billing';
 import { LIBRARY } from '../config/library';
 import { personalIntelligence, personalScenarios, type ProposedHub, type ReviewItem } from '../config/intelligence';
-import { notify, patch, personalStore, usePersonal } from '../data/store';
+import { STORAGE_FULL_MESSAGE, lastWriteSaved, notify, patch, personalStore, usePersonal } from '../data/store';
 import type { CapabilityKey } from '../data/types';
 
 type Phase = 'idle' | 'thinking' | 'proposed' | 'executing' | 'succeeded' | 'failed';
 
 const dt = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="grid grid-cols-[88px_1fr] gap-2 py-1.5 text-[13px]">
-      <dt className="text-muted">{label}</dt>
-      <dd className="min-w-0 text-ink">{children}</dd>
-    </div>
-  );
-}
 
 const STEPS = ['Checked permission', 'Applied changes', 'Saved'];
 
@@ -28,7 +19,7 @@ const STEPS = ['Checked permission', 'Applied changes', 'Saved'];
 function ItemsReview({ items, onChange, assignable }: { items: ReviewItem[]; onChange: (next: ReviewItem[]) => void; assignable: boolean }) {
   const people = usePersonal((s) => s.members.filter((m) => m.status === 'active'));
   return (
-    <ul role="list" aria-label="Items to review" className="mt-2 divide-y divide-line rounded-input border border-line">
+    <ul role="list" aria-label="Items to review" className="divide-y divide-line rounded-input border border-line">
       {items.map((it, n) => (
         <li key={it.key} className="flex flex-col gap-1 px-3 py-2">
           <div className="flex items-start gap-2">
@@ -38,14 +29,14 @@ function ItemsReview({ items, onChange, assignable }: { items: ReviewItem[]; onC
               label={`Keep "${it.title}"`}
               hideLabel
             />
-            <div className="min-w-0 flex-1 pt-2.5">
-              <div className={cn('text-[13px] font-medium', it.include ? 'text-ink' : 'text-muted line-through')}>{it.title}</div>
-              <div className="font-mono text-[11.5px] text-muted tabular">
+            <div className="min-w-0 flex-1 pt-3">
+              <div className={cn('text-caption font-medium', it.include ? 'text-ink' : 'text-muted line-through')}>{it.title}</div>
+              <div className="font-mono text-micro text-muted tabular">
                 {dt.format(new Date(it.date))}
                 {it.recurrence && it.recurrence !== 'none' ? ` · repeats ${it.recurrence}` : ''}
                 {it.meta ? ` · ${it.meta}` : ''}
               </div>
-              {it.quote && <div className="mt-0.5 text-[11.5px] italic text-muted">“{it.quote}”</div>}
+              {it.quote && <div className="mt-1 text-micro italic text-muted">“{it.quote}”</div>}
             </div>
           </div>
           {assignable && it.include && (
@@ -55,7 +46,7 @@ function ItemsReview({ items, onChange, assignable }: { items: ReviewItem[]; onC
                 aria-label={`Who is responsible for ${it.title}`}
                 value={it.assigneeId ?? ''}
                 onChange={(e) => onChange(items.map((x, i) => (i === n ? { ...x, assigneeId: e.target.value || undefined } : x)))}
-                className="h-9 !w-[170px] text-[13px]"
+                className="!w-auto text-caption"
               >
                 <option value="">Everyone</option>
                 {people.map((m) => (
@@ -80,9 +71,9 @@ export function HubsReview({ hubs, onChange }: { hubs: ProposedHub[]; onChange: 
   return (
     <ul role="list" aria-label="Proposed Hubs" className="mt-2 flex flex-col gap-3">
       {hubs.map((h, n) => (
-        <li key={h.key} aria-label={`Proposed Hub ${h.name}`} className={cn('rounded-input border px-3 py-2.5', h.include ? 'border-line bg-surface' : 'border-dashed border-line bg-transparent')}>
+        <li key={h.key} aria-label={`Proposed Hub ${h.name}`} className={cn('rounded-input border px-3 py-3', h.include ? 'border-line bg-surface' : 'border-dashed border-line bg-transparent')}>
           <div className="flex items-center gap-2">
-            <Input aria-label={`Name for the ${h.template} Hub`} value={h.name} disabled={!h.include} onChange={(e) => set(n, { name: e.target.value })} className="h-9 flex-1 text-[14px] font-medium" />
+            <Input aria-label={`Name for the ${h.template} Hub`} value={h.name} disabled={!h.include} onChange={(e) => set(n, { name: e.target.value })} className="flex-1 text-sm font-medium" />
             {h.include ? (
               <Button size="sm" variant="quiet" icon="trash" onClick={() => set(n, { include: false })} aria-label={`Remove ${h.name}`}>
                 Remove
@@ -95,15 +86,15 @@ export function HubsReview({ hubs, onChange }: { hubs: ProposedHub[]; onChange: 
           </div>
           {h.include && (
             <>
-              <p className="mt-2 text-[12.5px] text-ink-strong">
+              <p className="mt-2 text-caption text-ink-strong">
                 <span className="font-medium text-accent">Why: </span>
                 {h.why}
               </p>
               <fieldset className="mt-2">
-                <legend className="text-[11.5px] text-muted">
+                <legend className="text-micro text-muted">
                   Includes · {h.context === 'household' ? 'shared with your household' : 'just you'}
                 </legend>
-                <div className="mt-1 flex flex-wrap gap-1.5">
+                <div className="mt-1 flex flex-wrap gap-2">
                   {offered.map((c) => {
                     const on = h.capabilities.includes(c.key);
                     return (
@@ -113,7 +104,7 @@ export function HubsReview({ hubs, onChange }: { hubs: ProposedHub[]; onChange: 
                         aria-pressed={on}
                         onClick={() => set(n, { capabilities: on ? h.capabilities.filter((x) => x !== c.key) : [...h.capabilities, c.key as CapabilityKey] })}
                         className={cn(
-                          'min-h-8 rounded-full border px-2.5 text-[12px] transition-colors duration-quick',
+                          'min-h-control-sm rounded-full border px-3 text-caption transition-colors duration-quick',
                           on ? 'border-accent bg-accent-subtle font-medium text-ink' : 'border-line text-muted hover:text-ink',
                         )}
                       >
@@ -132,7 +123,7 @@ export function HubsReview({ hubs, onChange }: { hubs: ProposedHub[]; onChange: 
   );
 }
 
-const HIDDEN_INPUTS = new Set(['items', 'hubs', 'billId', 'listId', 'hub', 'hubId', 'newHub', 'alreadyExists', 'distance']);
+const HIDDEN_INPUTS = ['items', 'hubs', 'billId', 'listId', 'recordId', 'hub', 'hubId', 'newHub', 'alreadyExists', 'distance'];
 
 function CostRow({ proposal }: { proposal: Proposal }) {
   const plan = usePersonal((s) => s.plan);
@@ -203,6 +194,13 @@ export function SixthPanel({ actor, context, request, suggestions, onClose, auto
     setPhase('executing');
     setStep(1);
     const ex = await adapter.commit(proposal, { confirmed: true, actor });
+    if (ex.status === 'succeeded' && !lastWriteSaved()) {
+      setStep(0);
+      setFailure({ kind: 'failure', failure: 'processing_failure', title: 'Not saved: storage is full', message: STORAGE_FULL_MESSAGE, recovery: [{ id: 'do_manually', label: 'Open Settings', href: '/settings' }] });
+      setPhase('failed');
+      announce("Not saved: this device's storage is full.", { politeness: 'assertive', tone: 'bad' });
+      return;
+    }
     if (ex.status === 'succeeded') {
       setStep(3);
       const noop = !!(ex.result as { noop?: boolean } | undefined)?.noop;
@@ -257,8 +255,8 @@ export function SixthPanel({ actor, context, request, suggestions, onClose, auto
         <SimulatedTag>Simulated responses</SimulatedTag>
       </div>
       {outage && (
-        <div role="note" className="flex items-start gap-2 rounded-input border border-warn/40 bg-surface px-3 py-2 text-[13px] text-ink">
-          <Icon name="alert" size={16} className="mt-0.5 text-warn-text" />
+        <div role="note" className="flex items-start gap-2 rounded-input border border-warn/40 bg-surface px-3 py-2 text-caption text-ink">
+          <Icon name="alert" size={16} className="mt-1 text-warn-text" />
           <span>
             Sixth is offline (simulated outage). Today, Hubs, imports by hand and every manual control still work.{' '}
             <Link to="/import" className="font-medium text-accent underline">
@@ -268,7 +266,7 @@ export function SixthPanel({ actor, context, request, suggestions, onClose, auto
         </div>
       )}
       <form onSubmit={submit} className="flex flex-col gap-2">
-        <label htmlFor="px-sixth-input" className="text-[13px] font-medium text-ink-strong">
+        <label htmlFor="px-sixth-input" className="text-caption font-medium text-ink-strong">
           What should Sixth set up?
         </label>
         <Textarea
@@ -295,11 +293,11 @@ export function SixthPanel({ actor, context, request, suggestions, onClose, auto
 
       {(phase === 'idle' || (phase === 'failed' && failure?.failure === 'ambiguous' && !failure.recovery.some((r) => r.id === 'choose'))) && suggestions.length > 0 && (
         <div>
-          <div className="eyebrow mb-1.5">Try</div>
+          <div className="eyebrow mb-2">Try</div>
           <ul className="flex flex-col gap-1">
             {suggestions.map((s) => (
               <li key={s}>
-                <button type="button" className="min-h-9 w-full rounded-control px-2 py-1.5 text-left text-[13px] text-ink-strong hover:bg-surface" onClick={() => { setText(s); void run(s); }}>
+                <button type="button" className="min-h-control-sm w-full rounded-control px-2 py-2 text-left text-caption text-ink-strong hover:bg-surface" onClick={() => { setText(s); void run(s); }}>
                   {s}
                 </button>
               </li>
@@ -318,70 +316,32 @@ export function SixthPanel({ actor, context, request, suggestions, onClose, auto
       )}
 
       {proposal && (
-        <article aria-label={`Proposal: ${proposal.capability.label}`} className="rise-in rounded-card border border-ai-border bg-surface">
-          <header className="flex items-start justify-between gap-2 border-b border-line px-4 py-3">
-            <div>
-              <SixthAttribution />
-              <div className="eyebrow mt-1">Proposal · not applied yet</div>
-              <h3 className="mt-0.5 text-[15px] font-semibold text-ink">{proposal.capability.label}</h3>
-            </div>
-            {proposal.simulated && <SimulatedTag />}
-          </header>
-          <div className="px-4 py-3">
-            <p className="text-sm text-ink">{proposal.proposedResult}</p>
-            {proposal.preview && (
-              <ul className="mt-2 list-disc pl-5 text-[12.5px] text-ink-strong">
-                {proposal.preview.map((p) => (
-                  <li key={p}>{p}</li>
-                ))}
-              </ul>
-            )}
-            {hubs && <HubsReview hubs={hubs} onChange={(next) => setProposal({ ...proposal, inputs: { ...proposal.inputs, hubs: next } })} />}
-            {items && (
-              <>
-                {items.length === 0 ? (
-                  <p className="mt-2 text-[13px] text-muted">Nothing found. Try a wider radius.</p>
-                ) : (
-                  <ItemsReview items={items} assignable={proposal.capability.id === 'personal.import.schedule'} onChange={(next) => setProposal({ ...proposal, inputs: { ...proposal.inputs, items: next } })} />
-                )}
-              </>
-            )}
-            <dl className="mt-3 divide-y divide-line">
-              <Row label="Intent">{proposal.intent}</Row>
-              <Row label="Context">{proposal.context.label}</Row>
-              {typeof proposal.inputs.hub === 'string' && (
-                <Row label="Lands in">
-                  {proposal.inputs.hub}
-                  {proposal.inputs.newHub ? <span className="text-muted"> · new Hub, created only if you apply</span> : null}
-                </Row>
-              )}
-              {Object.entries(proposal.inputs)
-                .filter(([k, v]) => !HIDDEN_INPUTS.has(k) && v !== undefined && v !== '')
-                .map(([k, v]) => (
-                  <Row key={k} label={proposal.capability.inputs.find((i) => i.key === k)?.label ?? k}>
-                    {typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v) ? dt.format(new Date(v)) : String(v)}
-                  </Row>
-                ))}
-              <Row label="Permission">
-                {RISK_LABEL[proposal.permissions.risk]}
-                <span className="text-muted"> · as {actor.roleLabel}</span>
-              </Row>
-              <Row label="Sources">
-                <ul>
-                  {proposal.sources.map((s) => (
-                    <li key={s.label}>
-                      {s.label}
-                      {s.freshness && <span className="text-muted"> · {s.freshness}</span>}
-                    </li>
-                  ))}
-                </ul>
-              </Row>
-              <Row label="Cost">
-                <CostRow proposal={proposal} />
-              </Row>
-            </dl>
-            {charge && !charge.ok && (
-              <div role="note" className="mt-3 rounded-input border border-warn/40 px-3 py-2 text-[13px]">
+        <ProposalCard
+          proposal={proposal}
+          phase={phase === 'executing' ? 'executing' : 'proposed'}
+          onConfirm={apply}
+          onCancel={() => {
+            setProposal(null);
+            setPhase('idle');
+            announce('Proposal discarded. Nothing changed.', { toast: false });
+          }}
+          confirmDisabled={exists || !!nothingKept || (charge !== null && !charge.ok)}
+          confirmLabel={exists ? 'Already set' : undefined}
+          hiddenInputs={HIDDEN_INPUTS}
+          extraRows={
+            typeof proposal.inputs.hub === 'string' && (
+              <ProposalRow label="Lands in">
+                {proposal.inputs.hub}
+                {proposal.inputs.newHub ? <span className="text-muted"> · new Hub, created only if you apply</span> : null}
+              </ProposalRow>
+            )
+          }
+          costDetail={<CostRow proposal={proposal} />}
+          footerNote={proposal.permissions.needsConfirmation ? 'Changes shared household data. Confirm to apply.' : undefined}
+          afterDetails={
+            charge &&
+            !charge.ok && (
+              <div role="note" className="mt-3 rounded-input border border-warn/40 px-3 py-2 text-caption">
                 <p className="text-ink">{charge.reason}</p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   <Button size="sm" variant="secondary" onClick={() => { navigate('/plan'); onClose?.(); }}>
@@ -392,33 +352,28 @@ export function SixthPanel({ actor, context, request, suggestions, onClose, auto
                   </Button>
                 </div>
               </div>
-            )}
-          </div>
-          <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-line px-4 py-3">
-            {proposal.permissions.needsConfirmation && <span className="mr-auto text-xs text-muted">Changes shared household data. Confirm to apply.</span>}
-            <Button size="sm" variant="quiet" disabled={phase === 'executing'} onClick={() => { setProposal(null); setPhase('idle'); announce('Proposal discarded. Nothing changed.', { toast: false }); }}>
-              Discard
-            </Button>
-            {exists ? (
-              <Button size="sm" variant="primary" disabled>
-                Already set
-              </Button>
+            )
+          }
+          afterFooter={
+            phase === 'executing' && (
+              <ol aria-label="Execution status" className="border-t border-line px-4 py-2 text-caption">
+                {STEPS.map((s, n) => (
+                  <li key={s} className={n < step ? 'text-good-text' : 'text-muted'}>
+                    {n < step ? '✓' : '○'} {s}
+                  </li>
+                ))}
+              </ol>
+            )
+          }
+        >
+          {hubs && <HubsReview hubs={hubs} onChange={(next) => setProposal({ ...proposal, inputs: { ...proposal.inputs, hubs: next } })} />}
+          {items &&
+            (items.length === 0 ? (
+              <p className="text-caption text-muted">Nothing found. Try a wider radius.</p>
             ) : (
-              <Button size="sm" variant="primary" onClick={apply} loading={phase === 'executing'} loadingLabel="Applying…" disabled={!!nothingKept || (charge !== null && !charge.ok)}>
-                {proposal.permissions.needsConfirmation ? 'Confirm and apply' : 'Apply'}
-              </Button>
-            )}
-          </footer>
-          {phase === 'executing' && (
-            <ol aria-label="Execution status" className="border-t border-line px-4 py-2 text-[12.5px]">
-              {STEPS.map((s, n) => (
-                <li key={s} className={n < step ? 'text-good-text' : 'text-muted'}>
-                  {n < step ? '✓' : '○'} {s}
-                </li>
-              ))}
-            </ol>
-          )}
-        </article>
+              <ItemsReview items={items} assignable={proposal.capability.id === 'personal.import.schedule'} onChange={(next) => setProposal({ ...proposal, inputs: { ...proposal.inputs, items: next } })} />
+            ))}
+        </ProposalCard>
       )}
 
       {failure && (

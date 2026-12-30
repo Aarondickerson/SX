@@ -1,12 +1,12 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { Button, Icon, Input, Segmented, SimulatedTag, cn, useAnnouncer, useBreakpoint } from '@px/design-system';
+import { Button, cn, Icon, Input, Page, PageHeader, Segmented, SimulatedTag, useAnnouncer, useBreakpoint } from '@px/design-system';
 import { isSameDay } from '@px/prototype-data';
 import { HUB_ICON } from '../config/library';
 import { hubs as hubsCol, patch, usePersonal, visibleTo } from '../data/store';
 import type { Hub, LifeRecord } from '../data/types';
 import { dayFmt, whenLabel } from '../hub/recordUi';
 import { useMe, useVisibleHubs } from '../shell/PersonalShell';
-import { Page, PageHeader } from '../ui/Page';
+import { decisions } from '../ui/Page';
 
 type SectionKey = 'today' | 'todo' | 'renewals' | 'hubs';
 const SECTION_LABEL: Record<SectionKey, string> = { today: 'Today', todo: 'To do', renewals: 'Renewals', hubs: 'Hubs' };
@@ -36,11 +36,11 @@ function useData(): Data {
 }
 
 function Items({ list, empty }: { list: LifeRecord[]; empty: string }) {
-  if (!list.length) return <p className="text-[12.5px] text-muted">{empty}</p>;
+  if (!list.length) return <p className="text-caption text-muted">{empty}</p>;
   return (
     <ul className="flex flex-col gap-1">
       {list.map((r) => (
-        <li key={r.id} className="flex justify-between gap-2 text-[12.5px]">
+        <li key={r.id} className="flex justify-between gap-2 text-caption">
           <span className="truncate text-ink">{r.title}</span>
           <span className="shrink-0 text-muted">{r.date ? whenLabel(r).replace(/^\w+, /, '') : ''}</span>
         </li>
@@ -54,18 +54,18 @@ function Frame({ id, title, subtitle, children, notes, decision }: { id: string;
     <section aria-labelledby={`c-${id}`} data-testid={`concept-${id}`} className="flex min-w-0 flex-col gap-3">
       <header>
         <p className="eyebrow">Concept {id.toUpperCase()}</p>
-        <h2 id={`c-${id}`} className="text-[17px] font-semibold text-ink">
+        <h2 id={`c-${id}`} className="text-h3 font-semibold text-ink">
           {title}
         </h2>
-        <p className="text-[12.5px] text-ink-strong">{subtitle}</p>
+        <p className="text-caption text-ink-strong">{subtitle}</p>
       </header>
-      <div className="min-h-[420px] overflow-hidden rounded-card border border-line bg-bg">{children}</div>
-      <ul className="list-disc pl-4 text-[12px] text-muted">
+      <div className="min-h-96 overflow-hidden rounded-card border border-line bg-bg">{children}</div>
+      <ul className="list-disc pl-4 text-caption text-muted">
         {notes.map((n) => (
           <li key={n}>{n}</li>
         ))}
       </ul>
-      <p className="font-mono text-[10.5px] text-muted">{decision}</p>
+      <p className="font-mono text-micro text-muted">{decision}</p>
     </section>
   );
 }
@@ -83,7 +83,7 @@ function ConceptA({ d }: { d: Data }) {
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center justify-between gap-2 bg-ai-surface px-3 py-2">
-        <span className="text-[11.5px] text-ink-strong">
+        <span className="text-micro text-ink-strong">
           Generated: <strong>{L.name}</strong>
         </span>
         <Button size="sm" variant="quiet" icon="refresh" onClick={() => { patch((s) => ({ ...s, concepts: { ...s.concepts, aLayout: (s.concepts.aLayout + 1) % layouts.length } })); announce('Concept A regenerated its layout.', { toast: false }); }}>
@@ -91,12 +91,12 @@ function ConceptA({ d }: { d: Data }) {
         </Button>
       </div>
       <div className={cn('grid flex-1 gap-2 p-3', layout % 3 === 1 ? 'grid-cols-2' : 'grid-cols-1')}>
-        <p className={cn('text-[18px] font-semibold text-ink', layout % 3 === 1 && 'col-span-2')}>{L.hero}</p>
+        <p className={cn('text-h3 font-semibold text-ink', layout % 3 === 1 && 'col-span-2')}>{L.hero}</p>
         {L.order.map((k) => (
-          <div key={k} className={cn('rounded-input p-2.5', layout % 3 === 2 ? 'border-l-4 border-highlight bg-surface' : 'bg-surface')}>
-            <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted">{k === 'today' ? 'Happening' : k === 'todo' ? 'Next actions' : k === 'renewals' ? 'Money watch' : 'Spaces'}</div>
+          <div key={k} className={cn('rounded-input p-3', layout % 3 === 2 ? 'border-l-4 border-highlight bg-surface' : 'bg-surface')}>
+            <div className="mb-1 text-micro font-semibold uppercase tracking-wide text-muted">{k === 'today' ? 'Happening' : k === 'todo' ? 'Next actions' : k === 'renewals' ? 'Money watch' : 'Spaces'}</div>
             {k === 'hubs' ? (
-              <p className="text-[12.5px] text-ink">{d.hubs.map((h) => h.name).join(' · ') || 'No Hubs'}</p>
+              <p className="text-caption text-ink">{d.hubs.map((h) => h.name).join(' · ') || 'No Hubs'}</p>
             ) : (
               <Items list={d[k]} empty="Nothing" />
             )}
@@ -153,12 +153,12 @@ function ConceptB({ d }: { d: Data }) {
         {order
           .filter((k) => !c.bHidden.includes(k))
           .map((k) => (
-            <div key={k} className="rounded-input border border-line bg-surface p-2.5">
-              <div className="mb-1 text-[12px] font-semibold text-ink">{SECTION_LABEL[k]}</div>
+            <div key={k} className="rounded-input border border-line bg-surface p-3">
+              <div className="mb-1 text-caption font-semibold text-ink">{SECTION_LABEL[k]}</div>
               {k === 'hubs' ? (
-                <ul className="flex flex-wrap gap-1.5">
+                <ul className="flex flex-wrap gap-2">
                   {d.hubs.map((h) => (
-                    <li key={h.id} className="rounded-full bg-elevated px-2 py-0.5 text-[12px] text-ink">
+                    <li key={h.id} className="rounded-full bg-elevated px-2 py-1 text-caption text-ink">
                       {h.name}
                     </li>
                   ))}
@@ -168,16 +168,16 @@ function ConceptB({ d }: { d: Data }) {
               )}
             </div>
           ))}
-        {c.bHidden.length > 0 && <p className="text-[11.5px] text-muted">Hidden: {c.bHidden.map((k) => SECTION_LABEL[k as SectionKey]).join(', ')}</p>}
+        {c.bHidden.length > 0 && <p className="text-micro text-muted">Hidden: {c.bHidden.map((k) => SECTION_LABEL[k as SectionKey]).join(', ')}</p>}
       </div>
-      <form onSubmit={run} className="flex gap-1.5 border-t border-line bg-surface p-2">
-        <Input aria-label="Concept B command" placeholder="hide renewals · move hubs first" value={cmd} onChange={(e) => setCmd(e.target.value)} className="h-9 flex-1 text-[12.5px]" />
+      <form onSubmit={run} className="flex gap-2 border-t border-line bg-surface p-2">
+        <Input aria-label="Concept B command" placeholder="hide renewals · move hubs first" value={cmd} onChange={(e) => setCmd(e.target.value)} className="flex-1 text-caption" />
         <Button type="submit" size="sm" disabled={!cmd.trim()}>
           Apply
         </Button>
       </form>
       {c.bLog.length > 0 && (
-        <ul aria-label="Concept B changes" className="border-t border-line bg-surface px-3 py-1.5 text-[11px] text-muted">
+        <ul aria-label="Concept B changes" className="border-t border-line bg-surface px-3 py-2 text-micro text-muted">
           {c.bLog.map((l, i) => (
             <li key={i}>✓ {l}</li>
           ))}
@@ -192,9 +192,9 @@ const TINTS = ['#2F7D5B', '#B4612B', '#6B5CA5', '#1F6F8B', '#9A4C7A', '#4A5568']
 
 function Cover({ style }: { style: Hub['style'] }) {
   const c = style.tint;
-  if (style.cover === 'lines') return <div aria-hidden="true" className="h-10" style={{ background: `repeating-linear-gradient(135deg, ${c}22 0 6px, transparent 6px 12px)`, borderBottom: `3px solid ${c}` }} />;
-  if (style.cover === 'dots') return <div aria-hidden="true" className="h-10" style={{ backgroundImage: `radial-gradient(${c}55 1.5px, transparent 1.5px)`, backgroundSize: '10px 10px', borderBottom: `3px solid ${c}` }} />;
-  if (style.cover === 'arc') return <div aria-hidden="true" className="h-10" style={{ background: `radial-gradient(circle at 85% 140%, ${c}55 0 40%, transparent 41%)`, borderBottom: `3px solid ${c}` }} />;
+  if (style.cover === 'lines') return <div aria-hidden="true" className="py-5" style={{ background: `repeating-linear-gradient(135deg, ${c}22 0 6px, transparent 6px 12px)`, borderBottom: `3px solid ${c}` }} />;
+  if (style.cover === 'dots') return <div aria-hidden="true" className="py-5" style={{ backgroundImage: `radial-gradient(${c}55 1.5px, transparent 1.5px)`, backgroundSize: '10px 10px', borderBottom: `3px solid ${c}` }} />;
+  if (style.cover === 'arc') return <div aria-hidden="true" className="py-5" style={{ background: `radial-gradient(circle at 85% 140%, ${c}55 0 40%, transparent 41%)`, borderBottom: `3px solid ${c}` }} />;
   return <div aria-hidden="true" className="h-2" style={{ background: c }} />;
 }
 
@@ -203,23 +203,23 @@ function ConceptC({ d }: { d: Data }) {
   const { announce } = useAnnouncer();
   return (
     <div className="flex h-full flex-col gap-2 p-3">
-      <div className="rounded-input border border-line bg-surface p-2.5">
-        <div className="mb-1 text-[12px] font-semibold text-ink">Today</div>
+      <div className="rounded-input border border-line bg-surface p-3">
+        <div className="mb-1 text-caption font-semibold text-ink">Today</div>
         <Items list={[...d.today, ...d.todo].slice(0, 5)} empty="Nothing today." />
       </div>
       <div className="grid grid-cols-2 gap-2">
         {d.hubs.map((h) => (
           <div key={h.id} className="overflow-hidden rounded-input border border-line bg-surface">
             <Cover style={h.style} />
-            <div className="flex items-center gap-1.5 px-2 pt-1.5">
+            <div className="flex items-center gap-2 px-2 pt-2">
               <Icon name={HUB_ICON[h.template]} size={14} style={{ color: h.style.tint }} />
-              <span className="truncate text-[12.5px] font-semibold text-ink">{h.name}</span>
+              <span className="truncate text-caption font-semibold text-ink">{h.name}</span>
             </div>
-            <div className="flex items-center justify-between px-2 pb-1.5">
-              <span className="text-[11px] text-muted">{d.count(h)} items</span>
+            <div className="flex items-center justify-between px-2 pb-2">
+              <span className="text-micro text-muted">{d.count(h)} items</span>
               <button
                 type="button"
-                className="rounded-control px-1 text-[11px] font-medium text-accent hover:underline"
+                className="inline-flex min-h-control-sm items-center rounded-control px-1 text-micro font-medium text-accent hover:underline"
                 aria-label={`Change ${h.name} style`}
                 onClick={() => {
                   const cover = COVERS[(COVERS.indexOf(h.style.cover) + 1) % COVERS.length];
@@ -234,7 +234,7 @@ function ConceptC({ d }: { d: Data }) {
           </div>
         ))}
       </div>
-      <p className="text-[11px] text-muted">Shell, navigation, type and status colours stay fixed; only Hub covers and tints vary.</p>
+      <p className="text-micro text-muted">Shell, navigation, type and status colours stay fixed; only Hub covers and tints vary.</p>
     </div>
   );
 }
@@ -265,12 +265,12 @@ export function ConceptsPage() {
     ),
   };
   return (
-    <Page wide className="max-w-[1320px]">
+    <Page width="full">
       <PageHeader
         eyebrow="Prototype · section 10"
         title="Compare concepts A, B and C"
-        intro={`Same records, same person (${d.hubs.length} Hubs, ${d.todo.length} open tasks, ${d.today.length} today). Try equivalent tasks in each: find today’s plan, hide renewals, make a Hub feel like yours.`}
-        decisions={['P03-D01', 'P03-D02', 'P05-D02', 'P05-D05']}
+        description={`Same records, same person (${d.hubs.length} Hubs, ${d.todo.length} open tasks, ${d.today.length} today). Try equivalent tasks in each: find today’s plan, hide renewals, make a Hub feel like yours.`}
+        meta={decisions(['P03-D01', 'P03-D02', 'P05-D02', 'P05-D05'])}
         actions={<SimulatedTag>Prototype comparison, not research evidence</SimulatedTag>}
       />
       {bp === 'desktop' ? (
@@ -282,9 +282,9 @@ export function ConceptsPage() {
             value={tab}
             onChange={setTab}
             options={[
-              { value: 'a', label: 'A' },
-              { value: 'b', label: 'B' },
-              { value: 'c', label: 'C' },
+              { value: 'a', label: 'Concept A' },
+              { value: 'b', label: 'Concept B' },
+              { value: 'c', label: 'Concept C' },
             ]}
           />
           {frames[tab]}

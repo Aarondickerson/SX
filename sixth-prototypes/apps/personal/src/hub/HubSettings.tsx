@@ -75,7 +75,7 @@ export function HubSettings({ hub, me, open, onClose }: { hub: Hub; me: Member; 
             {(p) => <Input {...p} value={d.name} disabled={!canManage} onChange={(e) => setD({ ...d, name: e.target.value })} />}
           </Field>
           <fieldset>
-            <legend className="text-[13px] font-medium text-ink-strong">Capabilities</legend>
+            <legend className="text-caption font-medium text-ink-strong">Capabilities</legend>
             <div className="mt-1 grid grid-cols-1 sm:grid-cols-2">
               {LIBRARY.map((c) => (
                 <Checkbox
@@ -101,7 +101,7 @@ export function HubSettings({ hub, me, open, onClose }: { hub: Hub; me: Member; 
             )}
           </Field>
           <div className="flex flex-col gap-2">
-            <span className="text-[13px] font-medium text-ink-strong">Who it’s for</span>
+            <span className="text-caption font-medium text-ink-strong">Who it’s for</span>
             <Segmented
               label="Who it’s for"
               value={d.context}

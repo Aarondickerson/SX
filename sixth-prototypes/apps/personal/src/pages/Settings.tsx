@@ -1,13 +1,12 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, ConfirmDialog, IconButton, PermissionNote, SectionHeading, Segmented, Select, SimulatedTag, Toggle, useAnnouncer, useTheme, type ThemeMode } from '@px/design-system';
+import { Button, ConfirmDialog, IconButton, Page, PageHeader, PermissionNote, SectionHeading, Segmented, Select, SimulatedTag, Toggle, useAnnouncer, useTheme, type ThemeMode } from '@px/design-system';
 import { roleLabel } from '../config/capabilities';
 import { SOURCES } from '../config/fixtures';
 import { setSimulation } from '../config/intelligence';
 import { isAdult, loadDemo, memories, patch, personalStore, prefsOf, resetToFresh, setPrefsFor, usePersonal } from '../data/store';
 import type { Prefs } from '../data/types';
 import { useMe } from '../shell/PersonalShell';
-import { Page, PageHeader } from '../ui/Page';
 
 function SourceToggle({ label }: { label: string }) {
   const offline = usePersonal((s) => s.sim.offline);
@@ -37,8 +36,8 @@ export function SettingsPage() {
   const mine = s.memories.filter((m) => m.ownerId === me.id || m.scope === 'household');
 
   return (
-    <Page>
-      <PageHeader eyebrow="Settings" title="Settings" intro={<>Prototype data is synthetic and stays in this browser, under the storage prefix <code className="font-mono text-[12px]">{personalStore.namespace}</code></>} />
+    <Page width="reading">
+      <PageHeader eyebrow="Settings" title="Settings" description={<>Prototype data is synthetic and stays in this browser, under the storage prefix <code className="font-mono text-caption">{personalStore.namespace}</code></>} />
 
       <section aria-labelledby="appearance" className="flex flex-col gap-3">
         <SectionHeading id="appearance" title="Appearance" />
@@ -79,7 +78,7 @@ export function SettingsPage() {
           <ul role="list" className="divide-y divide-line rounded-card border border-line bg-surface">
             {mine.map((m) => (
               <li key={m.id} className="flex items-center gap-2 px-3 py-1">
-                <span className="flex-1 text-[14px] text-ink">
+                <span className="flex-1 text-sm text-ink">
                   {m.text} <span className="text-xs text-muted">· {m.scope}</span>
                 </span>
                 <IconButton icon="trash" label={`Forget “${m.text}”`} onClick={() => { memories.remove(m.id); announce('Forgotten.'); }} />

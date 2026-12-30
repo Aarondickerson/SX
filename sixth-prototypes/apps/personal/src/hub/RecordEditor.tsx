@@ -1,13 +1,16 @@
 import { useEffect, useState, type ChangeEvent } from 'react';
 import { Button, Checkbox, ConfirmDialog, Drawer, Field, IconButton, Input, Select, SimulatedTag, Textarea, Toggle, useAnnouncer } from '@px/design-system';
 import { recordTypesFor } from '../config/library';
-import { editRecordAs, isAdult, needsApproval, records, usePersonal } from '../data/store';
+import { STORAGE_FULL_MESSAGE, editRecordAs, isAdult, lastWriteSaved, needsApproval, records, usePersonal } from '../data/store';
 import type { Attachment, Hub, LifeRecord, Member, RecordType, Recurrence } from '../data/types';
 import { TYPE_LABEL, describeChanges, fromLocalInput, toLocalInput } from './recordUi';
 
 type Draft = Omit<LifeRecord, 'id'> & { id?: string };
 
 const PREVIEW_LIMIT = 150_000;
+/** Inline previews live in local storage, so one record keeps at most this much of them. */
+const PREVIEW_BUDGET = 450_000;
+const MAX_FILES = 20;
 const kb = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
 const uid = (p: string) => `${p}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
 
@@ -74,13 +77,20 @@ export function RecordEditor({ hub, me, record, onClose }: { hub: Hub; me: Membe
         return;
       }
       const out = editRecordAs(me, { ...(record as LifeRecord) }, diff);
+      if (!lastWriteSaved()) return storageFull();
       announce(out === 'held' ? `Sent to an adult to approve: ${clean.title}. Nothing changes until they do (simulated guardian control).` : `Saved: ${clean.title}`, { tone: 'good' });
     } else {
       records.create(clean);
+      if (!lastWriteSaved()) return storageFull();
       announce(clean.pendingApproval ? `Added: ${clean.title}. An adult will approve it (simulated).` : `Added: ${clean.title}`, { tone: 'good' });
     }
     onClose();
   };
+
+  function storageFull() {
+    setErr(STORAGE_FULL_MESSAGE);
+    announce("Not saved: this device's storage is full.", { politeness: 'assertive', tone: 'bad' });
+  }
 
   const holds = !!d.id && !!record && needsApproval(me, record as LifeRecord, { title: d.title });
   const showAmount = d.type === 'expense' || d.type === 'bill';
@@ -93,15 +103,30 @@ export function RecordEditor({ hub, me, record, onClose }: { hub: Hub; me: Membe
   };
 
   const addFiles = (e: ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files ?? []);
+    const picked = Array.from(e.target.files ?? []);
     e.target.value = '';
-    if (!files.length) return;
+    if (!picked.length) return;
+    const room = Math.max(0, MAX_FILES - (d.attachments?.length ?? 0));
+    const files = picked.slice(0, room);
+    const skipped = picked.length - files.length;
+    if (!files.length) {
+      setFileNote(`A record holds up to ${MAX_FILES} files. Remove one to add another.`);
+      return;
+    }
+    let budget = PREVIEW_BUDGET - (d.attachments ?? []).reduce((n, a) => n + (a.preview?.length ?? 0), 0);
+    let previewsDropped = 0;
     Promise.all(
       files.map(
         (f) =>
           new Promise<Attachment>((resolve) => {
             const base: Attachment = { id: uid('att'), name: f.name, size: f.size, type: f.type || 'file', addedAt: new Date().toISOString(), addedBy: me.id };
             if (!f.type.startsWith('image/') || f.size > PREVIEW_LIMIT) return resolve(base);
+            const cost = Math.ceil(f.size * 1.37);
+            if (cost > budget) {
+              previewsDropped++;
+              return resolve(base);
+            }
+            budget -= cost;
             const reader = new FileReader();
             reader.onload = () => resolve({ ...base, preview: String(reader.result) });
             reader.onerror = () => resolve(base);
@@ -110,7 +135,10 @@ export function RecordEditor({ hub, me, record, onClose }: { hub: Hub; me: Membe
       ),
     ).then((list) => {
       set({ attachments: [...(d.attachments ?? []), ...list] });
-      setFileNote(`${list.length} file${list.length === 1 ? '' : 's'} attached. Save to keep ${list.length === 1 ? 'it' : 'them'}.`);
+      const notes = [`${list.length} file${list.length === 1 ? '' : 's'} attached. Save to keep ${list.length === 1 ? 'it' : 'them'}.`];
+      if (previewsDropped) notes.push(`${previewsDropped} image${previewsDropped === 1 ? '' : 's'} kept without a preview to save space.`);
+      if (skipped) notes.push(`${skipped} not added: a record holds up to ${MAX_FILES} files.`);
+      setFileNote(notes.join(' '));
     });
   };
   const showRecurrence = ['event', 'reminder', 'routine', 'habit', 'bill', 'task'].includes(d.type);
@@ -150,9 +178,9 @@ export function RecordEditor({ hub, me, record, onClose }: { hub: Hub; me: Membe
               Source: {d.sourceLabel} <SimulatedTag />
             </p>
           )}
-          {d.pendingApproval && <p className="rounded-input bg-elevated px-3 py-2 text-[13px] text-ink-strong">Waiting for an adult to approve (simulated guardian control).</p>}
+          {d.pendingApproval && <p className="rounded-input bg-elevated px-3 py-2 text-caption text-ink-strong">Waiting for an adult to approve (simulated guardian control).</p>}
           {record?.pendingEdit && (
-            <p className="rounded-input bg-elevated px-3 py-2 text-[13px] text-ink-strong" data-testid="pending-edit">
+            <p className="rounded-input bg-elevated px-3 py-2 text-caption text-ink-strong" data-testid="pending-edit">
               A change is waiting for an adult to approve: {describeChanges(record as LifeRecord, record.pendingEdit.changes)}. Until then everyone sees the version below.
             </p>
           )}
@@ -244,7 +272,7 @@ export function RecordEditor({ hub, me, record, onClose }: { hub: Hub; me: Membe
           )}
           {d.type === 'collection' && (
             <fieldset className="flex flex-col gap-2 rounded-input border border-line p-3">
-              <legend className="px-1 text-[13px] font-medium text-ink-strong">Items</legend>
+              <legend className="px-1 text-caption font-medium text-ink-strong">Items</legend>
               {(d.entries ?? []).length === 0 && <p className="text-xs text-muted">No items yet.</p>}
               <ul role="list" className="flex flex-col gap-1">
                 {(d.entries ?? []).map((x) => (
@@ -269,15 +297,15 @@ export function RecordEditor({ hub, me, record, onClose }: { hub: Hub; me: Membe
           <Field label="Notes">{(p) => <Textarea {...p} rows={3} value={d.notes ?? ''} disabled={!canEdit} onChange={(e) => set({ notes: e.target.value })} />}</Field>
           {showFiles && (
             <fieldset className="flex flex-col gap-2 rounded-input border border-line p-3">
-              <legend className="flex items-center gap-2 px-1 text-[13px] font-medium text-ink-strong">
+              <legend className="flex items-center gap-2 px-1 text-caption font-medium text-ink-strong">
                 Files <SimulatedTag />
               </legend>
               <p className="text-xs text-muted">Stored in this browser only (simulated storage). Nothing is uploaded; small images keep a preview, other files keep their name and size.</p>
               {(d.attachments ?? []).length > 0 && (
                 <ul role="list" className="flex flex-col gap-1">
                   {(d.attachments ?? []).map((a) => (
-                    <li key={a.id} className="flex items-center gap-2 text-[13px]">
-                      {a.preview ? <img src={a.preview} alt="" className="h-8 w-8 rounded object-cover" /> : <span aria-hidden className="grid h-8 w-8 place-items-center rounded bg-elevated text-[10px] uppercase text-muted">{a.name.split('.').pop()?.slice(0, 4)}</span>}
+                    <li key={a.id} className="flex items-center gap-2 text-caption">
+                      {a.preview ? <img src={a.preview} alt="" className="size-8 rounded object-cover" /> : <span aria-hidden className="grid size-8 place-items-center rounded bg-elevated text-micro uppercase text-muted">{a.name.split('.').pop()?.slice(0, 4)}</span>}
                       <span className="min-w-0 flex-1 truncate text-ink">{a.name}</span>
                       <span className="text-xs text-muted">{kb(a.size)}</span>
                       {canEdit && <IconButton icon="close" label={`Remove ${a.name}`} onClick={() => set({ attachments: (d.attachments ?? []).filter((x) => x.id !== a.id) })} />}
@@ -286,7 +314,7 @@ export function RecordEditor({ hub, me, record, onClose }: { hub: Hub; me: Membe
                 </ul>
               )}
               {canEdit && (
-                <label className="inline-flex w-fit cursor-pointer items-center gap-2 rounded-control border border-line px-3 py-1.5 text-[13px] font-medium text-ink hover:border-line-strong focus-within:outline focus-within:outline-2 focus-within:outline-accent">
+                <label className="inline-flex w-fit cursor-pointer items-center gap-2 rounded-control border border-line px-3 py-2 text-caption font-medium text-ink hover:border-line-strong focus-within:outline focus-within:outline-2 focus-within:outline-accent">
                   Attach files
                   <input type="file" multiple className="sr-only" onChange={addFiles} aria-label="Attach files" />
                 </label>
@@ -297,7 +325,7 @@ export function RecordEditor({ hub, me, record, onClose }: { hub: Hub; me: Membe
 
           {isOwner && (
             <fieldset className="flex flex-col gap-2 rounded-input border border-line p-3">
-              <legend className="px-1 text-[13px] font-medium text-ink-strong">Privacy and sharing</legend>
+              <legend className="px-1 text-caption font-medium text-ink-strong">Privacy and sharing</legend>
               <Toggle checked={!!d.private} onChange={(v) => set({ private: v })} label="Private" description="Only you can see it, even in a shared Hub." />
               {!d.private && hubPeople.length > 0 && (
                 <div role="group" aria-label="Shared with">

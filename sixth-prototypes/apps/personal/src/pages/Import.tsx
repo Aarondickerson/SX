@@ -1,12 +1,12 @@
 import { useState, useSyncExternalStore, type FormEvent } from 'react';
-import { Button, ConfirmDialog, Field, Icon, Input, SectionHeading, Select, SimulatedTag, Status, useAnnouncer } from '@px/design-system';
+import { Button, Card, ConfirmDialog, Field, Icon, Input, Page, PageHeader, SectionHeading, Select, SimulatedTag, Status, useAnnouncer, Grid, GridItem } from '@px/design-system';
 import { NEWSLETTER, SCHOOL_SOURCE, WASTE_FILE, WASTE_SOURCE } from '../config/fixtures';
 import { personalIntelligence } from '../config/intelligence';
 import { canSeeHub, records, usePersonal } from '../data/store';
 import type { Recurrence } from '../data/types';
 import { fromLocalInput } from '../hub/recordUi';
 import { useMe, usePersonalShell } from '../shell/PersonalShell';
-import { Card, Page, PageHeader } from '../ui/Page';
+import { decisions } from '../ui/Page';
 
 function useSource(label: string) {
   const a = personalIntelligence;
@@ -58,58 +58,62 @@ export function ImportPage() {
   };
 
   return (
-    <Page wide>
+    <Page>
       <PageHeader
         eyebrow="Import"
         title="Bring in schedules"
-        intro="Sixth reads a schedule or newsletter and shows every date it found. You keep, change or drop each one, and choose who’s responsible, before anything is added."
-        decisions={['P03-D04', 'P03-D05', 'P06-D03']}
+        description="Sixth reads a schedule or newsletter and shows every date it found. You keep, change or drop each one, and choose who’s responsible, before anything is added."
+        meta={decisions(['P03-D04', 'P03-D05', 'P06-D03'])}
       />
       {outage && (
-        <p role="note" className="rounded-input border border-warn/40 bg-surface px-3 py-2 text-[13px] text-ink">
+        <p role="note" className="rounded-input border border-warn/40 bg-surface px-3 py-2 text-caption text-ink">
           Sixth is offline (simulated). Use “Add by hand” below — it works the same and costs nothing.
         </p>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Card label="Trash schedule">
-          <div className="flex items-center justify-between">
-            <h2 className="text-[16px] font-semibold text-ink">Trash pickup</h2>
-            <SimulatedTag />
-          </div>
-          <div className="mt-3 flex items-start gap-2 rounded-input bg-elevated px-3 py-2">
-            <Icon name="inbox" size={16} className="mt-0.5 text-muted" />
-            <div>
-              <div className="text-[13px] font-medium text-ink">{WASTE_FILE.name}</div>
-              <div className="text-xs text-muted">{WASTE_FILE.summary}</div>
+      <Grid>
+        <GridItem span={{ md: 8, lg: 4 }}>
+          <Card className="h-full" label="Trash schedule">
+            <div className="flex items-center justify-between">
+              <h2 className="text-body font-semibold text-ink">Trash pickup</h2>
+              <SimulatedTag />
             </div>
-          </div>
-          <p className="mt-2 text-xs">{wasteUp ? <Status tone="good">Source reachable</Status> : <Status tone="bad">Source unavailable (simulated)</Status>}</p>
-          <Button className="mt-3" icon="sparkle" onClick={() => askSixth('Import the trash pickup schedule')}>
-            Import with Sixth
-          </Button>
-        </Card>
-
-        <Card label="School newsletter" className="lg:col-span-2">
-          <div className="flex items-center justify-between">
-            <h2 className="text-[16px] font-semibold text-ink">School newsletter</h2>
-            <SimulatedTag>Synthetic email</SimulatedTag>
-          </div>
-          <article aria-label="Newsletter" className="mt-3 rounded-input border border-line bg-bg px-3 py-2.5">
-            <div className="text-xs text-muted">From {NEWSLETTER.from}</div>
-            <div className="text-[13px] font-medium text-ink">{NEWSLETTER.subject}</div>
-            <pre className="mt-2 whitespace-pre-wrap font-sans text-[13px] leading-relaxed text-ink-strong">{NEWSLETTER.body}</pre>
-          </article>
-          <p className="mt-2 text-xs">{schoolUp ? <Status tone="good">Source reachable</Status> : <Status tone="bad">Source unavailable (simulated)</Status>}</p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <Button variant="primary" icon="sparkle" onClick={() => askSixth('Read the school newsletter and add the dates')}>
-              Read with Sixth
+            <div className="mt-3 flex items-start gap-2 rounded-input bg-elevated px-3 py-2">
+              <Icon name="inbox" size={16} className="mt-1 text-muted" />
+              <div>
+                <div className="text-caption font-medium text-ink">{WASTE_FILE.name}</div>
+                <div className="text-xs text-muted">{WASTE_FILE.summary}</div>
+              </div>
+            </div>
+            <p className="mt-2 text-xs">{wasteUp ? <Status tone="good">Source reachable</Status> : <Status tone="bad">Source unavailable (simulated)</Status>}</p>
+            <Button className="mt-3" icon="sparkle" onClick={() => askSixth('Import the trash pickup schedule')}>
+              Import with Sixth
             </Button>
-            <Button onClick={() => askSixth('Import dates from the scanned school newsletter')}>Try the damaged scan</Button>
-          </div>
-          <p className="mt-2 text-xs text-muted">The damaged scan shows what happens when Sixth can’t finish: nothing is added, and you can retry or add dates by hand.</p>
-        </Card>
-      </div>
+          </Card>
+        </GridItem>
+
+        <GridItem span={{ md: 8, lg: 8 }}>
+          <Card label="School newsletter" className="h-full">
+            <div className="flex items-center justify-between">
+              <h2 className="text-body font-semibold text-ink">School newsletter</h2>
+              <SimulatedTag>Synthetic email</SimulatedTag>
+            </div>
+            <article aria-label="Newsletter" className="mt-3 rounded-input border border-line bg-bg px-3 py-3">
+              <div className="text-xs text-muted">From {NEWSLETTER.from}</div>
+              <div className="text-caption font-medium text-ink">{NEWSLETTER.subject}</div>
+              <pre className="mt-2 whitespace-pre-wrap font-sans text-caption leading-relaxed text-ink-strong">{NEWSLETTER.body}</pre>
+            </article>
+            <p className="mt-2 text-xs">{schoolUp ? <Status tone="good">Source reachable</Status> : <Status tone="bad">Source unavailable (simulated)</Status>}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button variant="primary" icon="sparkle" onClick={() => askSixth('Read the school newsletter and add the dates')}>
+                Read with Sixth
+              </Button>
+              <Button onClick={() => askSixth('Import dates from the scanned school newsletter')}>Try the damaged scan</Button>
+            </div>
+            <p className="mt-2 text-xs text-muted">The damaged scan shows what happens when Sixth can’t finish: nothing is added, and you can retry or add dates by hand.</p>
+          </Card>
+        </GridItem>
+      </Grid>
 
       <section aria-labelledby="manual-h">
         <SectionHeading id="manual-h" title="Add by hand" eyebrow="Always available, never billed" />
@@ -166,8 +170,8 @@ export function ImportPage() {
         ) : (
           <ul role="list" className="mt-3 flex flex-col gap-2">
             {Object.entries(groups).map(([src, n]) => (
-              <li key={src} className="flex items-center gap-3 rounded-input border border-line bg-surface px-3 py-2.5">
-                <span className="flex-1 text-[14px] text-ink">
+              <li key={src} className="flex items-center gap-3 rounded-input border border-line bg-surface px-3 py-3">
+                <span className="flex-1 text-sm text-ink">
                   {src} <span className="text-xs text-muted">· {n} dates</span>
                 </span>
                 <Button size="sm" variant="quiet" onClick={() => setUndo(src)}>

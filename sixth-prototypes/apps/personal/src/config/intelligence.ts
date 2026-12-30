@@ -5,7 +5,7 @@ import { NEWSLETTER, RACES_SOURCE, SCHOOL_SOURCE, SOURCES, WASTE_FILE, WASTE_SOU
 import { TEMPLATES, templatesFromText } from './library';
 import { hubFrom } from '../data/seed';
 import { canSeeHub, editRecordAs, follows, hubs, isAdult, personalStore, records, visibleTo } from '../data/store';
-import type { CapabilityKey, Hub, HubTemplate, PersonalState, ProposedHub } from '../data/types';
+import type { CapabilityKey, Hub, HubTemplate, PersonalState, ProposedHub, Recurrence } from '../data/types';
 
 export { WASTE_SOURCE, SCHOOL_SOURCE, RACES_SOURCE };
 export type { ProposedHub };
@@ -63,12 +63,41 @@ function timeOf(t: string): [number, number] | undefined {
   return undefined;
 }
 
+/** A clock time in the phrase that can't exist, such as "25:00" or "13pm". */
+function impossibleTime(t: string): string | undefined {
+  const h24 = /\b(\d{1,2}):(\d{2})\b(?!\s*(?:am|pm))/i.exec(t);
+  if (h24 && (Number(h24[1]) > 23 || Number(h24[2]) > 59)) return h24[0];
+  const ampm = /\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i.exec(t);
+  if (ampm && (Number(ampm[1]) === 0 || Number(ampm[1]) > 12 || Number(ampm[2] ?? 0) > 59)) return ampm[0];
+  return undefined;
+}
+
+const timeProblem = (text: string) => {
+  const bad = impossibleTime(text);
+  return bad ? [`“${bad}” isn’t a time. Try something like 6pm or 18:00.`] : [];
+};
+
+const isPast = (iso: unknown) => typeof iso === 'string' && new Date(iso).getTime() < Date.now() - 60_000;
+
+const pastLine = (iso: unknown) => (isPast(iso) ? ['Heads up: that date has already passed. Check it before you apply.'] : []);
+
+/** How often a phrase says something repeats. */
+function recurrenceOf(text: string): Recurrence | undefined {
+  const t = text.toLowerCase();
+  if (/\b(every other week|biweekly|fortnightly)\b/.test(t)) return 'biweekly';
+  if (/\b(every ?day|daily|every (morning|evening|night))\b/.test(t)) return 'daily';
+  if (/\b(every week|weekly|every (sun|mon|tues|wednes|thurs|fri|satur)day|on (sun|mon|tues|wednes|thurs|fri|satur)days)\b/.test(t)) return 'weekly';
+  if (/\b(every month|monthly)\b/.test(t)) return 'monthly';
+  if (/\b(every year|yearly|annually)\b/.test(t)) return 'yearly';
+  return undefined;
+}
+
 export function when(text: string): string | undefined {
   const t = text.toLowerCase();
   const day = dayOf(t);
   const time = timeOf(t);
   if (day === undefined && !time) return undefined;
-  const fallback = /\btonight|this evening\b/.test(t) ? 19 : /\bthis morning\b/.test(t) ? 9 : /\btoday|this afternoon\b/.test(t) ? 17 : 9;
+  const fallback = /\b(tonight|evening|night)\b/.test(t) ? 19 : /\bmorning\b/.test(t) ? 9 : /\bafternoon\b/.test(t) ? 14 : /\btoday\b/.test(t) ? 17 : 9;
   const [h, m] = time ?? [fallback, 0];
   let d = day ?? 0;
   if (day === undefined && new Date(at(0, h, m)).getTime() <= Date.now()) d = 1;
@@ -87,14 +116,43 @@ function deadline(text: string): string | undefined {
   return when(text);
 }
 
-const TIME_TAIL = /\s+(?:(?:on|at|for|by|this|next|in)\s+)?(?:tonight|tomorrow|today|yesterday|this (?:morning|afternoon|evening)|next week|in \d+ days?|(?:sun|mon|tues|wednes|thurs|fri|satur)day|noon|\d{1,2}(?::\d{2})?\s*(?:am|pm)|\d{1,2}:\d{2})\b.*$/i;
+const TIME_TAIL = /\s+(?:(?:on|at|for|by|this|next|in|every)\s+)?(?:tonight|tomorrow|today|yesterday|this (?:morning|afternoon|evening)|next week|in \d+ days?|(?:sun|mon|tues|wednes|thurs|fri|satur)day|noon|\d{1,2}(?::\d{2})?\s*(?:am|pm)|\d{1,2}:\d{2})\b.*$/i;
+
+const REPEAT_TAIL = /\s+(?:every (?:other )?(?:day|week|month|year|morning|evening|night)|daily|weekly|biweekly|monthly|yearly|annually)\b.*$/i;
+/** "every Monday to take out the recycling", "tomorrow morning to stretch": the time comes first, the thing after "to". */
+const TIME_LEAD = /^(?:every|each|on|at|by|this|next|tomorrow|tonight|today|noon|in \d+|\d{1,2}(?::\d{2})?\s*(?:am|pm)?|(?:sun|mon|tues|wednes|thurs|fri|satur)day)\b.*?\s+to\s+(.+)$/i;
 
 function strip(text: string): string {
-  return text
-    .replace(/^(please\s+)?(remind me to|remind me about|remind me|add a task to|add an? (?:event|appointment) for|add|book|schedule|put|set a reminder to)\s+/i, '')
-    .replace(TIME_TAIL, '')
-    .replace(/[.!?]$/, '')
-    .trim();
+  let t = text.replace(/^(please\s+)?(remind me to|remind me about|remind me|add a task to|add an? (?:event|appointment) for|add|book|schedule|put|set a reminder to)\s+/i, '');
+  const lead = TIME_LEAD.exec(t);
+  if (lead) t = lead[1];
+  return t.replace(TIME_TAIL, '').replace(REPEAT_TAIL, '').replace(/[.!?]$/, '').trim();
+}
+
+const NUMBER_WORDS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+
+/** "forty dollars", "twenty-five bucks", "a hundred dollars". */
+function wordAmount(text: string): number | undefined {
+  const m = /((?:[a-z]+[\s-]+)+)(?:dollars?|bucks)\b/i.exec(text);
+  if (!m) return undefined;
+  const words = m[1].toLowerCase().trim().split(/[\s-]+/);
+  let i = words.length;
+  while (i > 0 && (words[i - 1] in NUMBER_WORDS || ['hundred', 'thousand', 'and', 'a'].includes(words[i - 1]))) i--;
+  let total = 0;
+  let cur = 0;
+  let any = false;
+  for (const w of words.slice(i)) {
+    if (w in NUMBER_WORDS) (cur += NUMBER_WORDS[w]), (any = true);
+    else if (w === 'hundred') (cur = (cur || 1) * 100), (any = true);
+    else if (w === 'thousand') (total += (cur || 1) * 1000), (cur = 0), (any = true);
+  }
+  return any ? total + cur : undefined;
+}
+
+function amountOf(text: string): number | undefined {
+  const num = /(-)?\$\s?(-)?(\d[\d,]*(?:\.\d{1,2})?)/.exec(text) ?? /(-)?()(\d[\d,]*(?:\.\d{1,2})?)/.exec(text);
+  if (num) return Number(num[3].replace(/,/g, '')) * (num[1] || num[2] ? -1 : 1);
+  return wordAmount(text);
 }
 
 const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
@@ -160,6 +218,28 @@ function landing(i: Record<string, unknown>, actorId: string): Hub {
 }
 
 const sharedFor = (h: Hub, actorId: string) => (h.context === 'household' ? h.memberIds.filter((m) => m !== actorId) : []);
+
+const isChild = (actorId: string) => state().members.find((m) => m.id === actorId)?.role === 'child';
+
+/**
+ * A simulated child's writes to a shared household Hub wait for an adult, the
+ * same as adding by hand (guardian control); everyone else's stay private to them.
+ */
+function placement(h: Hub, actorId: string): { sharedWith: string[]; pendingApproval?: true } {
+  return h.context === 'household' && isChild(actorId) ? { sharedWith: sharedFor(h, actorId), pendingApproval: true } : { sharedWith: [] };
+}
+
+/** Whether a proposal's target is a household Hub a child would need approval for. */
+function heldFor(i: Record<string, unknown>, actorId: string): boolean {
+  if (!isChild(actorId)) return false;
+  const h = state().hubs.find((x) => x.id === i.hubId);
+  return (h?.context ?? (i.newHub as NewHub | undefined)?.context) === 'household';
+}
+
+const privacyLine = (i: Record<string, unknown>, actorId: string) =>
+  heldFor(i, actorId) ? 'An adult in the household approves it before it’s added (simulated guardian control).' : 'Only you see it until you share it.';
+
+const heldMessage = (title: string, h: Hub) => `Sent to an adult to approve: ${title} in ${h.name}. It’s added once they say yes (simulated guardian control).`;
 
 /** The importing household as it is now: the actor, another active adult, and the first active child. */
 function peopleFor(actorId: string): NewsletterPeople {
@@ -296,6 +376,7 @@ export const personalScenarios: Scenario[] = [
           : targetFor(req.actor.id, 'custom', { own: true, name: 'Goals', capabilities: ['goals', 'tasks'], context: 'personal' });
       return { title: cap(title) || 'New goal', date, items, ...where };
     },
+    validate: (i, text) => [...timeProblem(text), ...(isPast(i.date) ? ['That deadline has already passed. Pick a future date, like “by June”.'] : [])],
     describe: (i) => ({ result: `Adds the goal "${i.title}" to ${into(i)}, due ${fmt(i.date)}, with ${plural((i.items as ReviewItem[]).filter((x) => x.include).length, 'milestone')}.`, preview: newHubLine(i) }),
     manualHref: '/hubs/t/running',
   },
@@ -305,6 +386,7 @@ export const personalScenarios: Scenario[] = [
     match: [['race']],
     intent: 'Put a race on the running calendar',
     extract: (text, req) => ({ title: 'Race day', date: when(text), ...targetFor(req.actor.id, 'running', { own: true }) }),
+    validate: (_i, text) => timeProblem(text),
     describe: (i) => ({ result: `Adds "Race day" to ${into(i)} on ${fmt(i.date)}.`, preview: newHubLine(i) }),
     manualHref: '/hubs/t/running',
   },
@@ -331,20 +413,78 @@ export const personalScenarios: Scenario[] = [
     manualHref: '/hubs/t/money',
   },
   {
+    id: 'activity',
+    capabilityId: 'personal.activity.log',
+    match: [['log', 'ran ', 'did a', 'went for', 'walked', 'swam', 'rode', 'jogged', 'cycled', 'biked'], ['mile', ' mi ', 'km', 'kilomet', 'minute', ' min ', 'hour', 'laps']],
+    intent: 'Log a workout you did',
+    extract: (text, req) => {
+      const t = text.toLowerCase();
+      const kind = /swim|swam|laps/.test(t) ? 'swim' : /ride|rode|bike|biked|cycl/.test(t) ? 'ride' : /walk/.test(t) ? 'walk' : 'run';
+      const dist = /(\d+(?:\.\d+)?)\s*-?\s*(miles?|mi|km|kilomet(?:er|re)s?)\b/.exec(t);
+      const mins = /(\d+)\s*-?\s*(minutes?|min|hours?)\b/.exec(t);
+      const unit = dist && /^mi/.test(dist[2]) ? 'mile' : 'km';
+      const title = dist ? `${dist[1]} ${unit} ${kind}` : mins ? `${mins[1]}-${/^h/.test(mins[2]) ? 'hour' : 'minute'} ${kind}` : cap(kind);
+      const day = dayOf(t);
+      const where = kind === 'run' || kind === 'walk' ? targetFor(req.actor.id, 'running', { own: true }) : targetFor(req.actor.id, 'custom', { own: true, name: 'Fitness', capabilities: ['events', 'goals'], context: 'personal' });
+      return { title: cap(title), date: day !== undefined && day <= 0 ? at(day, 12) : new Date().toISOString(), ...where };
+    },
+    validate: (i) => (new Date(String(i.date)).getTime() <= Date.now() + 60_000 ? [] : ['A workout can only be logged once it’s happened. To plan one, ask Sixth to add it to your calendar.']),
+    describe: (i) => ({ result: `Logs "${i.title}" as done in ${into(i)}. It isn’t spending, so Money doesn’t change.`, preview: newHubLine(i) }),
+    manualHref: '/hubs/t/running',
+  },
+  {
+    id: 'reschedule',
+    capabilityId: 'personal.record.reschedule',
+    match: [['move ', 'reschedule', 'postpone', 'push '], [' to ', ' until '], ['move ', 'reschedule', 'postpone', 'push ']],
+    intent: 'Move something to a new time',
+    extract: (text, req) => {
+      const m = /(?:move|reschedule|postpone|push)\s+(?:back\s+)?(?:the|my|our)?\s*(.+?)\s+(?:to|until)\s+(.+)$/i.exec(text.replace(/[.!?]$/, ''));
+      const name = m?.[1]?.trim() ?? '';
+      const target = (m?.[2] ?? '').toLowerCase();
+      const s = state();
+      const me = req.actor.id;
+      const hits = s.records
+        .filter((r) => ['event', 'reminder', 'task'].includes(r.type) && !r.done && (r.ownerId === me || visibleTo(me, r, s.hubs)) && name && r.title.toLowerCase().includes(name.toLowerCase()))
+        .sort((a, b) => (a.date ?? '9').localeCompare(b.date ?? '9'));
+      const rec = hits.find((r) => !isPast(r.date)) ?? hits[0];
+      const day = dayOf(target);
+      const time = timeOf(target);
+      let date: string | undefined;
+      if (day !== undefined || time) {
+        const was = rec?.date ? new Date(rec.date) : undefined;
+        const [h, mi] = time ?? (was ? [was.getHours(), was.getMinutes()] : [9, 0]);
+        date = at(day ?? 0, h, mi);
+      }
+      const hub = rec && s.hubs.find((h) => h.id === rec.hubId);
+      return { title: rec?.title ?? cap(name), from: rec?.date, date, recordId: rec?.id, hub: hub?.name, hubId: hub?.id };
+    },
+    validate: (i, text) => [
+      ...timeProblem(text),
+      ...(i.recordId ? [] : [`Couldn’t find “${String(i.title)}” in your Hubs. Check the name, or open the Hub and change the date yourself.`]),
+      ...(isPast(i.date) ? ['That time has already passed. Pick a time later today or in the future.'] : []),
+    ],
+    describe: (i, req) => ({
+      result: `Moves "${i.title}" in ${String(i.hub)} from ${fmt(i.from)} to ${fmt(i.date)}.`,
+      preview: heldFor(i, req.actor.id) && state().records.find((r) => r.id === i.recordId)?.ownerId !== req.actor.id ? ['An adult in the household approves the change first (simulated guardian control).'] : undefined,
+    }),
+    manualHref: '/today',
+  },
+  {
     id: 'expense',
     capabilityId: 'personal.expense.create',
-    match: [['spent', 'i paid', 'paid $', 'log $', 'log a', 'bought']],
+    match: [['spent', 'spend', 'i paid', 'paid', 'log', 'bought'], ['$', 'dollar', 'bucks', 'spent', 'paid', 'bought']],
     intent: 'Log spending in Money',
     extract: (text, req) => {
-      const amount = Number(/\$\s?(\d+(?:\.\d{1,2})?)/.exec(text)?.[1] ?? /(\d+(?:\.\d{1,2})?)/.exec(text)?.[1]);
+      const amount = amountOf(text);
       const what =
         /\b(?:on|for)\s+(.+?)$/i.exec(text.replace(TIME_TAIL, '').replace(/[.!?]$/, ''))?.[1]?.trim() ??
         /\bbought\s+(?:an?\s+|some\s+)?(.+?)\s+for\b/i.exec(text)?.[1]?.trim() ??
         'Spending';
       const cat = /lunch|dinner|grocer|coffee|food|breakfast|takeout/i.test(text) ? 'Food' : /gas|bus|train|uber|taxi|parking/i.test(text) ? 'Transport' : /shoe|gym|doctor|pharmacy/i.test(text) ? 'Health' : 'Other';
       const day = dayOf(text.toLowerCase());
-      return { title: cap(what), amount: Number.isNaN(amount) ? undefined : amount, category: cat, date: day !== undefined && day <= 0 ? at(day, 12) : new Date().toISOString(), ...targetFor(req.actor.id, 'money', { own: true }) };
+      return { title: cap(what), amount: amount === undefined || Number.isNaN(amount) ? undefined : amount, category: cat, date: day !== undefined && day <= 0 ? at(day, 12) : new Date().toISOString(), ...targetFor(req.actor.id, 'money', { own: true }) };
     },
+    validate: (i) => (Number(i.amount) > 0 ? [] : ['Spending needs an amount above $0. Sixth doesn’t log refunds or negative amounts; add those by hand in Money.']),
     describe: (i) => ({ result: `Logs $${Number(i.amount).toFixed(2)} for "${i.title}" under ${i.category} in ${into(i)}${new Date(String(i.date)).toDateString() !== new Date().toDateString() ? `, dated ${fmt(i.date)}` : ''}.`, preview: newHubLine(i) }),
     manualHref: '/hubs/t/money',
   },
@@ -392,7 +532,8 @@ export const personalScenarios: Scenario[] = [
     ],
     intent: 'Add an appointment or plan to a calendar',
     extract: (text, req) => ({ title: cap(strip(text).replace(/^(?:an?|the)\s+/i, '')) || 'Event', date: when(text), ...targetFor(req.actor.id, 'household', { capability: 'events', context: 'household' }) }),
-    describe: (i) => ({ result: `Adds "${i.title}" to ${into(i)} on ${fmt(i.date)}. Only you see it until you share it.`, preview: newHubLine(i) }),
+    validate: (_i, text) => timeProblem(text),
+    describe: (i, req) => ({ result: `Adds "${i.title}" to ${into(i)} on ${fmt(i.date)}. ${privacyLine(i, req.actor.id)}`, preview: [...pastLine(i.date), ...newHubLine(i)] }),
     manualHref: '/today',
   },
   {
@@ -411,7 +552,7 @@ export const personalScenarios: Scenario[] = [
       const where = list ? { hub: s.hubs.find((h) => h.id === list.hubId)?.name ?? '', hubId: list.hubId } : targetFor(me, 'household', { capability: 'collections', context: 'household' });
       return { item, list: listTitle, listId: list?.id, ...where };
     },
-    describe: (i) => ({ result: i.listId ? `Adds "${i.item}" to ${i.list}.` : `Starts a new list "${i.list}" in ${into(i)} with "${i.item}" on it.`, preview: newHubLine(i) }),
+    describe: (i, req) => ({ result: i.listId ? `Adds "${i.item}" to ${i.list}.` : `Starts a new list "${i.list}" in ${into(i)} with "${i.item}" on it.${heldFor(i, req.actor.id) ? ` ${privacyLine(i, req.actor.id)}` : ''}`, preview: newHubLine(i) }),
     manualHref: '/today',
   },
   {
@@ -419,8 +560,9 @@ export const personalScenarios: Scenario[] = [
     capabilityId: 'personal.reminder.create',
     match: [['remind'], ['remind']],
     intent: 'Set a reminder that shows in Today',
-    extract: (text, req) => ({ title: cap(strip(text)) || 'Reminder', date: when(text), ...targetFor(req.actor.id, 'household', { capability: 'reminders', context: 'household' }) }),
-    describe: (i) => ({ result: `Adds the reminder "${i.title}" for ${fmt(i.date)} in ${into(i)}. Only you see it until you share it.`, preview: newHubLine(i) }),
+    extract: (text, req) => ({ title: cap(strip(text)) || 'Reminder', date: when(text), recurrence: recurrenceOf(text), ...targetFor(req.actor.id, 'household', { capability: 'reminders', context: 'household' }) }),
+    validate: (i, text) => [...timeProblem(text), ...(isPast(i.date) && !i.recurrence ? ['That time has already passed. Pick a time later today or in the future.'] : [])],
+    describe: (i, req) => ({ result: `Adds the reminder "${i.title}" for ${fmt(i.date)}${i.recurrence ? `, repeating ${String(i.recurrence)}` : ''} in ${into(i)}. ${privacyLine(i, req.actor.id)}`, preview: newHubLine(i) }),
     manualHref: '/today',
   },
   {
@@ -431,9 +573,10 @@ export const personalScenarios: Scenario[] = [
     extract: (text, req) => {
       const t = text.toLowerCase();
       const tpl: HubTemplate = /\brun/.test(t) ? 'running' : /\bpay\b|bill/.test(t) ? 'money' : 'household';
-      return { title: cap(strip(text).replace(/^(?:i\s+)?need to\s+/i, '')) || 'New task', date: when(text), ...targetFor(req.actor.id, tpl, { capability: 'tasks', own: tpl !== 'household', context: tpl === 'household' ? 'household' : undefined }) };
+      return { title: cap(strip(text).replace(/^(?:i\s+)?need to\s+/i, '')) || 'New task', date: when(text), recurrence: recurrenceOf(text), ...targetFor(req.actor.id, tpl, { capability: 'tasks', own: tpl !== 'household', context: tpl === 'household' ? 'household' : undefined }) };
     },
-    describe: (i) => ({ result: `Adds "${i.title}" to ${into(i)}${i.date ? `, due ${fmt(i.date)}` : ''}.`, preview: newHubLine(i) }),
+    validate: (_i, text) => timeProblem(text),
+    describe: (i, req) => ({ result: `Adds "${i.title}" to ${into(i)}${i.date ? `, due ${fmt(i.date)}` : ''}${i.recurrence ? `, repeating ${String(i.recurrence)}` : ''}. ${privacyLine(i, req.actor.id)}`, preview: [...pastLine(i.date), ...newHubLine(i)] }),
     manualHref: '/today',
   },
 ];
@@ -489,8 +632,8 @@ export const personalIntelligence = createIntelligenceAdapter({
     },
     'personal.reminder.create': (i, actor) => {
       const h = landing(i, actor.id);
-      const r = records.create({ hubId: h.id, type: 'reminder', title: String(i.title), date: String(i.date), ownerId: actor.id, sharedWith: [], source: 'sixth', stage: 'todo' });
-      return { message: `Reminder set in ${h.name}: ${r.title}.`, result: r };
+      const r = records.create({ hubId: h.id, type: 'reminder', title: String(i.title), date: String(i.date), recurrence: (i.recurrence as Recurrence | undefined) ?? 'none', ownerId: actor.id, ...placement(h, actor.id), source: 'sixth', stage: 'todo' });
+      return { message: r.pendingApproval ? heldMessage(r.title, h) : `Reminder set in ${h.name}: ${r.title}.`, result: r };
     },
     'personal.collection.add': (i, actor) => {
       const s = state();
@@ -503,18 +646,32 @@ export const personalIntelligence = createIntelligenceAdapter({
         return { message: out === 'held' ? `Asked an adult to add ${entry.text} to ${list.title}. It shows once they approve.` : `Added ${entry.text} to ${list.title}.` };
       }
       const h = landing(i, actor.id);
-      records.create({ hubId: h.id, type: 'collection', title: String(i.list), entries: [entry], ownerId: actor.id, sharedWith: sharedFor(h, actor.id), source: 'sixth', stage: 'doing' });
-      return { message: `Started ${String(i.list)} in ${h.name}.` };
+      const hold = placement(h, actor.id);
+      records.create({ hubId: h.id, type: 'collection', title: String(i.list), entries: [entry], ownerId: actor.id, sharedWith: sharedFor(h, actor.id), pendingApproval: hold.pendingApproval, source: 'sixth', stage: 'doing' });
+      return { message: hold.pendingApproval ? heldMessage(String(i.list), h) : `Started ${String(i.list)} in ${h.name}.` };
     },
     'personal.event.create': (i, actor) => {
       const h = landing(i, actor.id);
-      const r = records.create({ hubId: h.id, type: 'event', title: String(i.title), date: String(i.date), ownerId: actor.id, sharedWith: [], source: 'sixth', stage: 'todo' });
-      return { message: `Added to ${h.name}: ${r.title}.`, result: r };
+      const r = records.create({ hubId: h.id, type: 'event', title: String(i.title), date: String(i.date), ownerId: actor.id, ...placement(h, actor.id), source: 'sixth', stage: 'todo' });
+      return { message: r.pendingApproval ? heldMessage(r.title, h) : `Added to ${h.name}: ${r.title}.`, result: r };
     },
     'personal.task.create': (i, actor) => {
       const h = landing(i, actor.id);
-      const r = records.create({ hubId: h.id, type: 'task', title: String(i.title), date: i.date ? String(i.date) : undefined, done: false, stage: 'todo', ownerId: actor.id, sharedWith: [], source: 'sixth' });
-      return { message: `Added to ${h.name}: ${r.title}.`, result: r };
+      const r = records.create({ hubId: h.id, type: 'task', title: String(i.title), date: i.date ? String(i.date) : undefined, recurrence: (i.recurrence as Recurrence | undefined) ?? 'none', done: false, stage: 'todo', ownerId: actor.id, ...placement(h, actor.id), source: 'sixth' });
+      return { message: r.pendingApproval ? heldMessage(r.title, h) : `Added to ${h.name}: ${r.title}.`, result: r };
+    },
+    'personal.activity.log': (i, actor) => {
+      const h = landing(i, actor.id);
+      const r = records.create({ hubId: h.id, type: 'event', title: String(i.title), date: String(i.date), done: true, stage: 'done', notes: 'Logged with Sixth', ownerId: actor.id, ...placement(h, actor.id), source: 'sixth' });
+      return { message: `Logged ${r.title} in ${h.name}. Money is unchanged.`, result: r };
+    },
+    'personal.record.reschedule': (i, actor) => {
+      const s = state();
+      const rec = s.records.find((r) => r.id === i.recordId);
+      const member = s.members.find((m) => m.id === actor.id);
+      if (!rec || !member || !(rec.ownerId === actor.id || visibleTo(actor.id, rec, s.hubs))) throw new Error(`You no longer have access to ${String(i.title)}`);
+      const out = editRecordAs(member, rec, { date: String(i.date) });
+      return { message: out === 'held' ? `Asked an adult to move ${rec.title} to ${fmt(i.date)}. It changes once they approve.` : `Moved ${rec.title} to ${fmt(i.date)}.`, result: rec };
     },
     'personal.import.schedule': (i, actor) => {
       const items = (i.items as ReviewItem[]).filter((x) => x.include);

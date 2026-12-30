@@ -103,8 +103,8 @@ export function OnboardingPage() {
 
   return (
     <div className="min-h-dvh bg-bg">
-      <header className="mx-auto flex max-w-[820px] items-center justify-between px-5 py-5 md:px-8">
-        <SixthWordmark className="text-[24px] leading-none" />
+      <header className="mx-auto flex max-w-reading items-center justify-between px-5 py-5 md:px-8">
+        <SixthWordmark className="text-h2 leading-none" />
         <div className="flex items-center gap-3">
           <span className="text-xs text-muted" aria-live="off">
             <span className="font-mono tabular" data-testid="elapsed">
@@ -115,7 +115,7 @@ export function OnboardingPage() {
           <ThemeToggle />
         </div>
       </header>
-      <main id="main" className="mx-auto max-w-[820px] px-5 pb-24 md:px-8">
+      <main id="main" className="mx-auto max-w-reading px-5 pb-24 md:px-8">
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between text-xs text-muted">
             <span>
@@ -139,10 +139,10 @@ export function OnboardingPage() {
 
         {step === 0 && (
           <section aria-labelledby="ob-0" className="mt-8">
-            <h1 id="ob-0" className="text-[28px] font-semibold tracking-[-0.03em] text-ink">
+            <h1 id="ob-0" className="text-title text-ink">
               Hi {account.name.split(' ')[0]}. What are you juggling?
             </h1>
-            <p className="mt-1 text-[15px] text-ink-strong">Pick any that fit. Sixth uses this to propose your first Hubs.</p>
+            <p className="mt-1 text-body text-ink-strong">Pick any that fit. Sixth uses this to propose your first Hubs.</p>
             <div role="group" aria-label="What you want help with" className="mt-5 flex flex-wrap gap-2">
               {INTENTS.map((i) => {
                 const on = ob.intents.includes(i.id);
@@ -152,7 +152,7 @@ export function OnboardingPage() {
                     type="button"
                     aria-pressed={on}
                     onClick={() => patch((s) => ({ ...s, onboarding: { ...s.onboarding, intents: on ? s.onboarding.intents.filter((x) => x !== i.id) : [...s.onboarding.intents, i.id] } }))}
-                    className={cn('min-h-11 rounded-full border px-4 text-[14px] transition-colors duration-quick', on ? 'border-accent bg-accent-subtle font-medium text-ink' : 'border-line bg-surface text-ink-strong hover:border-line-strong')}
+                    className={cn('min-h-control rounded-full border px-4 text-sm transition-colors duration-quick', on ? 'border-accent bg-accent-subtle font-medium text-ink' : 'border-line bg-surface text-ink-strong hover:border-line-strong')}
                   >
                     {on && <span aria-hidden="true">✓ </span>}
                     {i.label}
@@ -177,17 +177,17 @@ export function OnboardingPage() {
           <section aria-labelledby="ob-1" className="mt-8">
             <SixthAttribution />
             <div className="mt-1 flex items-center justify-between gap-2">
-              <h1 id="ob-1" className="text-[28px] font-semibold tracking-[-0.03em] text-ink">
+              <h1 id="ob-1" className="text-title text-ink">
                 Sixth suggests {proposed.length} Hub{proposed.length === 1 ? '' : 's'}
               </h1>
               <SimulatedTag>Simulated proposal</SimulatedTag>
             </div>
-            <p className="mt-1 text-[15px] text-ink-strong">Rename, change what each includes, or remove it. Nothing is created until you continue.</p>
+            <p className="mt-1 text-body text-ink-strong">Rename, change what each includes, or remove it. Nothing is created until you continue.</p>
             {proposed.length === 0 ? <p className="mt-4 text-sm text-muted">No suggestions yet.</p> : <HubsReview hubs={proposed} onChange={setProposed} />}
             <div className="mt-4 flex flex-wrap items-end gap-2">
-              <label className="flex flex-col gap-1 text-[13px] text-ink-strong">
+              <label className="flex flex-col gap-1 text-caption text-ink-strong">
                 Add another Hub
-                <Select value={addTpl} onChange={(e) => setAddTpl(e.target.value as HubTemplate)} className="h-10 !w-[200px]">
+                <Select value={addTpl} onChange={(e) => setAddTpl(e.target.value as HubTemplate)} className="sm:!w-auto">
                   <option value="">Choose…</option>
                   {(Object.keys(TEMPLATES) as HubTemplate[])
                     .filter((t) => !proposed.some((p) => p.template === t && p.include) || t === 'custom')
@@ -230,12 +230,12 @@ export function OnboardingPage() {
 
         {step === 2 && (
           <section aria-labelledby="ob-2" className="mt-8">
-            <h1 id="ob-2" className="text-[28px] font-semibold tracking-[-0.03em] text-ink">
+            <h1 id="ob-2" className="text-title text-ink">
               Make it yours
             </h1>
-            <p className="mt-1 text-[15px] text-ink-strong">Optional. You can change all of this later in Brand kit and Settings.</p>
+            <p className="mt-1 text-body text-ink-strong">Optional. You can change all of this later in Brand kit and Settings.</p>
             <div className="mt-5">
-              <div className="text-[13px] font-medium text-ink-strong">Colours</div>
+              <div className="text-caption font-medium text-ink-strong">Colours</div>
               <div role="radiogroup" aria-label="Starting brand kit" className="mt-2 flex flex-wrap gap-2">
                 {PRESETS.map((p) => {
                   const on = kit.presetId === p.presetId;
@@ -246,7 +246,7 @@ export function OnboardingPage() {
                       role="radio"
                       aria-checked={on}
                       onClick={() => setKitFor(meId, { ...p })}
-                      className={cn('flex min-h-11 items-center gap-2 rounded-input border px-3 text-[14px]', on ? 'border-accent bg-accent-subtle font-medium text-ink' : 'border-line bg-surface text-ink-strong')}
+                      className={cn('flex min-h-control items-center gap-2 rounded-input border px-3 text-sm', on ? 'border-accent bg-accent-subtle font-medium text-ink' : 'border-line bg-surface text-ink-strong')}
                     >
                       <span aria-hidden="true" className="h-4 w-4 rounded-full" style={{ background: p.primary }} />
                       {p.name}
@@ -256,7 +256,7 @@ export function OnboardingPage() {
               </div>
             </div>
             <div className="mt-6 flex flex-col gap-2">
-              <span className="text-[13px] font-medium text-ink-strong">How often should Sixth get your attention?</span>
+              <span className="text-caption font-medium text-ink-strong">How often should Sixth get your attention?</span>
               <Segmented
                 label="Attention"
                 value={prefs.attention}
@@ -269,7 +269,7 @@ export function OnboardingPage() {
               />
             </div>
             <div className="mt-6 flex flex-col gap-2">
-              <span className="text-[13px] font-medium text-ink-strong">Sixth’s tone</span>
+              <span className="text-caption font-medium text-ink-strong">Sixth’s tone</span>
               <Segmented
                 label="Tone"
                 value={kit.tone}
@@ -299,14 +299,14 @@ export function OnboardingPage() {
 
         {step === 3 && (
           <section aria-labelledby="ob-3" className="mt-8">
-            <h1 id="ob-3" className="text-[28px] font-semibold tracking-[-0.03em] text-ink">
+            <h1 id="ob-3" className="text-title text-ink">
               Who do you live with?
             </h1>
-            <p className="mt-1 text-[15px] text-ink-strong">Optional. Invitations are direct — there’s no public profile or search. Nothing is sent from this prototype.</p>
+            <p className="mt-1 text-body text-ink-strong">Optional. Invitations are direct — there’s no public profile or search. Nothing is sent from this prototype.</p>
             <div className="mt-5 grid gap-3 rounded-card border border-line bg-surface p-4 sm:grid-cols-2">
               <Field label="Name">{(p) => <Input {...p} value={invite.name} onChange={(e) => setInvite({ ...invite, name: e.target.value })} placeholder="Sam Rivera" />}</Field>
-              <div className="flex flex-col gap-1.5">
-                <span className="text-[13px] font-medium text-ink-strong">Role</span>
+              <div className="flex flex-col gap-2">
+                <span className="text-caption font-medium text-ink-strong">Role</span>
                 <Segmented
                   label="Role"
                   value={invite.role}
@@ -319,8 +319,8 @@ export function OnboardingPage() {
               </div>
               {invite.role === 'adult' && (
                 <>
-                  <div className="flex flex-col gap-1.5">
-                    <span className="text-[13px] font-medium text-ink-strong">Invite by</span>
+                  <div className="flex flex-col gap-2">
+                    <span className="text-caption font-medium text-ink-strong">Invite by</span>
                     <Segmented
                       label="Invite by"
                       value={invite.via}
@@ -336,8 +336,8 @@ export function OnboardingPage() {
                   </Field>
                 </>
               )}
-              {invite.role === 'child' && <p className="text-[13px] text-muted sm:col-span-2">Child accounts are simulated: no real minor account, email or phone. An adult approves what they add to shared Hubs.</p>}
-              {invite.role === 'child' && inviteErr && <p className="text-[13px] text-bad-text">{inviteErr}</p>}
+              {invite.role === 'child' && <p className="text-caption text-muted sm:col-span-2">Child accounts are simulated: no real minor account, email or phone. An adult approves what they add to shared Hubs.</p>}
+              {invite.role === 'child' && inviteErr && <p className="text-caption text-bad-text">{inviteErr}</p>}
               <div className="sm:col-span-2">
                 <Button size="sm" icon="plus" onClick={sendInvite}>
                   {invite.role === 'child' ? 'Add simulated child' : 'Record invitation'}
@@ -345,7 +345,7 @@ export function OnboardingPage() {
               </div>
             </div>
             {invited.length > 0 && (
-              <ul role="list" aria-label="Pending invitations" className="mt-3 flex flex-col gap-1 text-[13px] text-ink-strong">
+              <ul role="list" aria-label="Pending invitations" className="mt-3 flex flex-col gap-1 text-caption text-ink-strong">
                 {invited.map((m) => (
                   <li key={m.id} className="flex items-center gap-2">
                     <Icon name={m.invitedVia === 'phone' ? 'phone' : 'inbox'} size={15} className="text-muted" />
@@ -372,15 +372,15 @@ export function OnboardingPage() {
 
         {step === 4 && (
           <section aria-labelledby="ob-4" className="mt-8">
-            <h1 id="ob-4" className="text-[28px] font-semibold tracking-[-0.03em] text-ink">
+            <h1 id="ob-4" className="text-title text-ink">
               Ready when you are
             </h1>
-            <p className="mt-1 text-[15px] text-ink-strong">Sixth will create these Hubs with a couple of starter items you can delete.</p>
+            <p className="mt-1 text-body text-ink-strong">Sixth will create these Hubs with a couple of starter items you can delete.</p>
             <ul role="list" aria-label="Hubs to create" className="mt-4 flex flex-col gap-2">
               {kept.map((h) => (
-                <li key={h.key} className="flex items-center gap-3 rounded-input border border-line bg-surface px-3 py-2.5">
+                <li key={h.key} className="flex items-center gap-3 rounded-input border border-line bg-surface px-3 py-3">
                   <Icon name="hub" size={18} className="text-accent" />
-                  <span className="flex-1 text-[14px] font-medium text-ink">{h.name}</span>
+                  <span className="flex-1 text-sm font-medium text-ink">{h.name}</span>
                   <span className="text-xs text-muted">{h.context === 'household' ? 'Shared with household' : 'Just you'}</span>
                 </li>
               ))}

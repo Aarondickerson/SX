@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { AgendaList, Button, ConfirmDialog, Icon, Input, SectionHeading, SimulatedTag, TaskList, useAnnouncer, type TaskItem } from '@px/design-system';
+import { AgendaList, Button, ConfirmDialog, Icon, Input, Page, SectionHeading, SimulatedTag, TaskList, useAnnouncer, type TaskItem, Grid, GridItem } from '@px/design-system';
 import { greeting, isOverdue, isSameDay } from '@px/prototype-data';
 import { HUB_ICON } from '../config/library';
 import { followMatches } from '../config/fixtures';
@@ -8,7 +8,6 @@ import { useAddMatch } from '../config/follows';
 import { approveEdit, declineEdit, editRecordAs, follows, isAdult, kitOf, records, usePersonal, visibleTo } from '../data/store';
 import { DEFAULT_KIT, sameKit } from '../brand/brandkit';
 import { useMe, usePersonalShell, useVisibleHubs } from '../shell/PersonalShell';
-import { Page } from '../ui/Page';
 import { describeChanges } from '../hub/recordUi';
 
 const dateFmt = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
@@ -79,10 +78,10 @@ export function TodayPage() {
     <Page>
       <header>
         <p className="eyebrow">{dateFmt.format(new Date())}</p>
-        <h1 className="mt-2 text-[34px] font-semibold leading-[1.1] tracking-[-0.03em] text-ink md:text-[40px]">
+        <h1 className="mt-2 text-h1 text-ink">
           {greeting()}, {me.name.split(' ')[0]}.
         </h1>
-        <p className="mt-2 text-[15px] text-ink-strong">
+        <p className="mt-2 text-body text-ink-strong">
           {schedule.length ? `${schedule.length} thing${schedule.length === 1 ? '' : 's'} on today` : 'Nothing scheduled today'}
           {openCount ? ` and ${openCount} to do.` : '.'}
         </p>
@@ -93,8 +92,8 @@ export function TodayPage() {
           Create with Sixth
         </label>
         <div className="flex gap-2">
-          <Input id="create-with-sixth" value={ask} onChange={(e) => setAsk(e.target.value)} placeholder="Read the school newsletter and add the dates" className="h-12 flex-1 rounded-card text-[15px]" />
-          <Button type="submit" variant="primary" className="h-12" icon="sparkle" disabled={!ask.trim()}>
+          <Input id="create-with-sixth" value={ask} onChange={(e) => setAsk(e.target.value)} placeholder="Read the school newsletter and add the dates" className="flex-1 rounded-card text-body" />
+          <Button type="submit" variant="primary" icon="sparkle" disabled={!ask.trim()}>
             Prepare
           </Button>
         </div>
@@ -106,7 +105,7 @@ export function TodayPage() {
       {setupDone < setup.length && (
         <section aria-labelledby="setup-h" className="rounded-card border border-line bg-surface p-4">
           <div className="flex items-center justify-between gap-2">
-            <h2 id="setup-h" className="text-[15px] font-semibold text-ink">
+            <h2 id="setup-h" className="text-body font-semibold text-ink">
               Finish setting up
             </h2>
             <span className="text-xs text-muted">
@@ -120,12 +119,12 @@ export function TodayPage() {
             {setup.map((x) => (
               <li key={x.key}>
                 {x.done ? (
-                  <span className="flex min-h-9 items-center gap-2 text-[13px] text-muted">
+                  <span className="flex min-h-control-sm items-center gap-2 text-caption text-muted">
                     <Icon name="check" size={15} className="text-good-text" />
                     <s>{x.label}</s>
                   </span>
                 ) : (
-                  <Link to={x.to} className="flex min-h-9 items-center gap-2 rounded-control text-[13px] font-medium text-accent hover:underline">
+                  <Link to={x.to} className="flex min-h-control-sm items-center gap-2 rounded-control text-caption font-medium text-accent hover:underline">
                     <Icon name="chevronRight" size={15} />
                     {x.label}
                   </Link>
@@ -141,8 +140,8 @@ export function TodayPage() {
           <SectionHeading id="approve-h" title="Needs your OK" eyebrow="From a simulated child account" />
           <ul role="list" className="mt-3 flex flex-col gap-2">
             {pending.map((r) => (
-              <li key={r.id} className="flex flex-wrap items-center gap-3 rounded-input border border-line bg-surface px-3 py-2.5">
-                <span className="min-w-0 flex-1 text-[14px] text-ink">
+              <li key={r.id} className="flex flex-wrap items-center gap-3 rounded-input border border-line bg-surface px-3 py-3">
+                <span className="min-w-0 flex-1 text-sm text-ink">
                   {r.title}{' '}
                   <span className="text-xs text-muted">
                     · {r.pendingEdit ? `${nameOf(r.pendingEdit.by)} wants to change this: ${describeChanges(r, r.pendingEdit.changes)}` : `${nameOf(r.ownerId)} added this`}
@@ -168,33 +167,37 @@ export function TodayPage() {
         </section>
       )}
 
-      <div className="grid gap-10 lg:grid-cols-2">
-        <section aria-labelledby="today-schedule">
-          <SectionHeading id="today-schedule" title="Today" />
-          <div className="mt-3">
-            <AgendaList
-              label="Today’s schedule"
-              entries={schedule.map((r) => ({ id: r.id, title: r.title, start: r.date!, meta: [s.hubs.find((h) => h.id === r.hubId)?.name, r.assigneeId ? nameOf(r.assigneeId) : undefined].filter(Boolean).join(' · '), tone: r.type === 'reminder' ? 'warn' : 'neutral' }))}
-              emptyText="Nothing on the calendar today."
-            />
-          </div>
-        </section>
-        <section aria-labelledby="today-todo">
-          <SectionHeading id="today-todo" title="To do" />
-          <div className="mt-3">
-            {items.length ? <TaskList label="To do today" items={items} onToggle={toggle} /> : <p className="py-4 text-sm text-muted">You’re clear for today.</p>}
-          </div>
-        </section>
-      </div>
+      <Grid>
+        <GridItem span={{ md: 8, lg: 6 }}>
+          <section aria-labelledby="today-schedule">
+            <SectionHeading id="today-schedule" title="Today" />
+            <div className="mt-3">
+              <AgendaList
+                label="Today’s schedule"
+                entries={schedule.map((r) => ({ id: r.id, title: r.title, start: r.date!, meta: [s.hubs.find((h) => h.id === r.hubId)?.name, r.assigneeId ? nameOf(r.assigneeId) : undefined].filter(Boolean).join(' · '), tone: r.type === 'reminder' ? 'warn' : 'neutral' }))}
+                emptyText="Nothing on the calendar today."
+              />
+            </div>
+          </section>
+        </GridItem>
+        <GridItem span={{ md: 8, lg: 6 }}>
+          <section aria-labelledby="today-todo">
+            <SectionHeading id="today-todo" title="To do" />
+            <div className="mt-3">
+              {items.length ? <TaskList label="To do today" items={items} onToggle={toggle} /> : <p className="py-4 text-sm text-muted">You’re clear for today.</p>}
+            </div>
+          </section>
+        </GridItem>
+      </Grid>
 
       {renewals.length > 0 && (
         <section aria-labelledby="renew-h">
           <SectionHeading id="renew-h" title="Renewing soon" />
           <ul role="list" className="mt-3 flex flex-col gap-2">
             {renewals.map((r) => (
-              <li key={r.id} className="flex flex-wrap items-center gap-3 rounded-input border border-line bg-surface px-3 py-2.5">
+              <li key={r.id} className="flex flex-wrap items-center gap-3 rounded-input border border-line bg-surface px-3 py-3">
                 <Icon name="inbox" size={18} className="text-muted" />
-                <span className="min-w-0 flex-1 text-[14px] text-ink">
+                <span className="min-w-0 flex-1 text-sm text-ink">
                   {r.title}
                   {r.amount ? ` · $${r.amount.toFixed(2)}` : ''} <span className="text-xs text-muted">renews {dayFmt.format(new Date(r.date!))}</span>
                 </span>
@@ -213,14 +216,14 @@ export function TodayPage() {
 
       {matches.length > 0 && (
         <section aria-labelledby="match-h">
-          <SectionHeading id="match-h" title="From your Follows" action={<Link to="/follows" className="text-sm font-medium text-accent hover:underline">All matches</Link>} />
+          <SectionHeading id="match-h" title="From your Follows" action={<Link to="/follows" className="inline-flex min-h-control-sm items-center text-sm font-medium text-accent hover:underline">All matches</Link>} />
           <ul role="list" className="mt-3 flex flex-col gap-2">
             {matches.slice(0, 3).map((m) => {
               const f = myFollows.find((x) => x.kind === m.kind)!;
               return (
-                <li key={m.id} className="flex flex-wrap items-center gap-3 rounded-input border border-line bg-surface px-3 py-2.5">
+                <li key={m.id} className="flex flex-wrap items-center gap-3 rounded-input border border-line bg-surface px-3 py-3">
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[14px] text-ink">{m.title}</span>
+                    <span className="block text-sm text-ink">{m.title}</span>
                     <span className="block text-xs text-muted">
                       {dayFmt.format(new Date(m.date))} · {m.where} · from {m.source}
                     </span>
@@ -258,7 +261,7 @@ export function TodayPage() {
       />
 
       <section aria-labelledby="today-hubs">
-        <SectionHeading id="today-hubs" title="Your Hubs" action={<Link to="/library" className="text-sm font-medium text-accent hover:underline">Add or change</Link>} />
+        <SectionHeading id="today-hubs" title="Your Hubs" action={<Link to="/library" className="inline-flex min-h-control-sm items-center text-sm font-medium text-accent hover:underline">Add or change</Link>} />
         {hubs.length === 0 ? (
           <p className="mt-3 text-sm text-muted">
             No Hubs yet. <Link to="/library" className="text-accent underline">Create one from the Library</Link>.
@@ -269,15 +272,15 @@ export function TodayPage() {
               const next = nextIn(h.id);
               return (
                 <li key={h.id}>
-                  <Link to={`/hubs/${h.id}`} className="flex min-h-[84px] items-start gap-3 rounded-card border border-line bg-surface p-4 transition-colors duration-quick hover:border-line-strong">
-                    <Icon name={HUB_ICON[h.template]} size={20} className="mt-0.5 text-accent" />
+                  <Link to={`/hubs/${h.id}`} className="flex min-h-20 items-start gap-3 rounded-card border border-line bg-surface p-4 transition-colors duration-quick hover:border-line-strong">
+                    <Icon name={HUB_ICON[h.template]} size={20} className="mt-1 text-accent" />
                     <span className="min-w-0 flex-1">
-                      <span className="block text-[15px] font-semibold text-ink">{h.name}</span>
-                      <span className="mt-0.5 block truncate text-[13px] text-muted">
+                      <span className="block text-body font-semibold text-ink">{h.name}</span>
+                      <span className="mt-1 block truncate text-caption text-muted">
                         {next ? `Next: ${next.title} · ${dayFmt.format(new Date(next.date!))}` : 'Nothing coming up'}
                       </span>
                     </span>
-                    {h.context === 'household' && <span className="text-[11px] text-muted">Shared</span>}
+                    {h.context === 'household' && <span className="text-micro text-muted">Shared</span>}
                   </Link>
                 </li>
               );

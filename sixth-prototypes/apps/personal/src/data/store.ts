@@ -1,10 +1,21 @@
+import { useSyncExternalStore } from 'react';
 import { collection, createLocalStore, useStore } from '@px/prototype-data';
 import type { AppNotification } from '@px/shared-capabilities';
 import { DEFAULT_KIT } from '../brand/brandkit';
 import { DEFAULT_PREFS, seedDemo, seedFresh } from './seed';
 import type { BrandKit, Hub, LifeRecord, Member, PersonalState, Prefs } from './types';
 
-export const personalStore = createLocalStore<PersonalState>({ app: 'personal', version: 3, seed: seedFresh });
+export const personalStore = createLocalStore<PersonalState>({ app: 'personal', version: 3, seed: seedFresh, onWriteFailure: 'roll-back' });
+
+export const STORAGE_FULL_MESSAGE =
+  "This browser's storage for the prototype is full, so that change wasn't saved and has been undone. Remove some attachments or use smaller files, then try again. Start over in Settings clears everything.";
+
+/** False when the most recent write was refused (the store rolled it back). */
+export const lastWriteSaved = () => personalStore.lastWriteError() === null;
+
+export function useWriteError() {
+  return useSyncExternalStore(personalStore.subscribe, personalStore.lastWriteError, personalStore.lastWriteError);
+}
 
 export const records = collection(personalStore, 'records', 'rec');
 export const hubs = collection(personalStore, 'hubs', 'hub');
