@@ -98,6 +98,7 @@ test.describe('Live notifications', () => {
 test.describe('Focus and links', () => {
   test('focus moves to the new page heading after navigation', async ({ page }) => {
     await page.goto('/today');
+    await expect(page.getByRole('heading', { level: 1 })).not.toBeFocused();
     await page.getByRole('navigation', { name: 'Work sections' }).getByRole('link', { name: 'Inquiries' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Inquiries' })).toBeFocused();
     await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Operations' }).click();
