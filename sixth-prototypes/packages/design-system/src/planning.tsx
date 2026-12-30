@@ -104,7 +104,7 @@ export function AgendaList({ entries, label, onOpen, emptyText = 'Nothing schedu
                 </span>
                 <div className="min-w-0 flex-1">
                   {onOpen ? (
-                    <button type="button" onClick={() => onOpen(e.id)} className="min-h-6 text-left text-sm font-medium leading-6 text-ink hover:underline max-md:min-h-control-sm">
+                    <button type="button" onClick={() => onOpen(e.id)} className="block min-h-6 w-full text-left text-sm font-medium leading-6 text-ink hover:underline max-md:min-h-11">
                       {e.title}
                     </button>
                   ) : (
