@@ -162,6 +162,12 @@
 }
 
 /* Board: columns stack under 600 px of container, sit side by side above. */
+.sx-board {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-component);
+  min-width: 0;
+}
 @container sx-grid (min-width: 600px) {
   .sx-board {
     flex-direction: row;

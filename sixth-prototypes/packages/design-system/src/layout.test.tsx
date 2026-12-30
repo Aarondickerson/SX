@@ -6,6 +6,7 @@ import { Tabs } from './components';
 import { validateComposition } from './composition';
 import { HUB_COMPONENTS, HubRenderer } from './hub';
 import { useState } from 'react';
+import { ThemeProvider } from './theme';
 
 describe('resolveSpan', () => {
   it('clamps each tier to its column count', () => {
@@ -119,7 +120,11 @@ describe('HubRenderer', () => {
       registry,
     );
     if (!r.ok) throw new Error(JSON.stringify(r.errors));
-    render(<HubRenderer composition={r.value} registry={registry} datasets={{ tasks: [{ id: '1', title: 'Call the plumber' }] }} />);
+    render(
+      <ThemeProvider storageKey="t">
+        <HubRenderer composition={r.value} registry={registry} datasets={{ tasks: [{ id: '1', title: 'Call the plumber' }] }} />
+      </ThemeProvider>,
+    );
     expect(screen.getByRole('heading', { level: 1, name: 'Week' })).toBeInTheDocument();
     expect(screen.getByText('Call the plumber')).toBeInTheDocument();
     expect(document.querySelector('[data-density="comfortable"]')).toBeTruthy();

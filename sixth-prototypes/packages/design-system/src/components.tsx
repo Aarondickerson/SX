@@ -260,7 +260,7 @@ export interface BoardColumn<T> {
 export function Board<T>({ columns, renderItem, itemKey, label, emptyText = 'Nothing here.' }: { columns: BoardColumn<T>[]; renderItem: (item: T, column: BoardColumn<T>) => ReactNode; itemKey: (item: T) => string; label: string; emptyText?: string }) {
   return (
     <div className="sx-container">
-      <div role="region" aria-label={label} className="sx-board flex flex-col gap-component">
+      <div role="region" aria-label={label} tabIndex={0} className="sx-board">
         {columns.map((c) => (
           <section key={c.key} aria-label={`${c.title}, ${c.items.length}`} className="flex min-w-0 flex-col gap-2 rounded-card bg-elevated p-3">
             <h3 className="flex items-center justify-between text-caption font-semibold text-ink">
@@ -290,14 +290,17 @@ export interface AccentSet {
   solid: string;
   hover: string;
   subtle: string;
+  /** Dark-theme values; the light values are used when omitted. */
+  dark?: Omit<AccentSet, 'dark'>;
 }
 
 /**
  * Only the accent group is skinnable. Ink, surfaces, severity and the Sixth
  * dot never change, whoever sets the theme (tenant admin, brand kit, Sixth).
  */
-export function accentStyle(set: AccentSet | null | undefined): CSSProperties {
-  if (!set) return {};
+export function accentStyle(accent: AccentSet | null | undefined, theme: 'light' | 'dark' = 'light'): CSSProperties {
+  if (!accent) return {};
+  const set = theme === 'dark' && accent.dark ? accent.dark : accent;
   const out: Record<string, string> = {};
   const pairs: [string, string][] = [
     ['--accent', set.accent],
@@ -313,9 +316,9 @@ export function accentStyle(set: AccentSet | null | undefined): CSSProperties {
 }
 
 /** Applies an accent to a subtree, e.g. one Hub preview, without touching the document. */
-export function AccentScope({ set, children, className }: { set: AccentSet | null | undefined; children: ReactNode; className?: string }) {
+export function AccentScope({ set, theme, children, className }: { set: AccentSet | null | undefined; theme?: 'light' | 'dark'; children: ReactNode; className?: string }) {
   return (
-    <div className={className} style={accentStyle(set)}>
+    <div className={className} style={accentStyle(set, theme)}>
       {children}
     </div>
   );

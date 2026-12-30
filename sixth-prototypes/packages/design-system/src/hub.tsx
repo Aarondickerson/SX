@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Board, DataTable, accentStyle } from './components';
 import type { ComponentSpec, CompositionRegistry, HubBlock, ValidatedComposition } from './composition';
 import { Button, Status } from './primitives';
+import { useTheme } from './theme';
 import { Card, DensityProvider, Grid, GridItem, Page, PageHeader, Section } from './layout';
 
 /** Generic row every registered Hub dataset resolves to. Hosts map their own records onto it. */
@@ -163,10 +164,11 @@ function renderBlock(b: HubBlock, data: HubDatasets, onAction?: (capability: str
  * the composition.
  */
 export function HubRenderer({ composition, datasets, registry, onAction }: { composition: ValidatedComposition; datasets: HubDatasets; registry: CompositionRegistry; onAction?: (capability: string, block: HubBlock) => void }) {
+  const { resolved } = useTheme();
   const accent = composition.accent ? registry.accents[composition.accent] : undefined;
   return (
     <DensityProvider density={composition.density ?? 'comfortable'}>
-      <div style={accentStyle(accent)} data-hub={composition.id}>
+      <div style={accentStyle(accent, resolved)} data-hub={composition.id}>
         <Page width="full" label={composition.title}>
           <PageHeader eyebrow="Composed by Sixth" title={composition.title} description={composition.description} />
           {composition.sections.map((s) => (
