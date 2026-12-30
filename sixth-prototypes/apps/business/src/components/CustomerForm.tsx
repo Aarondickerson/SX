@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Button, Checkbox, Field, Input, Modal, Select, Status, Textarea, WriteStatus } from '@px/design-system';
 import { newId } from '@px/prototype-data';
 import { createCustomer, updateCustomer } from '../domain/actions';
-import { DUPLICATE_GATE, identify } from '../domain/identify';
+import { identify, needsConfirmation } from '../domain/identify';
 import { useBusiness, useConfig } from '../data/store';
 import type { Customer } from '../data/types';
 import { useActor } from '../hooks/access';
@@ -54,7 +54,7 @@ export function CustomerForm({ open, onClose, existing, onSaved }: { open: boole
   const errors = validatePerson(d);
   const shown = tried ? errors : {};
   const dupes = useMemo(
-    () => (existing ? [] : identify({ name: d.name, phone: d.phone, email: d.email }, people).filter((m) => m.score >= DUPLICATE_GATE)),
+    () => (existing ? [] : identify({ name: d.name, phone: d.phone, email: d.email }, people).filter(needsConfirmation)),
     [d.name, d.phone, d.email, people, existing],
   );
   const term = cfg.terms.customer.toLowerCase();

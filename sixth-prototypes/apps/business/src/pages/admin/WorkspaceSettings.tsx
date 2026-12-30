@@ -41,7 +41,7 @@ export function WorkspaceSettingsPage() {
         </div>
         <Toggle
           label="Notify owners about overdue follow-ups"
-          description="In-app only. PX-01 sends no email or text messages."
+          description="Each owner sees their overdue follow-ups in Notifications until they're done. In-app only. PX-01 sends no email or text messages."
           checked={cfg.preferences.notifyOverdue}
           onChange={(v) => editDraft((c) => ({ ...c, preferences: { ...c.preferences, notifyOverdue: v } }))}
         />

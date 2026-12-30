@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Button, Checkbox, EmptyState, Field, Icon, Modal, PermissionNote, Select, SimulatedTag, Status, TaskList, WriteStatus, cn } from '@px/design-system';
 import { useBusiness, useConfig } from '../data/store';
 import { associateInquiry, closeInquiry, createFromInquiry, reopenInquiry, unlinkInquiry } from '../domain/actions';
-import { DUPLICATE_GATE, identify } from '../domain/identify';
+import { DUPLICATE_GATE, identify, needsConfirmation, type PossibleMatch } from '../domain/identify';
 import { useActor, useCan, useRole } from '../hooks/access';
 import { useLoad, useWrite } from '../hooks/io';
 import { useToggleTask } from '../hooks/useToggleTask';
@@ -16,8 +16,9 @@ import { INQ_STATUS, SOURCE_LABEL } from './Inquiries';
 
 const CLOSE_REASONS = ['Handled, no follow-up needed', 'Not a patient inquiry', 'Duplicate of another inquiry', 'Could not reach'];
 
-function strength(score: number) {
+function strength({ score, exactName }: PossibleMatch) {
   if (score >= DUPLICATE_GATE) return { tone: 'good' as const, label: 'Likely the same person' };
+  if (exactName) return { tone: 'warn' as const, label: 'Same name' };
   if (score >= 0.4) return { tone: 'warn' as const, label: 'Possible match' };
   return { tone: 'neutral' as const, label: 'Weak match' };
 }
@@ -29,7 +30,7 @@ function Step({ n, title, done, children, id }: { n: number; title: string; done
         {done ? <Icon name="check" size={15} /> : n}
       </span>
       <div className="min-w-0">
-        <h2 id={id} className="text-[17px] font-semibold text-ink">
+        <h2 id={id} tabIndex={-1} className="text-[17px] font-semibold text-ink outline-none">
           {title}
           {done && <span className="sr-only"> (done)</span>}
         </h2>
@@ -61,6 +62,10 @@ export function InquiryReviewPage() {
   const [differentPerson, setDifferentPerson] = useState(false);
   useSixthContext(inq ? { label: `Inquiry from ${inq.name}`, recordId: inq.id, route: `/inquiries/${inq.id}` } : null);
 
+  // The pressed button unmounts once the inquiry is linked, so move focus on to the next step.
+  const focusNextStep = (r: unknown) => {
+    if (r !== undefined) requestAnimationFrame(() => document.getElementById('step-follow')?.focus());
+  };
   const matches = useMemo(() => (inq ? identify(inq, s.customers) : []), [inq, s.customers]);
   const term = cfg.terms.customer.toLowerCase();
 
@@ -73,7 +78,7 @@ export function InquiryReviewPage() {
 
   const person = s.customers.find((c) => c.id === inq.customerId);
   const followUps = s.tasks.filter((t) => t.inquiryId === inq.id || (person && t.customerId === person.id && !t.done)).sort(byDue);
-  const gated = matches.some((m) => m.score >= DUPLICATE_GATE);
+  const gated = matches.some(needsConfirmation);
   const closed = inq.status === 'closed';
 
   return (
@@ -145,7 +150,7 @@ export function InquiryReviewPage() {
                   {matches.length ? (
                     <ul role="list" aria-label="Possible matches" className="flex flex-col gap-2">
                       {matches.map((m) => {
-                        const st = strength(m.score);
+                        const st = strength(m);
                         return (
                           <li key={m.customer.id} className="flex flex-wrap items-center justify-between gap-3 rounded-input border border-line bg-surface px-4 py-3">
                             <div className="min-w-0">
@@ -162,7 +167,13 @@ export function InquiryReviewPage() {
                               </ul>
                             </div>
                             {canReview && (
-                              <Button size="sm" variant={st.tone === 'good' ? 'primary' : 'secondary'} icon="link" onClick={() => void write.run(() => associateInquiry(inq.id, m.customer.id, actor.name), { success: `Linked to ${m.customer.name}` })}>
+                              <Button
+                                size="sm"
+                                variant={st.tone === 'good' ? 'primary' : 'secondary'}
+                                icon="link"
+                                aria-label={`Link to ${m.customer.name}`}
+                                onClick={() => void write.run(() => associateInquiry(inq.id, m.customer.id, actor.name), { success: `Linked to ${m.customer.name}` }).then(focusNextStep)}
+                              >
                                 Link to {m.customer.name.split(' ')[0]}
                               </Button>
                             )}
@@ -181,11 +192,11 @@ export function InquiryReviewPage() {
                           variant={matches.length ? 'secondary' : 'primary'}
                           icon="plus"
                           disabled={gated && !differentPerson}
-                          onClick={() => void write.run(() => createFromInquiry(inq.id, { name: inq.name, phone: inq.phone, email: inq.email }, actor.name), { success: (c) => `Created ${c.name}` })}
+                          onClick={() => void write.run(() => createFromInquiry(inq.id, { name: inq.name, phone: inq.phone, email: inq.email }, actor.name), { success: (c) => `Created ${c.name}` }).then(focusNextStep)}
                         >
                           Create new {term}
                         </Button>
-                        {gated && !differentPerson && <p className="mt-1 text-xs text-muted">A strong match exists, so confirm this is someone new first.</p>}
+                        {gated && !differentPerson && <p className="mt-1 text-xs text-muted">Someone on file matches strongly or has the same name, so confirm this is someone new first.</p>}
                       </div>
                     </div>
                   )}

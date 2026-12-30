@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { Icon, type IconName } from '@px/design-system';
 import type { Activity, ActivityKind } from '../data/types';
 import { fmtDateTime } from './Page';
@@ -28,7 +29,15 @@ export function ActivityList({ items, label, nameOf }: { items: Activity[]; labe
               <p className="text-sm text-ink">{a.text}</p>
               <p className="mt-0.5 text-xs text-muted">
                 <span className="font-mono tabular">{fmtDateTime.format(new Date(a.at))}</span> · {a.actor}
-                {who ? ` · ${who}` : ''} · {meta.label}
+                {who && a.customerId && (
+                  <>
+                    {' · '}
+                    <Link to={`/customers/${a.customerId}`} className="font-medium text-accent underline-offset-2 hover:underline">
+                      {who}
+                    </Link>
+                  </>
+                )}{' '}
+                · {meta.label}
               </p>
             </div>
           </li>

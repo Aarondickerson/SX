@@ -2,15 +2,19 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { IconButton, SimulatedTag, cn } from '@px/design-system';
 import { markRead, newestFirst, unreadCount } from '@px/shared-capabilities';
-import { businessStore, useBusiness } from '../data/store';
+import { businessStore, effectiveConfig, useBusiness } from '../data/store';
+import { notificationsFor } from '../domain/notifications';
+import { useActor } from '../hooks/access';
 
 const timeFmt = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
 
 export function Notifications() {
   const navigate = useNavigate();
-  const list = useBusiness((s) => s.notifications);
+  const actor = useActor();
+  const list = useBusiness((s) => notificationsFor(s, actor.name, effectiveConfig(s).preferences.notifyOverdue));
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const bell = useRef<HTMLButtonElement>(null);
   const unread = unreadCount(list);
 
   useEffect(() => {
@@ -18,7 +22,11 @@ export function Notifications() {
     const onDoc = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
     };
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setOpen(false);
+      bell.current?.focus();
+    };
     document.addEventListener('mousedown', onDoc);
     document.addEventListener('keydown', onKey);
     return () => {
@@ -27,11 +35,20 @@ export function Notifications() {
     };
   }, [open]);
 
-  const setAll = (next: typeof list) => businessStore.setState((s) => ({ ...s, notifications: next }));
+  const setAll = (next: typeof list) =>
+    businessStore.setState((s) => {
+      const derived = next.filter((n) => n.read && n.id.startsWith('ovd:')).map((n) => n.id);
+      return {
+        ...s,
+        notifications: next.filter((n) => !n.id.startsWith('ovd:')),
+        derivedRead: [...new Set([...(s.derivedRead ?? []), ...derived])],
+      };
+    });
 
   return (
     <div ref={ref} className="relative">
       <IconButton
+        ref={bell}
         icon="bell"
         label={unread ? `Notifications, ${unread} unread` : 'Notifications'}
         badge={unread || undefined}

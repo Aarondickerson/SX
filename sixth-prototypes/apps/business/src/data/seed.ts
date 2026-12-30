@@ -66,7 +66,6 @@ export function seedBusiness(): BusinessState {
       { id: 'act_13', at: at(-20, 9, 15), actor: 'Chris Nguyen', kind: 'schedule', customerId: 'cus_sam', text: 'Hygiene visit confirmed by the practice system (simulated).' },
     ],
     notifications: [
-      { id: 'ntf_1', kind: 'attention', title: '2 follow-ups are overdue', body: 'Jordan Rivera and Priya Shah', href: '/tasks?view=overdue', createdAt: at(0, 8), read: false },
       { id: 'ntf_2', kind: 'update', title: 'New web inquiry', body: 'Taylor Brooks · new patient cleaning', href: '/inquiries/inq_taylor', createdAt: at(0, 8, 12), read: false, recordId: 'inq_taylor' },
       { id: 'ntf_3', kind: 'system', title: 'Practice system synced', body: 'Simulated PMS read, 4 min ago', createdAt: at(0, 7, 30), read: true },
     ],
