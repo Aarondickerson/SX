@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Button, Checkbox, EmptyState, Field, Icon, Modal, PermissionNote, Select, SimulatedTag, Status, TaskList, WriteStatus, cn } from '@px/design-system';
+import { Button, Checkbox, cn, EmptyState, Field, Icon, Modal, Page, PermissionNote, Select, SimulatedTag, Status, TaskList, WriteStatus } from '@px/design-system';
 import { useBusiness, useConfig } from '../data/store';
 import { associateInquiry, closeInquiry, createFromInquiry, reopenInquiry, unlinkInquiry } from '../domain/actions';
 import { DUPLICATE_GATE, identify, needsConfirmation, type PossibleMatch } from '../domain/identify';
@@ -8,7 +8,7 @@ import { useActor, useCan, useRole } from '../hooks/access';
 import { useLoad, useWrite } from '../hooks/io';
 import { useToggleTask } from '../hooks/useToggleTask';
 import { useShell, useSixthContext } from '../shell/BusinessShell';
-import { LoadGate, Page, fmtDateTime } from '../components/Page';
+import { LoadGate, fmtDateTime } from '../components/Page';
 import { TaskForm } from '../components/TaskForm';
 import { VisitForm } from '../components/VisitForm';
 import { byDue, toTaskItem } from '../components/taskItems';
@@ -71,7 +71,7 @@ export function InquiryReviewPage() {
 
   if (!inq)
     return (
-      <Page width="narrow">
+      <Page width="reading">
         <EmptyState icon="search" title="This inquiry isn't on file" body="It may have been reset with the prototype data." action={<Button onClick={() => navigate('/inquiries')}>Back to Inquiries</Button>} />
       </Page>
     );
@@ -82,7 +82,7 @@ export function InquiryReviewPage() {
   const closed = inq.status === 'closed';
 
   return (
-    <Page width="narrow">
+    <Page width="reading">
       <nav aria-label="Breadcrumb" className="text-sm">
         <Link to="/inquiries" className="inline-flex min-h-9 items-center gap-1 text-ink-strong underline-offset-2 hover:underline">
           <Icon name="chevronLeft" size={16} />

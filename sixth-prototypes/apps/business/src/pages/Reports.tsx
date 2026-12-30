@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
-import { Button, Segmented, SimulatedTag } from '@px/design-system';
+import { Button, Page, PageHeader, Segmented, SimulatedTag } from '@px/design-system';
 import { useBusiness } from '../data/store';
 import { completedByDay, computeMetrics } from '../domain/metrics';
 import { useLoad } from '../hooks/io';
 import { useShell } from '../shell/BusinessShell';
-import { LoadGate, Page, PageHeader, fmtTime } from '../components/Page';
+import { LoadGate, fmtTime } from '../components/Page';
 
 const dayFmt = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric' });
 

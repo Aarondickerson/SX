@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AgendaList, Button, Drawer, EmptyState, SectionHeading, Segmented, SimulatedTag, SixthAttribution, TaskList, WriteStatus } from '@px/design-system';
+import { AgendaList, Button, Drawer, EmptyState, Page, SectionHeading, Segmented, SimulatedTag, SixthAttribution, TaskList, WriteStatus } from '@px/design-system';
 import { greeting, isSameDay } from '@px/prototype-data';
 import { canSee } from '../config/roles';
 import { moduleEnabled } from '../config/nav';
@@ -8,7 +8,7 @@ import { useBusiness, useConfig } from '../data/store';
 import { useRole } from '../hooks/access';
 import { useLoad } from '../hooks/io';
 import { useToggleTask } from '../hooks/useToggleTask';
-import { LoadGate, Page, fmtDate, fmtTime } from '../components/Page';
+import { LoadGate, fmtDate, fmtTime } from '../components/Page';
 import { bucketOf, byDue, toTaskItem, type DueBucket } from '../components/taskItems';
 import { useShell } from '../shell/BusinessShell';
 

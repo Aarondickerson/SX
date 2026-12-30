@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, EmptyState, Icon, Input, Select, Status } from '@px/design-system';
+import { Button, EmptyState, FilterChips, Icon, Input, Page, PageHeader, Select, Status } from '@px/design-system';
 import { isSameDay } from '@px/prototype-data';
 import { useBusiness, useConfig } from '../data/store';
 import type { Customer } from '../data/types';
 import { useCan } from '../hooks/access';
 import { useLoad } from '../hooks/io';
-import { FilterBar, LoadGate, Page, PageHeader, fmtDate } from '../components/Page';
+import { LoadGate, fmtDate } from '../components/Page';
 import { CustomerForm } from '../components/CustomerForm';
 import { bucketOf } from '../components/taskItems';
 
@@ -78,7 +78,7 @@ export function CustomersPage() {
             ))}
           </Select>
         </div>
-        <FilterBar
+        <FilterChips
           label="Status"
           value={status}
           onChange={setStatus}

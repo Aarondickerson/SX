@@ -179,13 +179,18 @@ export function NotificationsButton({
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const bell = useRef<HTMLButtonElement>(null);
   const unread = items.filter((n) => !n.read).length;
   useEffect(() => {
     if (!open) return;
     const onDoc = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
     };
-    const onKey = (e: globalThis.KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setOpen(false);
+      bell.current?.focus();
+    };
     document.addEventListener('mousedown', onDoc);
     document.addEventListener('keydown', onKey);
     return () => {
@@ -195,7 +200,7 @@ export function NotificationsButton({
   }, [open]);
   return (
     <div ref={ref} className="relative">
-      <IconButton icon="bell" label={unread ? `Notifications, ${unread} unread` : 'Notifications'} badge={unread || undefined} aria-expanded={open} aria-haspopup="true" onClick={() => setOpen((o) => !o)} />
+      <IconButton ref={bell} icon="bell" label={unread ? `Notifications, ${unread} unread` : 'Notifications'} badge={unread || undefined} aria-expanded={open} aria-haspopup="true" onClick={() => setOpen((o) => !o)} />
       {open && (
         <div role="region" aria-label="Notifications" className="absolute right-0 top-12 z-50 w-[min(340px,calc(100vw-24px))] rounded-card border border-line bg-surface shadow-pop">
           <div className="flex items-center justify-between border-b border-line px-4 py-2">

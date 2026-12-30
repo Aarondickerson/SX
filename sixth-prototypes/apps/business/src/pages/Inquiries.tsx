@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, EmptyState, Field, Icon, Input, Modal, Select, SimulatedTag, Status, Textarea, WriteStatus } from '@px/design-system';
+import { Button, EmptyState, Field, FilterChips, Icon, Input, Modal, Page, PageHeader, Select, SimulatedTag, Status, Textarea, WriteStatus } from '@px/design-system';
 import { useBusiness, useConfig } from '../data/store';
 import type { Inquiry, InquirySource } from '../data/types';
 import { addInquiry } from '../domain/actions';
 import { useActor, useCan } from '../hooks/access';
 import { useLoad, useWrite } from '../hooks/io';
-import { FilterBar, LoadGate, Page, PageHeader, fmtDateTime } from '../components/Page';
+import { LoadGate, fmtDateTime } from '../components/Page';
 import { validatePerson } from '../components/CustomerForm';
 
 export const SOURCE_LABEL: Record<InquirySource, string> = { web_form: 'Web form', phone: 'Phone', referral: 'Referral', walk_in: 'Walk-in' };
@@ -45,7 +45,7 @@ export function InquiriesPage() {
       />
       <div className="flex flex-col gap-3">
         <Input aria-label="Search inquiries" placeholder="Search by name, reason or phone" value={q} onChange={(e) => setQ(e.target.value)} />
-        <FilterBar
+        <FilterChips
           label="Inquiry status"
           value={status}
           onChange={setStatus}

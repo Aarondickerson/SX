@@ -1,11 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   AppFrame,
   BottomNav,
+  cn,
+  DensityProvider,
   Drawer,
   IconButton,
   IntelligenceDock,
+  Page,
   Rail,
   RailLink,
   SearchBox,
@@ -14,6 +17,8 @@ import {
   ThemeToggle,
   TopBar,
   useBreakpoint,
+  useMediaQuery,
+  type Density,
   type SearchResult,
 } from '@px/design-system';
 import { IntelligenceConsole, type RequestContext } from '@px/intelligence-adapter';
@@ -92,6 +97,11 @@ function useRouteFocus(pathname: string) {
   }, [pathname]);
 }
 
+/** Operational and admin views are compact; daily work and records are comfortable (SX-DS-01 §7). */
+export function densityFor(pathname: string): Density {
+  return /^\/(admin|reports|activity)(\/|$)/.test(pathname) ? 'compact' : 'comfortable';
+}
+
 export function BusinessShell({ children }: { children: ReactNode }) {
   const bp = useBreakpoint();
   const { pathname } = useLocation();
@@ -101,6 +111,7 @@ export function BusinessShell({ children }: { children: ReactNode }) {
   const cfg = useConfig();
   const state = useBusiness((s) => s);
   const [dockOpen, setDockOpen] = useState(bp === 'desktop');
+  const wide = useMediaQuery('(min-width: 1280px)');
   const [navOpen, setNavOpen] = useState(false);
   const [pageCtx, setPageCtx] = useState<RequestContext | null>(null);
   const [request, setRequest] = useState<{ text: string; nonce: number } | undefined>();
@@ -148,6 +159,11 @@ export function BusinessShell({ children }: { children: ReactNode }) {
   const context: RequestContext = pageCtx ?? { label: leaf?.label ?? 'Workspace', route: pathname };
   const suggestions = pageCtx?.recordId ? SUGGESTIONS.record : leaf?.module === 'reports' ? SUGGESTIONS.reports : SUGGESTIONS.default;
   const blocked = leaf && !moduleEnabled(cfg, leaf.module);
+  const panelOpen = cfg.sixth.enabled && dockOpen && bp === 'desktop';
+  // D-4: below 1280 px the open panel leaves too little room, so the written
+  // section nav folds away and the rail plus the menu carry navigation.
+  const showSecondary = bp === 'desktop' && !!currentVisible && (wide || !panelOpen);
+  const navState = bp === 'mobile' ? 'hidden' : showSecondary ? 'expanded' : 'collapsed';
 
   const fullNav = (
     <div className="flex flex-col gap-5">
@@ -160,14 +176,14 @@ export function BusinessShell({ children }: { children: ReactNode }) {
                 <button
                   type="button"
                   aria-current={pathname.startsWith(i.path) ? 'page' : undefined}
-                  className="flex min-h-11 w-full items-center justify-between rounded-control px-2 text-left text-sm text-ink hover:bg-elevated aria-[current=page]:bg-accent-subtle aria-[current=page]:font-medium"
+                  className="flex min-h-control w-full items-center justify-between rounded-control px-2 text-left text-sm text-ink hover:bg-elevated aria-[current=page]:bg-accent-subtle aria-[current=page]:font-medium"
                   onClick={() => {
                     setNavOpen(false);
                     navigate(i.path);
                   }}
                 >
                   {i.label}
-                  {i.deferred && <span className="font-mono text-[10px] uppercase text-muted">Later</span>}
+                  {i.deferred && <span className="font-mono text-micro uppercase text-muted">Later</span>}
                 </button>
               </li>
             ))}
@@ -178,7 +194,7 @@ export function BusinessShell({ children }: { children: ReactNode }) {
   );
 
   const roleSelect = (
-    <Select aria-label="Viewing as role" value={role.key} onChange={(e) => switchRole(e.target.value)} className="h-9 w-[170px] text-[13px]">
+    <Select aria-label="Viewing as role" value={role.key} onChange={(e) => switchRole(e.target.value)} className="h-control-sm text-caption">
       {ROLES.map((r) => (
         <option key={r.key} value={r.key}>
           {r.label}
@@ -190,10 +206,12 @@ export function BusinessShell({ children }: { children: ReactNode }) {
   return (
     <ShellCtx.Provider value={api}>
       <TenantTheme config={cfg} />
-      <div className="flex h-full flex-col">
+      <DensityProvider density="comfortable" className="flex h-full flex-col">
         <PreviewBanner />
         <div className="min-h-0 flex-1">
           <AppFrame
+            navState={navState}
+            panelState={panelOpen || (dockOpen && cfg.sixth.enabled) ? 'open' : 'closed'}
             rail={
               bp !== 'mobile' ? (
                 <Rail
@@ -205,12 +223,12 @@ export function BusinessShell({ children }: { children: ReactNode }) {
               ) : undefined
             }
             sidebar={
-              bp === 'desktop' && currentVisible ? (
+              showSecondary && currentVisible ? (
                 <SecondaryNav
                   title={currentVisible.label}
                   items={currentVisible.items.map((i) => ({ key: i.path, label: i.label, to: i.path, deferred: i.deferred }))}
                   header={
-                    <div className="border-b border-line px-4 py-3.5">
+                    <div className="border-b border-line px-4 py-3">
                       <div className="truncate text-sm font-semibold text-ink">{cfg.brand.name}</div>
                       <div className="text-xs text-muted">{cfg.brand.location}</div>
                     </div>
@@ -221,7 +239,7 @@ export function BusinessShell({ children }: { children: ReactNode }) {
             topbar={
               <TopBar
                 start={
-                  bp !== 'desktop' ? (
+                  bp !== 'desktop' || !showSecondary ? (
                     <>
                       <IconButton icon="menu" label="Open navigation" onClick={() => setNavOpen(true)} />
                       {bp === 'mobile' && <TenantMark brand={cfg.brand} />}
@@ -257,15 +275,38 @@ export function BusinessShell({ children }: { children: ReactNode }) {
             }
             bottomNav={bp === 'mobile' ? <BottomNav items={railItems.slice(0, 5).map((r) => ({ ...r, label: r.label.split(' ')[0] }))} /> : undefined}
           >
-            {blocked ? (
-              <div className="mx-auto max-w-[720px] px-5 py-7 md:px-8">
-                <p role="note" className="text-sm text-ink-strong">
-                  {leaf?.label} is turned off for this workspace in Configuration.
-                </p>
-              </div>
-            ) : (
-              children
+            {!showSecondary && currentVisible && currentVisible.items.length > 1 && (
+              <nav aria-label={`${currentVisible.label} pages`} className="overflow-x-auto border-b border-line">
+                <ul role="list" className="flex w-max gap-1 px-page py-2">
+                  {currentVisible.items.map((i) => (
+                    <li key={i.path}>
+                      <NavLink
+                        to={i.path}
+                        className={({ isActive }) =>
+                          cn(
+                            'inline-flex min-h-control-sm items-center whitespace-nowrap rounded-full px-3 text-caption',
+                            isActive ? 'bg-accent-subtle font-medium text-ink' : 'text-ink-strong hover:bg-elevated',
+                          )
+                        }
+                      >
+                        {i.label}
+                      </NavLink>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
             )}
+            <DensityProvider density={densityFor(pathname)}>
+              {blocked ? (
+                <Page width="reading">
+                  <p role="note" className="text-body text-ink-strong">
+                    {leaf?.label} is turned off for this workspace in Configuration.
+                  </p>
+                </Page>
+              ) : (
+                children
+              )}
+            </DensityProvider>
             <Drawer open={navOpen} onClose={() => setNavOpen(false)} title={cfg.brand.name} side="left" width={300}>
               <label className="mb-5 flex flex-col gap-1.5 lg:hidden">
                 <span className="text-xs text-muted">Viewing as</span>
@@ -275,7 +316,7 @@ export function BusinessShell({ children }: { children: ReactNode }) {
             </Drawer>
           </AppFrame>
         </div>
-      </div>
+      </DensityProvider>
     </ShellCtx.Provider>
   );
 }

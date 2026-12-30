@@ -1,11 +1,10 @@
 import type { ReactNode } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
-import { Button, EmptyState, PermissionNote } from '@px/design-system';
+import { Button, EmptyState, Page, PermissionNote } from '@px/design-system';
 import { BusinessShell } from './shell/BusinessShell';
 import type { ModuleKey } from './config/nav';
 import { canSee } from './config/roles';
 import { useRole } from './hooks/access';
-import { Page } from './components/Page';
 import { TodayPage } from './pages/Today';
 import { CustomersPage } from './pages/Customers';
 import { CustomerRecordPage } from './pages/CustomerRecord';
@@ -27,7 +26,7 @@ function Guarded({ module, children }: { module: ModuleKey; children: ReactNode 
   const role = useRole();
   if (!canSee(role, module))
     return (
-      <Page width="narrow">
+      <Page width="reading">
         <h1 className="text-[24px] font-semibold tracking-[-0.02em] text-ink">Not available for {role.label}</h1>
         <PermissionNote role={role.label} what="This page" />
       </Page>
@@ -65,7 +64,7 @@ export function App() {
         <Route
           path="*"
           element={
-            <Page width="narrow">
+            <Page width="reading">
               <EmptyState icon="search" title="Page not found" body="That address doesn't match a page in this prototype." action={<Button onClick={() => history.back()}>Go back</Button>} />
             </Page>
           }

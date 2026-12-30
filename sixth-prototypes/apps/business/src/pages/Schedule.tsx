@@ -1,12 +1,12 @@
 import { useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
-import { AgendaList, Button, Drawer, MonthGrid, Segmented, SimulatedTag, Status, WriteStatus, dayKey } from '@px/design-system';
+import { AgendaList, Button, dayKey, Drawer, MonthGrid, Page, PageHeader, Segmented, SimulatedTag, Status, WriteStatus } from '@px/design-system';
 import { useBusiness } from '../data/store';
 import { PMS_SOURCE, businessIntelligence } from '../config/intelligence';
 import { cancelVisit, confirmVisit } from '../domain/actions';
 import { useActor, useCan } from '../hooks/access';
 import { OPS, useLoad, useWrite } from '../hooks/io';
-import { LoadGate, Page, PageHeader, fmtDateTime } from '../components/Page';
+import { LoadGate, fmtDateTime } from '../components/Page';
 import { VisitForm } from '../components/VisitForm';
 
 const LABEL = { requested: 'Requested, not booked', confirmed: 'Confirmed', unconfirmed: 'Unconfirmed', cancelled: 'Cancelled' } as const;

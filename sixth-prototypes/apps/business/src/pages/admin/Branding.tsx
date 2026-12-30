@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Field, Input, SixthAttribution, cn } from '@px/design-system';
+import { cn, Field, Input, Page, PageHeader, SixthAttribution } from '@px/design-system';
 import { ACCENT_PRESETS, accentFor, customAccent, type AccentSet } from '../../data/config';
 import type { AccentPreset } from '../../data/types';
 import { editDraft } from '../../domain/actions';
 import { useCan } from '../../hooks/access';
-import { Page, PageHeader } from '../../components/Page';
 import { PendingChanges } from '../../components/PendingChanges';
 import { useEditing } from './Configuration';
 
@@ -55,7 +54,7 @@ export function BrandingPage() {
   const pick = (p: AccentPreset) => editDraft((c) => ({ ...c, brand: { ...c.brand, accentPreset: p, customAccent: p === 'custom' ? hex : c.brand.customAccent } }));
 
   return (
-    <Page width="narrow">
+    <Page width="reading">
       <PageHeader title="Branding" description="Your workspace shows your name and colour. Sixth appears only as the attribution on its own suggestions." />
       <PendingChanges />
 

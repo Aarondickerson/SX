@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
-import { EmptyState, Input, Select } from '@px/design-system';
+import { EmptyState, Input, Page, PageHeader, Select } from '@px/design-system';
 import { useBusiness } from '../data/store';
 import type { ActivityKind } from '../data/types';
 import { useLoad } from '../hooks/io';
 import { ActivityList, KIND_META } from '../components/ActivityList';
-import { LoadGate, Page, PageHeader } from '../components/Page';
+import { LoadGate } from '../components/Page';
 
 export function ActivityPage() {
   const s = useBusiness((x) => x);
@@ -25,7 +25,7 @@ export function ActivityPage() {
   }, [s.activity, kind, actor, q]);
 
   return (
-    <Page width="narrow">
+    <Page width="reading">
       <PageHeader title="History & activity" description="Every change in this workspace, by staff and by Sixth. Entries can't be edited or deleted." />
       <div className="flex flex-wrap gap-3">
         <div className="min-w-[200px] flex-1">

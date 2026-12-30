@@ -1,9 +1,8 @@
-import { Button, DeferredNote, Icon, useAnnouncer } from '@px/design-system';
+import { Button, DeferredNote, Icon, Page, PageHeader, useAnnouncer } from '@px/design-system';
 import { DOMAINS } from '../../config/nav';
 import { ROLES, canSee } from '../../config/roles';
 import { businessStore } from '../../data/store';
 import { useRole } from '../../hooks/access';
-import { Page, PageHeader } from '../../components/Page';
 
 const PERMS: { key: string; label: string }[] = [
   { key: 'customers.write', label: 'Create and edit people' },

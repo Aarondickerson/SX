@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Button, ConfirmDialog, EmptyState, Icon, SimulatedTag, Status, TaskList, WriteStatus } from '@px/design-system';
+import { Button, ConfirmDialog, EmptyState, Icon, Page, SimulatedTag, Status, TabPanel, Tabs, TaskList, WriteStatus } from '@px/design-system';
 import { useBusiness, useConfig } from '../data/store';
 import { cancelVisit, confirmVisit, deleteCustomer, deleteTask, unlinkInquiry } from '../domain/actions';
 import { useActor, useCan } from '../hooks/access';
@@ -11,8 +11,7 @@ import { CustomerForm } from '../components/CustomerForm';
 import { TaskForm } from '../components/TaskForm';
 import { VisitForm } from '../components/VisitForm';
 import { ActivityList } from '../components/ActivityList';
-import { LoadGate, Page, fmtDateTime } from '../components/Page';
-import { TabPanel, Tabs } from '../components/Tabs';
+import { LoadGate, fmtDateTime } from '../components/Page';
 import { byDue, toTaskItem } from '../components/taskItems';
 import type { Task } from '../data/types';
 
@@ -52,7 +51,7 @@ export function CustomerRecordPage() {
 
   if (!c)
     return (
-      <Page width="narrow">
+      <Page width="reading">
         <EmptyState
           icon="search"
           title={`This ${cfg.terms.customer.toLowerCase()} isn't on file`}
