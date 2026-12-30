@@ -188,6 +188,7 @@
   :root {
     --page-margin: var(--space-8);
     --gap-section: var(--space-8);
+    --gap-structural: var(--space-10);
   }
 }
 

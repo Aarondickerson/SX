@@ -220,17 +220,22 @@ export function Toggle({
         aria-checked={checked}
         aria-labelledby={`${id}-l`}
         onClick={() => onChange(!checked)}
-        className={cn(
-          'relative h-6 w-10 shrink-0 rounded-full border transition-colors duration-quick',
-          checked ? 'border-accent-solid bg-accent-solid' : 'border-line-strong bg-elevated',
-        )}
+        className="inline-flex h-control min-w-control shrink-0 items-center justify-center rounded-full"
       >
         <span
+          aria-hidden="true"
           className={cn(
-            'absolute left-0 top-0.5 h-[18px] w-[18px] rounded-full bg-surface shadow transition-transform duration-quick',
-            checked ? 'translate-x-[18px]' : 'translate-x-0.5',
+            'relative h-6 w-10 rounded-full border transition-colors duration-quick',
+            checked ? 'border-accent-solid bg-accent-solid' : 'border-line-strong bg-elevated',
           )}
-        />
+        >
+          <span
+            className={cn(
+              'absolute left-0 top-0.5 h-[18px] w-[18px] rounded-full bg-surface shadow transition-transform duration-quick',
+              checked ? 'translate-x-[18px]' : 'translate-x-0.5',
+            )}
+          />
+        </span>
       </button>
     </div>
   );

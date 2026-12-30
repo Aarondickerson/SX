@@ -35,7 +35,7 @@ export function Tabs<T extends string>({ value, onChange, tabs, label, idBase }:
             onClick={() => onChange(t.value)}
             onKeyDown={(e) => onKey(e, i)}
             className={cn(
-              '-mb-px inline-flex min-h-control items-center gap-1.5 whitespace-nowrap border-b-[3px] px-3 text-sm transition-colors duration-quick',
+              '-mb-px inline-flex min-h-control items-center gap-2 whitespace-nowrap border-b-[3px] px-3 text-sm transition-colors duration-quick',
               on ? 'border-accent font-medium text-ink' : 'border-transparent text-ink-strong hover:text-ink',
             )}
           >
@@ -70,7 +70,7 @@ export function FilterChips<T extends string>({ value, onChange, options, label 
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
           className={cn(
-            'inline-flex min-h-control-sm items-center gap-1.5 rounded-full border px-3 text-caption transition-colors duration-quick',
+            'inline-flex min-h-control-sm items-center gap-2 rounded-full border px-3 text-caption transition-colors duration-quick',
             value === o.value ? 'border-accent bg-accent-subtle font-medium text-ink' : 'border-line text-ink-strong hover:bg-elevated',
           )}
         >

@@ -105,12 +105,17 @@ export function Shells() {
       />
       {FRAMES.map((f) => (
         <Section key={f.w} title={`${f.w} px`} description={f.w < 768 ? 'Mobile: bottom navigation; the Sixth panel opens as a bottom sheet.' : 'Desktop: side navigation; the Sixth panel docks on the right.'}>
-          <div className="flex flex-wrap gap-component">
+          <div role="region" aria-label={`${f.w} px previews`} tabIndex={0} className="flex max-w-full gap-component overflow-x-auto pb-2">
             {(['closed', 'open'] as const).map((panel) => (
-              <figure key={panel} className="flex flex-col gap-micro" data-testid={`shell-${f.w}-${panel}`}>
-                <figcaption className="text-caption text-muted">
-                  {f.w} px · Sixth panel {panel}
-                  {f.w >= 1024 ? ` · nav ${nav}` : ''}
+              <figure key={panel} className="flex shrink-0 flex-col gap-micro" data-testid={`shell-${f.w}-${panel}`}>
+                <figcaption className="flex items-center justify-between gap-2 text-caption text-muted">
+                  <span>
+                    {f.w} px · Sixth panel {panel}
+                    {f.w >= 1024 ? ` · nav ${nav}` : ''}
+                  </span>
+                  <a href={`/preview/shell?panel=${panel}&nav=${nav}`} target="_blank" rel="noreferrer" className="inline-flex min-h-control-sm items-center font-medium text-accent underline underline-offset-2">
+                    Open full size
+                  </a>
                 </figcaption>
                 <div className="overflow-hidden rounded-card border border-line-strong bg-bg" style={{ width: f.w * f.scale, height: f.h * f.scale }}>
                   <iframe
@@ -118,6 +123,7 @@ export function Shells() {
                     src={`/preview/shell?panel=${panel}&nav=${nav}`}
                     width={f.w}
                     height={f.h}
+                    tabIndex={-1}
                     className="origin-top-left border-0"
                     style={{ transform: `scale(${f.scale})` }}
                   />

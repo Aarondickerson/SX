@@ -32,7 +32,7 @@ export function Themes() {
                             Secondary
                           </Button>
                           <Status tone="accent">Selected</Status>
-                          <a href="#theme" className="text-sm font-medium text-accent underline underline-offset-2">
+                          <a href="#theme" className="inline-flex min-h-control-sm min-w-control-sm items-center justify-center text-sm font-medium text-accent underline underline-offset-2">
                             Link
                           </a>
                         </div>

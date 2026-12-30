@@ -1,5 +1,5 @@
 import { Route, Routes, useLocation } from 'react-router-dom';
-import { AppFrame, CollapsibleNav, SimulatedTag, SixthMark, ThemeToggle, TopBar, useBreakpoint, useNavCollapsed, type NavItem } from '@px/design-system';
+import { AppFrame, CollapsibleNav, DensityProvider, SimulatedTag, SixthMark, ThemeToggle, TopBar, useBreakpoint, useNavCollapsed, type NavItem } from '@px/design-system';
 import { Foundations } from './pages/Foundations';
 import { Components } from './pages/Components';
 import { DensityPage } from './pages/Density';
@@ -34,29 +34,31 @@ function LabChrome({ pathname }: { pathname: string }) {
   const isCollapsed = bp !== 'desktop' || collapsed;
   const items = NAV.map((n) => ({ ...n, active: n.to === '/' ? pathname === '/' : pathname.startsWith(n.to) }));
   return (
-    <AppFrame
-      navState={isCollapsed ? 'collapsed' : 'expanded'}
-      sidebar={<CollapsibleNav label="Design Lab" items={items} collapsed={isCollapsed} onCollapsedChange={setCollapsed} header={<SixthMark size={28} title="Sixth" />} />}
-      topbar={
-        <TopBar
-          start={
-            <div className="flex min-w-0 items-center gap-2">
-              <span className="truncate text-sm font-semibold text-ink">Sixth Design Lab</span>
-              <SimulatedTag>Dev only · not a product surface</SimulatedTag>
-            </div>
-          }
-          end={<ThemeToggle />}
-        />
-      }
-    >
-      <Routes>
-        <Route path="/" element={<Foundations />} />
-        <Route path="/components" element={<Components />} />
-        <Route path="/density" element={<DensityPage />} />
-        <Route path="/themes" element={<Themes />} />
-        <Route path="/shells" element={<Shells />} />
-        <Route path="/hubs" element={<Hubs />} />
-      </Routes>
-    </AppFrame>
+    <DensityProvider density="comfortable" className="h-full">
+      <AppFrame
+        navState={isCollapsed ? 'collapsed' : 'expanded'}
+        sidebar={<CollapsibleNav label="Design Lab" items={items} collapsed={isCollapsed} onCollapsedChange={setCollapsed} header={<SixthMark size={28} title="Sixth" />} />}
+        topbar={
+          <TopBar
+            start={
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="truncate text-sm font-semibold text-ink">Sixth Design Lab</span>
+                <SimulatedTag>Dev only · not a product surface</SimulatedTag>
+              </div>
+            }
+            end={<ThemeToggle />}
+          />
+        }
+      >
+        <Routes>
+          <Route path="/" element={<Foundations />} />
+          <Route path="/components" element={<Components />} />
+          <Route path="/density" element={<DensityPage />} />
+          <Route path="/themes" element={<Themes />} />
+          <Route path="/shells" element={<Shells />} />
+          <Route path="/hubs" element={<Hubs />} />
+        </Routes>
+      </AppFrame>
+    </DensityProvider>
   );
 }
