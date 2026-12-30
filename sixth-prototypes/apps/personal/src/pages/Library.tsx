@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, Icon, IconButton, Input, Modal, Page, PageHeader, SectionHeading, Segmented, SimulatedTag, Status, useAnnouncer } from '@px/design-system';
+import { Button, Icon, IconButton, Input, Modal, Page, PageHeader, SectionHeading, Segmented, SimulatedTag, Status, useAnnouncer, Grid, GridItem } from '@px/design-system';
 import { HUB_ICON, LIBRARY, TEMPLATES, type Availability } from '../config/library';
 import { createHubs, proposeHubs } from '../config/intelligence';
 import { hubs as hubsCol, isAdult } from '../data/store';
@@ -90,11 +90,12 @@ export function LibraryPage() {
 
       <section aria-labelledby="tpl-h">
         <SectionHeading id="tpl-h" title="Templates" />
-        <ul role="list" className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-3">
+        <Grid as="ul">
           {(Object.keys(TEMPLATES) as HubTemplate[]).map((t) => {
             const d = TEMPLATES[t];
             return (
-              <li key={t} className="flex flex-col gap-2 rounded-card border border-line bg-surface p-4">
+              <GridItem as="li" key={t} span={{ sm: 4, md: 4, lg: 4 }} className="flex min-w-0 flex-col gap-2 rounded-card border border-line bg-surface p-4">
                 <div className="flex items-center gap-2">
                   <Icon name={HUB_ICON[t]} size={20} className="text-accent" />
                   <h3 className="text-body font-semibold text-ink">{t === 'custom' ? 'Custom Hub' : d.name}</h3>
@@ -105,17 +106,19 @@ export function LibraryPage() {
                 <Button size="sm" className="mt-auto self-start" icon="plus" onClick={() => start(t)} aria-label={`Use the ${t === 'custom' ? 'custom' : d.name} template`}>
                   Use template
                 </Button>
-              </li>
+              </GridItem>
             );
           })}
-        </ul>
+        </Grid>
+        </div>
       </section>
 
       <section aria-labelledby="cap-h">
         <SectionHeading id="cap-h" title="Capability library" />
-        <ul role="list" className="mt-3 grid gap-2 sm:grid-cols-2">
+        <div className="mt-3">
+        <Grid as="ul">
           {LIBRARY.map((c) => (
-            <li key={c.key} className="flex items-start gap-3 rounded-input border border-line bg-surface px-3 py-3">
+            <GridItem as="li" key={c.key} span={{ sm: 4, md: 4, lg: 6 }} className="flex min-w-0 items-start gap-3 rounded-input border border-line bg-surface px-3 py-3">
               <Icon name={c.icon} size={18} className="mt-1 text-muted" />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
@@ -126,9 +129,10 @@ export function LibraryPage() {
                 {c.note && <p className="text-xs text-muted">{c.note}</p>}
                 <p className="font-mono text-micro text-muted">{c.decisions.join(' · ')}</p>
               </div>
-            </li>
+            </GridItem>
           ))}
-        </ul>
+        </Grid>
+        </div>
       </section>
 
       <Modal
