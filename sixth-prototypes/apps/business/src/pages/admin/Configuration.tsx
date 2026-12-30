@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Button, ConfirmDialog, Field, Segmented, Select, Status, Toggle, WriteStatus } from '@px/design-system';
+import { Button, ConfirmDialog, Field, Page, PageHeader, Segmented, Select, Status, Toggle, WriteStatus } from '@px/design-system';
 import { DUE_LABEL, MODULE_INFO, SIXTH_CAPABILITY_IDS, TERM_PACKS } from '../../data/config';
 import { useBusiness } from '../../data/store';
 import type { DefaultDue, OptionalModule, WorkspaceConfig } from '../../data/types';
 import { editDraft, revertTo } from '../../domain/actions';
 import { useActor, useCan } from '../../hooks/access';
 import { useWrite } from '../../hooks/io';
-import { Page, PageHeader, fmtDateTime } from '../../components/Page';
+import { fmtDateTime } from '../../components/Page';
 import { PendingChanges, capLabel } from '../../components/PendingChanges';
 
 /** The configuration being edited: the draft if one exists, else the committed one. */
@@ -44,7 +44,7 @@ export function ConfigurationPage() {
   const changed = (a: unknown, b: unknown) => (a !== b ? <Status tone="warn">Changed</Status> : null);
 
   return (
-    <Page width="narrow">
+    <Page width="reading">
       <PageHeader title="Configuration" description="Choose what this workspace uses. Changes are drafted, can be previewed across the app, and apply only when committed." />
       <PendingChanges />
 

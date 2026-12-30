@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { AppFrame, CollapsibleNav, DensityProvider, SimulatedTag, SixthMark, ThemeToggle, TopBar, useBreakpoint, useNavCollapsed, type NavItem } from '@px/design-system';
 import { Foundations } from './pages/Foundations';
@@ -33,12 +34,17 @@ function LabChrome({ pathname }: { pathname: string }) {
   const [collapsed, setCollapsed] = useNavCollapsed('sixth.px.lab.nav', false);
   const isCollapsed = bp !== 'desktop' || collapsed;
   const items = NAV.map((n) => ({ ...n, active: n.to === '/' ? pathname === '/' : pathname.startsWith(n.to) }));
+  const comfortable = (node: ReactNode) => (
+    <DensityProvider density="comfortable" className="contents">
+      {node}
+    </DensityProvider>
+  );
   return (
-    <DensityProvider density="comfortable" className="h-full">
+    <div className="h-full">
       <AppFrame
         navState={isCollapsed ? 'collapsed' : 'expanded'}
-        sidebar={<CollapsibleNav label="Design Lab" items={items} collapsed={isCollapsed} onCollapsedChange={setCollapsed} header={<SixthMark size={28} title="Sixth" />} />}
-        topbar={
+        sidebar={comfortable(<CollapsibleNav label="Design Lab" items={items} collapsed={isCollapsed} onCollapsedChange={setCollapsed} header={<SixthMark size={28} title="Sixth" />} />)}
+        topbar={comfortable(
           <TopBar
             start={
               <div className="flex min-w-0 items-center gap-2">
@@ -47,18 +53,19 @@ function LabChrome({ pathname }: { pathname: string }) {
               </div>
             }
             end={<ThemeToggle />}
-          />
-        }
+          />,
+        )}
       >
         <Routes>
-          <Route path="/" element={<Foundations />} />
+          <Route path="/" element={comfortable(<Foundations />)} />
+          {/* No provider: shows the legacy defaults an app gets before it adopts a density. */}
           <Route path="/components" element={<Components />} />
-          <Route path="/density" element={<DensityPage />} />
-          <Route path="/themes" element={<Themes />} />
-          <Route path="/shells" element={<Shells />} />
-          <Route path="/hubs" element={<Hubs />} />
+          <Route path="/density" element={comfortable(<DensityPage />)} />
+          <Route path="/themes" element={comfortable(<Themes />)} />
+          <Route path="/shells" element={comfortable(<Shells />)} />
+          <Route path="/hubs" element={comfortable(<Hubs />)} />
         </Routes>
       </AppFrame>
-    </DensityProvider>
+    </div>
   );
 }

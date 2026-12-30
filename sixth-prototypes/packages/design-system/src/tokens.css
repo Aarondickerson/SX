@@ -237,6 +237,10 @@
   --title-line: var(--type-h1-line);
 }
 @media (max-width: 767px), (pointer: coarse) {
+  /* Touch floor outside any provider too (portals, the Lab's Components page). */
+  :root {
+    --control-h-sm: 44px;
+  }
   [data-density] {
     --control-h: 48px;
     --control-h-sm: 44px;

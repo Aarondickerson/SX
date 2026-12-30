@@ -1,9 +1,8 @@
-import { Button, DeferredNote, Icon, useAnnouncer } from '@px/design-system';
+import { Button, DeferredNote, Icon, Page, PageHeader, useAnnouncer } from '@px/design-system';
 import { DOMAINS } from '../../config/nav';
 import { ROLES, canSee } from '../../config/roles';
 import { businessStore } from '../../data/store';
 import { useRole } from '../../hooks/access';
-import { Page, PageHeader } from '../../components/Page';
 
 const PERMS: { key: string; label: string }[] = [
   { key: 'customers.write', label: 'Create and edit people' },
@@ -31,7 +30,7 @@ export function RolesPage() {
       <PageHeader title="Roles & access" description="What each role sees and can do. Hidden means hidden: people never see controls they can't use." />
       <DeferredNote feature="Editing role permissions" phase="a later phase. PX-01 uses the fixed WFD role set" />
 
-      <div className="overflow-x-auto rounded-card border border-line bg-surface">
+      <div role="region" aria-label="Role access matrix, scrolls sideways" tabIndex={0} className="overflow-x-auto rounded-card border border-line bg-surface">
         <table className="w-full min-w-[720px] text-sm">
           <caption className="sr-only">Role access matrix</caption>
           <thead>

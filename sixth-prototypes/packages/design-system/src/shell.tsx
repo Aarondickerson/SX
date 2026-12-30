@@ -1,4 +1,4 @@
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { NavLink } from 'react-router-dom';
 import { cn } from './cn';
@@ -254,10 +254,20 @@ export function IntelligenceDock({
   subtitle?: string;
   children: ReactNode;
 }) {
+  // The open button unmounts while the sheet is up, so the sheet cannot hand
+  // focus back to it on close; the button takes it back itself.
+  const refocus = useRef(false);
+  const openButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (open || !refocus.current) return;
+    refocus.current = false;
+    openButton.current?.focus();
+  }, [open]);
   if (!open) {
     return (
       <button
         type="button"
+        ref={openButton}
         onClick={() => onOpenChange(true)}
         aria-label="Open Sixth"
         className="glass fixed bottom-5 right-5 z-40 inline-flex h-12 items-center gap-2 rounded-full px-4 text-sm font-medium text-ink shadow-pop"
@@ -270,7 +280,15 @@ export function IntelligenceDock({
   }
   if (breakpoint !== 'desktop') {
     return (
-      <Drawer open title={title} side="bottom" onClose={() => onOpenChange(false)}>
+      <Drawer
+        open
+        title={title}
+        side="bottom"
+        onClose={() => {
+          refocus.current = true;
+          onOpenChange(false);
+        }}
+      >
         {children}
       </Drawer>
     );

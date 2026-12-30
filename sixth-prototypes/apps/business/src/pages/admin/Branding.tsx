@@ -1,23 +1,24 @@
 import { useEffect, useState } from 'react';
-import { Field, Input, SixthAttribution, cn } from '@px/design-system';
+import { cn, Field, Input, Page, PageHeader, SixthAttribution } from '@px/design-system';
 import { ACCENT_PRESETS, accentFor, customAccent, type AccentSet } from '../../data/config';
 import type { AccentPreset } from '../../data/types';
 import { editDraft } from '../../domain/actions';
 import { useCan } from '../../hooks/access';
-import { Page, PageHeader } from '../../components/Page';
 import { PendingChanges } from '../../components/PendingChanges';
 import { useEditing } from './Configuration';
 
 const SURFACE = { light: { bg: '#F6F6F2', surface: '#FFFFFF', ink: '#1A1A1A', muted: '#5C5C5C', line: '#E2E2DC' }, dark: { bg: '#121214', surface: '#1B1B1E', ink: '#F2F2F0', muted: '#A3A3A3', line: '#2E2E33' } };
+/** The Sixth mark colour for each preview card's own theme (tokens.css), not the page's theme. */
+const SIXTH_DOT = { light: '29 78 216', dark: '111 168 255' };
 
 function Preview({ theme, set, name, short }: { theme: 'light' | 'dark'; set: AccentSet; name: string; short: string }) {
   const sf = SURFACE[theme];
   return (
     <figure className="flex flex-col gap-2">
       <figcaption className="text-xs font-medium text-ink-strong">{theme === 'light' ? 'Light' : 'Dark'}</figcaption>
-      <div className="rounded-card border p-4" style={{ background: sf.bg, borderColor: sf.line, color: sf.ink }}>
+      <div className="rounded-card border p-4" style={{ background: sf.bg, borderColor: sf.line, color: sf.ink, ['--sixth-dot' as string]: SIXTH_DOT[theme] }}>
         <div className="flex items-center gap-2.5">
-          <span className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-[11px] font-bold" style={{ background: set.solid, color: '#FFFFFF' }}>
+          <span className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-micro font-bold" style={{ background: set.solid, color: '#FFFFFF' }}>
             {short}
           </span>
           <span className="text-sm font-semibold">{name}</span>
@@ -26,10 +27,10 @@ function Preview({ theme, set, name, short }: { theme: 'light' | 'dark'; set: Ac
           Today <span style={{ color: sf.muted }} className="text-xs font-normal">active nav</span>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-3">
-          <span className="inline-flex h-9 items-center rounded-[8px] px-3 text-[13px] font-medium" style={{ background: set.solid, color: '#FFFFFF' }}>
+          <span className="inline-flex h-9 items-center rounded-[8px] px-3 text-caption font-medium" style={{ background: set.solid, color: '#FFFFFF' }}>
             Create follow-up
           </span>
-          <span className="text-[13px] font-medium underline underline-offset-2" style={{ color: set.accent }}>
+          <span className="text-caption font-medium underline underline-offset-2" style={{ color: set.accent }}>
             Open record
           </span>
         </div>
@@ -53,7 +54,7 @@ export function BrandingPage() {
   const pick = (p: AccentPreset) => editDraft((c) => ({ ...c, brand: { ...c.brand, accentPreset: p, customAccent: p === 'custom' ? hex : c.brand.customAccent } }));
 
   return (
-    <Page width="narrow">
+    <Page width="reading">
       <PageHeader title="Branding" description="Your workspace shows your name and colour. Sixth appears only as the attribution on its own suggestions." />
       <PendingChanges />
 

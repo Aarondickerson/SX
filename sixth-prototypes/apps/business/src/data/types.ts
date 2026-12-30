@@ -128,5 +128,7 @@ export interface BusinessState {
   appointments: Appointment[];
   activity: Activity[];
   notifications: AppNotification[];
+  /** Ids of derived notifications (such as the overdue notice) the viewer has read. */
+  derivedRead?: string[];
   roleKey: string;
 }

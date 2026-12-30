@@ -1,12 +1,12 @@
 import { useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
-import { AgendaList, Button, Drawer, MonthGrid, Segmented, SimulatedTag, Status, WriteStatus, dayKey } from '@px/design-system';
+import { AgendaList, Button, dayKey, Drawer, MonthGrid, Page, PageHeader, Segmented, SimulatedTag, Status, WriteStatus } from '@px/design-system';
 import { useBusiness } from '../data/store';
 import { PMS_SOURCE, businessIntelligence } from '../config/intelligence';
 import { cancelVisit, confirmVisit } from '../domain/actions';
 import { useActor, useCan } from '../hooks/access';
 import { OPS, useLoad, useWrite } from '../hooks/io';
-import { LoadGate, Page, PageHeader, fmtDateTime } from '../components/Page';
+import { LoadGate, fmtDateTime } from '../components/Page';
 import { VisitForm } from '../components/VisitForm';
 
 const LABEL = { requested: 'Requested, not booked', confirmed: 'Confirmed', unconfirmed: 'Unconfirmed', cancelled: 'Cancelled' } as const;
@@ -74,7 +74,7 @@ export function SchedulePage() {
           {online ? 'Synced 4 min ago (simulated)' : <span className="text-bad-text">Offline. Showing the last sync; new requests will fail.</span>}
         </p>
         <div className="flex items-center gap-3">
-          <label className="inline-flex min-h-9 items-center gap-2 text-sm text-ink-strong">
+          <label className="inline-flex min-h-control-sm items-center gap-2 text-sm text-ink-strong">
             <input type="checkbox" checked={showCancelled} onChange={(e) => setShowCancelled(e.target.checked)} className="h-4 w-4 accent-[rgb(var(--accent-solid))]" />
             Show cancelled
           </label>

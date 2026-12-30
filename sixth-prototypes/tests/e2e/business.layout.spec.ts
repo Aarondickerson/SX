@@ -31,10 +31,15 @@ test.describe('Business layouts', () => {
     await expect(page.getByRole('list', { name: 'Work queue' })).toBeVisible();
     expect(await page.evaluate(noHorizontalScroll)).toBe(true);
 
+    await page.getByRole('navigation', { name: 'Work pages' }).getByRole('link', { name: 'Tasks' }).click();
+    await expect(page).toHaveURL(/\/tasks$/);
+    await page.goBack();
+
     await page.getByRole('button', { name: 'Open Sixth' }).click();
     await expect(page.getByRole('dialog', { name: 'Sixth' })).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog', { name: 'Sixth' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Open Sixth' })).toBeFocused();
 
     await page.goto('/inquiries/inq_jrivera');
     expect(await page.evaluate(noHorizontalScroll)).toBe(true);

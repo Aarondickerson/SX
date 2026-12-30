@@ -153,13 +153,14 @@ export function Components() {
   const [confirm, setConfirm] = useState(false);
   const [notes, setNotes] = useState(NOTES);
   const [tasks, setTasks] = useState(TASKS);
+  const [opened, setOpened] = useState<string | null>(null);
 
   return (
     <Page>
       <PageHeader
         eyebrow="Foundation"
         title="Components and states"
-        description="Every shared primitive both apps use, with its variants and interaction states. One implementation each."
+        description="Every shared primitive both apps use, with its variants and interaction states. One implementation each. This page sits outside any density provider, so it shows the defaults an app gets before it adopts one."
         tabs={<Tabs idBase="lab" label="Example tabs" value={tab} onChange={setTab} tabs={[{ value: 'overview', label: 'Overview' }, { value: 'jobs', label: 'Jobs', count: 12 }, { value: 'billing', label: 'Billing' }]} />}
       />
       <TabPanel idBase="lab" value={tab}>
@@ -247,7 +248,8 @@ export function Components() {
           </GridItem>
           <GridItem span={{ md: 4, lg: 4 }}>
             <Card title="Agenda" eyebrow="Card">
-              <AgendaList label="Today" entries={[{ id: 'a1', title: 'Boiler service', start: day(9), end: day(10), meta: 'Oak Lane' }, { id: 'a2', title: 'Leak check', start: day(13, 30), meta: 'Mill Court', tone: 'warn' }]} />
+              <AgendaList label="Today" onOpen={(id) => setOpened(id)} entries={[{ id: 'a1', title: 'Boiler service', start: day(9), end: day(10), meta: 'Oak Lane' }, { id: 'a2', title: 'Leak check', start: day(13, 30), meta: 'Mill Court', tone: 'warn' }]} />
+              <p className="text-caption text-muted" aria-live="polite">{opened ? `Opened ${opened === 'a1' ? 'Boiler service' : 'Leak check'}` : 'Select an item to open it.'}</p>
             </Card>
           </GridItem>
           <GridItem span={{ md: 8, lg: 4 }}>

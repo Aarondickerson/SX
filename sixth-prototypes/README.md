@@ -22,24 +22,11 @@ npm run dev
 
 - **Sixth Business:** http://localhost:5181. It opens on Today as the office manager of the fictional Woodlands Family Dental. Use "Viewing as" in the top bar to switch roles. **Admin → Prototype data** (http://localhost:5181/admin/data) has the theme, the simulated outage and practice-system switches, and the reset.
 - **Sixth Personal:** http://localhost:5182. A first visit starts at account creation (http://localhost:5182/welcome). To skip onboarding, choose **Explore the demo household**. **Settings** (http://localhost:5182/settings) has "Start over from onboarding", "Load the demo household" and the simulation switches.
+- **Sixth Design Lab (dev only):** http://localhost:5183, started with `npm run dev:lab` in a second terminal (`npm run dev` does not start it). It is an internal page for reviewing the design system (SX-DS-01), not part of either product. It covers tokens, type and spacing in light and dark; components with their variants and states; the three density modes; personalization themes with contrast checks; responsive shells at 390 and 1440 px with the Sixth panel open and closed; and Sixth-composed Hubs, including a composition the validator rejects.
 
-To run one app at a time, use `npm run dev:business` or `npm run dev:personal`. The ports are fixed (`--strictPort`): if 5181 or 5182 is busy, the server stops instead of moving to another port. Data is kept in this browser only. Resetting one app never touches the other.
+To run one app at a time, use `npm run dev:business`, `npm run dev:personal` or `npm run dev:lab`. The ports are fixed (`--strictPort`): if 5181, 5182 or 5183 is busy, the server stops instead of moving to another port. Data is kept in this browser only. Resetting one app never touches the other.
 
 To pick up later fixes, run `git pull origin px-01/review`, then `npm install` again.
-
-### Sixth Design Lab (dev only)
-
-The Design Lab is a third, internal app for reviewing the design system (SX-DS-01). It is not part of either product. Until it is merged into `px-01/review` it lives on `px-01/design-system`:
-
-```bash
-git fetch origin px-01/design-system
-git checkout px-01/design-system
-cd sixth-prototypes
-npm install
-npm run dev:lab
-```
-
-Open http://localhost:5183. It covers tokens, type and spacing in light and dark; components with their variants and states; the three density modes; personalization themes with contrast checks; responsive shells at 390 and 1440 px with the Sixth panel open and closed; and Sixth-composed Hubs, including a composition the validator rejects. Port 5183 is fixed like the others.
 
 ## Check it
 
@@ -89,7 +76,7 @@ Packages are consumed as TypeScript source (`"main": "./src/index.ts"`) and have
 - **Sixth-composed Hubs.** Sixth composes a Hub as data, and `validateComposition()` accepts only registered components, capabilities, views, accent tokens and densities. It rejects any key that would redefine accessibility, navigation, responsive behaviour, interaction, security or raw styling. `HubRenderer` renders only a validated composition.
 - **Navigation.** An active item shows a fill, its icon, a 3 px indicator and `aria-current`. Role gating *hides* items instead of dimming them. Targets are at least 44 px. Breakpoints are desktop ≥1024, tablet 768–1023 and mobile <768 (`useBreakpoint`).
 - **Sixth.** Sixth output is always attributed ("Sixth" + dot). It sits in a right panel on desktop, a bottom sheet below that, and a floating button when closed. It is never a nav item. Sixth proposes, and nothing changes until the user applies; consequential actions need an explicit confirm. Success shows only after the store write returns.
-- **Data.** Each app owns one store under `sixth.px.<app>.v<version>.*` (`state`, `meta`, `idempotency`). Reset clears only that prefix, so resetting Business never touches Personal and the reverse. Corrupt stored data falls back to the seed and records `meta.recoveredAt`. Pass an `idempotencyKey` to `collection.create` for anything a retry could double.
+- **Data.** Each app owns one store under `sixth.px.<app>.v<version>.*` (`state`, `meta`, `idempotency`): currently `sixth.px.business.v2.*` and `sixth.px.personal.v1.*`. Reset clears only that prefix, so resetting Business never touches Personal and the reverse. Corrupt stored data falls back to the seed and records `meta.recoveredAt`. Pass an `idempotencyKey` to `collection.create` for anything a retry could double.
 - **Capabilities.** One contract serves both the direct control and Sixth. `checkPermission(contract, actor, surface)` returns a reason (`deferred`, `surface`, `context` or `permission`) that the UI shows. Risk levels are read, draft, reversible and consequential (L0–L3).
 - **Failure paths.** The adapter produces `ambiguous`, `invalid`, `unauthorized`, `processing_failure` and `source_unavailable`, plus a simulated outage. Every failure offers a manual route. Both apps' Settings or Prototype data pages have switches for the outage and for each simulated source.
 - **Honesty labels.** Use `SimulatedTag` for faked systems, `DeferredNote` for planned-but-not-built features, and `IllustrativePrice` for every price ("Illustrative — not a final price"). Never ship a button that does nothing.
@@ -107,4 +94,4 @@ Shared packages change **additively**. New exports and new optional props are fi
 
 ## Where things stand
 
-Each build has its own branch: the foundation is on `px-01/local-prototypes`, Business (PX-01C) on `px-01/business`, and Personal (PX-01D/E) on `px-01/personal`. `px-01/review` merges all three for review. The SX-DS-01 design-system foundation and the Design Lab are on `px-01/design-system`, branched from `px-01/review`; the builders adopt it in their apps next. Fixes land on the builder branches first and are then merged into `px-01/review` again. Anything not built yet is labelled in the UI.
+Each build has its own branch: the foundation is on `px-01/local-prototypes`, Business (PX-01C) on `px-01/business`, and Personal (PX-01D/E) on `px-01/personal`. `px-01/review` merges all three for review. The SX-DS-01 design-system foundation and the Design Lab are developed on `px-01/design-system` and merged into `px-01/review`; Business and Personal have both adopted it. Fixes land on the builder branches first and are then merged into `px-01/review` again. Anything not built yet is labelled in the UI.

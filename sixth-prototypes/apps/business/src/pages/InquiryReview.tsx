@@ -1,14 +1,14 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Button, Checkbox, EmptyState, Field, Icon, Modal, PermissionNote, Select, SimulatedTag, Status, TaskList, WriteStatus, cn } from '@px/design-system';
+import { Button, Checkbox, cn, EmptyState, Field, Icon, Modal, Page, PermissionNote, Select, SimulatedTag, Status, TaskList, WriteStatus } from '@px/design-system';
 import { useBusiness, useConfig } from '../data/store';
 import { associateInquiry, closeInquiry, createFromInquiry, reopenInquiry, unlinkInquiry } from '../domain/actions';
-import { DUPLICATE_GATE, identify } from '../domain/identify';
+import { DUPLICATE_GATE, identify, needsConfirmation, type PossibleMatch } from '../domain/identify';
 import { useActor, useCan, useRole } from '../hooks/access';
 import { useLoad, useWrite } from '../hooks/io';
 import { useToggleTask } from '../hooks/useToggleTask';
 import { useShell, useSixthContext } from '../shell/BusinessShell';
-import { LoadGate, Page, fmtDateTime } from '../components/Page';
+import { LoadGate, fmtDateTime } from '../components/Page';
 import { TaskForm } from '../components/TaskForm';
 import { VisitForm } from '../components/VisitForm';
 import { byDue, toTaskItem } from '../components/taskItems';
@@ -16,8 +16,9 @@ import { INQ_STATUS, SOURCE_LABEL } from './Inquiries';
 
 const CLOSE_REASONS = ['Handled, no follow-up needed', 'Not a patient inquiry', 'Duplicate of another inquiry', 'Could not reach'];
 
-function strength(score: number) {
+function strength({ score, exactName }: PossibleMatch) {
   if (score >= DUPLICATE_GATE) return { tone: 'good' as const, label: 'Likely the same person' };
+  if (exactName) return { tone: 'warn' as const, label: 'Same name' };
   if (score >= 0.4) return { tone: 'warn' as const, label: 'Possible match' };
   return { tone: 'neutral' as const, label: 'Weak match' };
 }
@@ -25,11 +26,11 @@ function strength(score: number) {
 function Step({ n, title, done, children, id }: { n: number; title: string; done?: boolean; children: React.ReactNode; id: string }) {
   return (
     <section aria-labelledby={id} className="grid grid-cols-[32px_1fr] gap-x-3">
-      <span aria-hidden className={cn('mt-0.5 inline-flex h-7 w-7 items-center justify-center rounded-full text-[13px] font-semibold', done ? 'bg-good/15 text-good-text' : 'bg-elevated text-ink-strong')}>
+      <span aria-hidden className={cn('mt-0.5 inline-flex h-7 w-7 items-center justify-center rounded-full text-caption font-semibold', done ? 'bg-good/15 text-good-text' : 'bg-elevated text-ink-strong')}>
         {done ? <Icon name="check" size={15} /> : n}
       </span>
       <div className="min-w-0">
-        <h2 id={id} className="text-[17px] font-semibold text-ink">
+        <h2 id={id} tabIndex={-1} className="text-[17px] font-semibold text-ink">
           {title}
           {done && <span className="sr-only"> (done)</span>}
         </h2>
@@ -61,25 +62,29 @@ export function InquiryReviewPage() {
   const [differentPerson, setDifferentPerson] = useState(false);
   useSixthContext(inq ? { label: `Inquiry from ${inq.name}`, recordId: inq.id, route: `/inquiries/${inq.id}` } : null);
 
+  // The pressed button unmounts once the inquiry is linked, so move focus on to the next step.
+  const focusNextStep = (r: unknown) => {
+    if (r !== undefined) requestAnimationFrame(() => document.getElementById('step-follow')?.focus());
+  };
   const matches = useMemo(() => (inq ? identify(inq, s.customers) : []), [inq, s.customers]);
   const term = cfg.terms.customer.toLowerCase();
 
   if (!inq)
     return (
-      <Page width="narrow">
+      <Page width="reading">
         <EmptyState icon="search" title="This inquiry isn't on file" body="It may have been reset with the prototype data." action={<Button onClick={() => navigate('/inquiries')}>Back to Inquiries</Button>} />
       </Page>
     );
 
   const person = s.customers.find((c) => c.id === inq.customerId);
   const followUps = s.tasks.filter((t) => t.inquiryId === inq.id || (person && t.customerId === person.id && !t.done)).sort(byDue);
-  const gated = matches.some((m) => m.score >= DUPLICATE_GATE);
+  const gated = matches.some(needsConfirmation);
   const closed = inq.status === 'closed';
 
   return (
-    <Page width="narrow">
+    <Page width="reading">
       <nav aria-label="Breadcrumb" className="text-sm">
-        <Link to="/inquiries" className="inline-flex min-h-9 items-center gap-1 text-ink-strong underline-offset-2 hover:underline">
+        <Link to="/inquiries" className="inline-flex min-h-control-sm items-center gap-1 text-ink-strong underline-offset-2 hover:underline">
           <Icon name="chevronLeft" size={16} />
           Inquiries
         </Link>
@@ -90,8 +95,8 @@ export function InquiryReviewPage() {
             <div className="eyebrow mb-1">
               {SOURCE_LABEL[inq.source]} inquiry · {fmtDateTime.format(new Date(inq.receivedAt))}
             </div>
-            <h1 className="text-[26px] font-semibold tracking-[-0.02em] text-ink">{inq.name}</h1>
-            <p className="mt-1 text-[15px] text-ink">“{inq.reason}”</p>
+            <h1 className="text-title text-ink">{inq.name}</h1>
+            <p className="mt-1 text-body text-ink">“{inq.reason}”</p>
             <p className="mt-1 flex flex-wrap gap-x-4 text-sm text-ink-strong">
               {inq.phone && <span className="font-mono tabular">{inq.phone}</span>}
               {inq.email && <span>{inq.email}</span>}
@@ -127,7 +132,7 @@ export function InquiryReviewPage() {
                     <Icon name="link" size={16} className="text-accent" />
                     <span>
                       {inq.resolution === 'created' ? 'New record created for ' : 'Associated with '}
-                      <Link to={`/customers/${person.id}`} className="font-medium text-accent underline-offset-2 hover:underline">
+                      <Link to={`/customers/${person.id}`} className="inline-flex min-h-control-sm items-center font-medium text-accent underline-offset-2 hover:underline">
                         {person.name}
                       </Link>
                       <span className="text-muted"> · by {inq.resolvedBy} · not merged</span>
@@ -145,12 +150,12 @@ export function InquiryReviewPage() {
                   {matches.length ? (
                     <ul role="list" aria-label="Possible matches" className="flex flex-col gap-2">
                       {matches.map((m) => {
-                        const st = strength(m.score);
+                        const st = strength(m);
                         return (
                           <li key={m.customer.id} className="flex flex-wrap items-center justify-between gap-3 rounded-input border border-line bg-surface px-4 py-3">
                             <div className="min-w-0">
                               <div className="flex flex-wrap items-center gap-x-3">
-                                <Link to={`/customers/${m.customer.id}`} className="text-sm font-medium text-ink underline-offset-2 hover:underline">
+                                <Link to={`/customers/${m.customer.id}`} className="inline-flex min-h-control-sm items-center text-sm font-medium text-ink underline-offset-2 hover:underline">
                                   {m.customer.name}
                                 </Link>
                                 <Status tone={st.tone}>{st.label}</Status>
@@ -162,7 +167,13 @@ export function InquiryReviewPage() {
                               </ul>
                             </div>
                             {canReview && (
-                              <Button size="sm" variant={st.tone === 'good' ? 'primary' : 'secondary'} icon="link" onClick={() => void write.run(() => associateInquiry(inq.id, m.customer.id, actor.name), { success: `Linked to ${m.customer.name}` })}>
+                              <Button
+                                size="sm"
+                                variant={st.tone === 'good' ? 'primary' : 'secondary'}
+                                icon="link"
+                                aria-label={`Link to ${m.customer.name}`}
+                                onClick={() => void write.run(() => associateInquiry(inq.id, m.customer.id, actor.name), { success: `Linked to ${m.customer.name}` }).then(focusNextStep)}
+                              >
                                 Link to {m.customer.name.split(' ')[0]}
                               </Button>
                             )}
@@ -181,11 +192,11 @@ export function InquiryReviewPage() {
                           variant={matches.length ? 'secondary' : 'primary'}
                           icon="plus"
                           disabled={gated && !differentPerson}
-                          onClick={() => void write.run(() => createFromInquiry(inq.id, { name: inq.name, phone: inq.phone, email: inq.email }, actor.name), { success: (c) => `Created ${c.name}` })}
+                          onClick={() => void write.run(() => createFromInquiry(inq.id, { name: inq.name, phone: inq.phone, email: inq.email }, actor.name), { success: (c) => `Created ${c.name}` }).then(focusNextStep)}
                         >
                           Create new {term}
                         </Button>
-                        {gated && !differentPerson && <p className="mt-1 text-xs text-muted">A strong match exists, so confirm this is someone new first.</p>}
+                        {gated && !differentPerson && <p className="mt-1 text-xs text-muted">Someone on file matches strongly or has the same name, so confirm this is someone new first.</p>}
                       </div>
                     </div>
                   )}

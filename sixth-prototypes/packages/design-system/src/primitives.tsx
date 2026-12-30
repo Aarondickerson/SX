@@ -178,8 +178,8 @@ export function Checkbox({
   disabled?: boolean;
 }) {
   return (
-    <label className={cn('inline-flex min-h-control cursor-pointer items-center gap-2.5 text-sm', disabled && 'cursor-not-allowed opacity-60')}>
-      <span className="relative inline-flex h-5 w-5 items-center justify-center">
+    <label className={cn('inline-flex min-h-control cursor-pointer items-center gap-2.5 text-sm max-md:min-w-control-sm', disabled && 'cursor-not-allowed opacity-60')}>
+      <span className="relative inline-flex h-5 w-5 items-center justify-center max-md:h-6 max-md:w-6">
         <input
           type="checkbox"
           className="peer absolute inset-0 m-0 cursor-pointer appearance-none rounded-[5px] border border-line-strong bg-surface checked:border-accent-solid checked:bg-accent-solid"

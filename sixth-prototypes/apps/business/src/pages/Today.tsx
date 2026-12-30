@@ -1,6 +1,6 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AgendaList, Button, Drawer, EmptyState, SectionHeading, Segmented, SimulatedTag, SixthAttribution, TaskList, WriteStatus } from '@px/design-system';
+import { AgendaList, Button, Drawer, EmptyState, Grid, GridItem, Page, SectionHeading, Segmented, SimulatedTag, SixthAttribution, TaskList, WriteStatus } from '@px/design-system';
 import { greeting, isSameDay } from '@px/prototype-data';
 import { canSee } from '../config/roles';
 import { moduleEnabled } from '../config/nav';
@@ -8,9 +8,10 @@ import { useBusiness, useConfig } from '../data/store';
 import { useRole } from '../hooks/access';
 import { useLoad } from '../hooks/io';
 import { useToggleTask } from '../hooks/useToggleTask';
-import { LoadGate, Page, fmtDate, fmtTime } from '../components/Page';
+import { LoadGate, fmtDate, fmtTime } from '../components/Page';
 import { bucketOf, byDue, toTaskItem, type DueBucket } from '../components/taskItems';
 import { useShell } from '../shell/BusinessShell';
+import { businessIntelligence } from '../config/intelligence';
 
 const TEAM_ROLES = ['office_manager', 'leadership', 'workspace_admin'];
 
@@ -19,6 +20,9 @@ export function TodayPage() {
   const cfg = useConfig();
   const navigate = useNavigate();
   const { sixthEnabled } = useShell();
+  const outage = useSyncExternalStore(businessIntelligence.subscribe, businessIntelligence.isOutage, businessIntelligence.isOutage);
+  // The counts are computed, so they stay during an outage; only Sixth's voice goes.
+  const briefed = sixthEnabled && !outage;
   const s = useBusiness((x) => x);
   const { phase, retry } = useLoad('today');
   const { toggle, write } = useToggleTask();
@@ -61,7 +65,7 @@ export function TodayPage() {
   return (
     <Page>
       <header>
-        <h1 className="text-[26px] font-semibold tracking-[-0.02em] text-ink md:text-[28px]">
+        <h1 className="text-title text-ink">
           {greeting()}, {role.person.startsWith('Dr. ') ? `Dr. ${role.person.split(' ').at(-1)}` : role.person.split(' ')[0]}
         </h1>
         <p className="mt-1 text-sm text-muted">
@@ -70,19 +74,19 @@ export function TodayPage() {
       </header>
 
       <LoadGate phase={phase} retry={retry} label="Today" rows={5}>
-        <section aria-labelledby="briefing" className={sixthEnabled ? 'rounded-card border border-ai-border bg-ai-surface px-5 py-4' : 'rounded-card border border-line bg-surface px-5 py-4'}>
+        <section aria-labelledby="briefing" className={briefed ? 'rounded-card border border-ai-border bg-ai-surface px-5 py-4' : 'rounded-card border border-line bg-surface px-5 py-4'}>
           <h2 id="briefing" className="sr-only">
-            {sixthEnabled ? 'Sixth briefing' : 'Summary'}
+            {briefed ? 'Sixth briefing' : 'Summary'}
           </h2>
-          {sixthEnabled ? <SixthAttribution /> : <div className="eyebrow">Summary</div>}
-          <p className="mt-1.5 text-[15px] text-ink">
+          {briefed ? <SixthAttribution /> : <div className="eyebrow">Summary</div>}
+          <p className="mt-1.5 text-body text-ink">
             {open.length === 0 && newInquiries.length === 0 ? 'Nothing needs attention right now.' : `${parts.join(', ')}.`}
           </p>
           <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-            <button type="button" className="min-h-9 text-sm font-medium text-accent underline-offset-2 hover:underline" onClick={() => queueRef.current?.focus()}>
+            <button type="button" className="min-h-control-sm text-sm font-medium text-accent underline-offset-2 hover:underline" onClick={() => queueRef.current?.focus()}>
               Review attention
             </button>
-            <button type="button" aria-expanded={showSources} className="min-h-9 text-sm text-ink-strong underline-offset-2 hover:underline" onClick={() => setShowSources((v) => !v)}>
+            <button type="button" aria-expanded={showSources} className="min-h-control-sm text-sm text-ink-strong underline-offset-2 hover:underline" onClick={() => setShowSources((v) => !v)}>
               {showSources ? 'Hide sources' : 'View sources'}
             </button>
           </div>
@@ -91,81 +95,92 @@ export function TodayPage() {
               <li>Tasks & follow-ups (this workspace, live)</li>
               {showInquiries && <li>Inquiries (this workspace, live)</li>}
               {showSchedule && <li>Practice system schedule — simulated, synced 4 min ago</li>}
-              <li>Counts are computed, not generated; Sixth only words them.</li>
+              <li>{briefed ? 'Counts are computed, not generated; Sixth only words them.' : 'Counts are computed, not generated.'}</li>
             </ul>
           )}
         </section>
 
-        <div className="grid gap-10 lg:grid-cols-[1.25fr_1fr]">
-          <section aria-labelledby="queue">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <h2 id="queue" ref={queueRef} tabIndex={-1} className="text-[17px] font-semibold text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent">
-                Work queue
-              </h2>
-              <div className="flex items-center gap-2">
-                <Segmented
-                  label="Whose work"
-                  value={scope}
-                  onChange={setScope}
-                  options={[
-                    { value: 'mine', label: 'Mine' },
-                    { value: 'team', label: 'Team' },
-                  ]}
-                />
-                <Button size="sm" variant="quiet" onClick={() => setAllOpen(true)}>
-                  See all
-                </Button>
+        {/* Columns follow the content width, so the open Sixth panel stacks them rather than squeezing them. */}
+        <Grid className="gap-y-section">
+          <GridItem span={{ md: 8, lg: showSchedule ? 7 : 12 }}>
+            <section aria-labelledby="queue">
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <h2 id="queue" ref={queueRef} tabIndex={-1} className="text-[17px] font-semibold text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent">
+                  Work queue
+                </h2>
+                <div className="flex items-center gap-2">
+                  <Segmented
+                    label="Whose work"
+                    value={scope}
+                    onChange={setScope}
+                    options={[
+                      { value: 'mine', label: 'Mine' },
+                      { value: 'team', label: 'Team' },
+                    ]}
+                  />
+                  <Button size="sm" variant="quiet" onClick={() => setAllOpen(true)}>
+                    See all
+                  </Button>
+                </div>
               </div>
-            </div>
-            <div className="mt-3">
-              {attention.length ? (
-                <TaskList items={attention.map((t) => toTaskItem(t, s.customers))} onToggle={toggle} onOpen={openTask} label="Work queue" />
-              ) : (
-                <EmptyState icon="check" title="Nothing overdue or due today" body={scope === 'mine' ? 'Switch to Team to see everyone’s work, or open See all for what’s coming up.' : 'Open See all for upcoming follow-ups.'} />
-              )}
-              <div className="mt-2">
-                <WriteStatus phase={write.phase} onRetry={write.retry} />
-              </div>
-            </div>
-          </section>
-
-          {showSchedule && (
-            <section aria-labelledby="schedule">
-              <SectionHeading
-                id="schedule"
-                title="Today's schedule"
-                action={
-                  <span className="flex items-center gap-2">
-                    <SimulatedTag className="hidden sm:inline-flex">Practice system</SimulatedTag>
-                    <Link to="/schedule" className="inline-flex min-h-9 items-center text-sm font-medium text-accent underline-offset-2 hover:underline">
-                      Open
-                    </Link>
-                  </span>
-                }
-              />
-              <p className="mt-1 text-xs text-muted sm:hidden">From the practice system (simulated)</p>
               <div className="mt-3">
-                <AgendaList
-                  label="Today's schedule"
-                  emptyText="Nothing scheduled today."
-                  onOpen={(id) => {
-                    const a = s.appointments.find((x) => x.id === id);
-                    navigate(a?.customerId ? `/customers/${a.customerId}?tab=visits` : '/schedule');
-                  }}
-                  entries={todays.map((a) => ({
-                    id: a.id,
-                    title: a.kind === 'internal' ? a.title : `${nameOf(a.customerId) ?? 'Unknown'} · ${a.title}`,
-                    start: a.start,
-                    end: a.end,
-                    meta: a.kind === 'internal' ? 'Internal' : a.status === 'confirmed' ? 'Confirmed' : a.status === 'requested' ? 'Requested, not booked' : 'Unconfirmed',
-                    tone: a.kind === 'internal' ? 'neutral' : a.status === 'confirmed' ? 'good' : 'warn',
-                    simulated: a.kind === 'visit',
-                  }))}
-                />
+                {attention.length ? (
+                  <TaskList items={attention.map((t) => toTaskItem(t, s.customers))} onToggle={toggle} onOpen={openTask} label="Work queue" />
+                ) : (
+                  <EmptyState icon="check" title="Nothing overdue or due today" body={scope === 'mine' ? 'Switch to Team to see everyone’s work, or open See all for what’s coming up.' : 'Open See all for upcoming follow-ups.'} />
+                )}
+                <div className="mt-2">
+                  <WriteStatus phase={write.phase} onRetry={write.retry} />
+                </div>
               </div>
             </section>
+          </GridItem>
+
+          {showSchedule && (
+            <GridItem span={{ md: 8, lg: 5 }}>
+              <section aria-labelledby="schedule">
+                <SectionHeading
+                  id="schedule"
+                  title="Today's schedule"
+                  action={
+                    <span className="flex items-center gap-2">
+                      <SimulatedTag className="hidden sm:inline-flex">Simulated PMS</SimulatedTag>
+                      <Link to="/schedule" className="hidden min-h-control-sm items-center text-sm font-medium text-accent underline-offset-2 hover:underline sm:inline-flex">
+                        Open
+                      </Link>
+                    </span>
+                  }
+                />
+                {/* On phones the link sits on the left, clear of the floating Sixth button. */}
+                <p className="mt-1 flex flex-col items-start text-xs text-muted sm:hidden">
+                  From the practice system (simulated)
+                  <Link to="/schedule" className="inline-flex min-h-control-sm items-center text-sm font-medium text-accent underline-offset-2 hover:underline">
+                    Open schedule
+                  </Link>
+                </p>
+                <div className="mt-3">
+                  <AgendaList
+                    label="Today's schedule"
+                    emptyText="Nothing scheduled today."
+                    onOpen={(id) => {
+                      const a = s.appointments.find((x) => x.id === id);
+                      navigate(a?.customerId ? `/customers/${a.customerId}?tab=visits` : '/schedule');
+                    }}
+                    entries={todays.map((a) => ({
+                      id: a.id,
+                      title: a.kind === 'internal' ? a.title : `${nameOf(a.customerId) ?? 'Unknown'} · ${a.title}`,
+                      start: a.start,
+                      end: a.end,
+                      meta: a.kind === 'internal' ? 'Internal' : a.status === 'confirmed' ? 'Confirmed' : a.status === 'requested' ? 'Requested, not booked' : 'Unconfirmed',
+                      tone: a.kind === 'internal' ? 'neutral' : a.status === 'confirmed' ? 'good' : 'warn',
+                      simulated: a.kind === 'visit',
+                    }))}
+                  />
+                </div>
+              </section>
+            </GridItem>
           )}
-        </div>
+        </Grid>
 
         {showInquiries && (
           <section aria-labelledby="inquiries">
@@ -173,7 +188,7 @@ export function TodayPage() {
               id="inquiries"
               title="New inquiries"
               action={
-                <Link to="/inquiries" className="text-sm font-medium text-accent underline-offset-2 hover:underline">
+                <Link to="/inquiries" className="inline-flex min-h-control-sm items-center text-sm font-medium text-accent underline-offset-2 hover:underline">
                   All inquiries
                 </Link>
               }
@@ -181,12 +196,12 @@ export function TodayPage() {
             <ul role="list" className="mt-3 divide-y divide-line">
               {newInquiries.map((i) => (
                 <li key={i.id}>
-                  <Link to={`/inquiries/${i.id}`} className="flex min-h-11 items-baseline justify-between gap-4 py-2.5 hover:bg-elevated">
+                  <Link to={`/inquiries/${i.id}`} className="flex min-h-control items-baseline justify-between gap-4 py-2.5 hover:bg-elevated">
                     <span>
                       <span className="block text-sm font-medium text-ink">{i.name}</span>
                       <span className="block text-xs text-muted">{i.reason}</span>
                     </span>
-                    <span className="shrink-0 font-mono text-[12px] text-muted tabular">Review · {fmtTime.format(new Date(i.receivedAt))}</span>
+                    <span className="shrink-0 font-mono text-micro text-muted tabular">Review · {fmtTime.format(new Date(i.receivedAt))}</span>
                   </Link>
                 </li>
               ))}

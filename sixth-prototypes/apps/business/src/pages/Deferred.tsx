@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom';
-import { DeferredNote } from '@px/design-system';
-import { Page, PageHeader } from '../components/Page';
+import { DeferredNote, Page, PageHeader } from '@px/design-system';
 
 export interface DeferredSpec {
   title: string;
@@ -29,7 +28,7 @@ export const DEFERRED: Record<'campaigns' | 'services', DeferredSpec> = {
 /** An honest placeholder: what the module is, why it isn't here, and what to use instead. */
 export function DeferredPage({ spec }: { spec: DeferredSpec }) {
   return (
-    <Page width="narrow">
+    <Page width="reading">
       <PageHeader title={spec.title} eyebrow="Not in this prototype" description={spec.what} />
       <DeferredNote feature={spec.title} phase="a later phase" />
       <dl className="grid gap-3 text-sm">

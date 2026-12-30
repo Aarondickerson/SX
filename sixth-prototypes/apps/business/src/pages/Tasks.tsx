@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, ConfirmDialog, EmptyState, Input, Select, TaskList, WriteStatus } from '@px/design-system';
+import { Button, ConfirmDialog, EmptyState, FilterChips, Input, Page, PageHeader, Select, TaskList, WriteStatus } from '@px/design-system';
 import { useBusiness } from '../data/store';
 import type { Task } from '../data/types';
 import { deleteTask } from '../domain/actions';
 import { useActor, useCan } from '../hooks/access';
 import { useLoad, useWrite } from '../hooks/io';
 import { useToggleTask } from '../hooks/useToggleTask';
-import { FilterBar, LoadGate, Page, PageHeader } from '../components/Page';
+import { LoadGate } from '../components/Page';
 import { OWNERS, TaskForm } from '../components/TaskForm';
 import { bucketOf, byDue, toTaskItem, type DueBucket } from '../components/taskItems';
 
@@ -81,7 +81,7 @@ export function TasksPage() {
             ))}
           </Select>
         </div>
-        <FilterBar
+        <FilterChips
           label="Due"
           value={view}
           onChange={pick}

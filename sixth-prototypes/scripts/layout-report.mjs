@@ -3,12 +3,15 @@
 // layout-report/summary.md: per app, per check, each distinct issue with where it occurs.
 import { readFileSync, writeFileSync } from 'node:fs';
 
-const variant = process.argv[2];
-const src = variant ? `layout-report/results-${variant}.jsonl` : 'layout-report/results.jsonl';
+// Argument: a density variant ("compact") or a .jsonl report path (business-routes.jsonl).
+const arg = process.argv[2];
+const file = arg?.endsWith('.jsonl') ? arg : null;
+const variant = file ? null : arg;
+const src = file ?? (variant ? `layout-report/results-${variant}.jsonl` : 'layout-report/results.jsonl');
 const rows = readFileSync(src, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
 const norm = (d) => d.replace(/\d+px content in \d+px/, 'N px content').replace(/is \d+×(\d+)px/, 'is W×$1px').replace(/runs \d+px/, 'runs N px').replace(/\(\d+px in \d+px/, '(N px in M px');
 
-let md = `# SX-DS-01 layout matrix results${variant ? ` (projected: data-density="${variant}" on the page)` : ''}\n\n${rows.length} runs (2 apps × 5 routes × 5 widths × Sixth panel closed/open).\n\n`;
+let md = `# SX-DS-01 layout matrix results${variant ? ` (projected: data-density="${variant}" on the page)` : ''}\n\n${rows.length} runs (${file ? `${new Set(rows.map((r) => r.route)).size} routes` : '2 apps × 5 routes'} × 5 widths × Sixth panel closed/open).\n\n`;
 md += '| App | Runs | Clean runs | Overflow | Clipped | Control height | Focus visible |\n|---|---|---|---|---|---|---|\n';
 const apps = [...new Set(rows.map((r) => r.app))];
 for (const app of apps) {
@@ -37,5 +40,5 @@ for (const app of apps) {
     }
   }
 }
-writeFileSync(variant ? `layout-report/summary-${variant}.md` : 'layout-report/summary.md', md);
+writeFileSync(file ? file.replace(/\.jsonl$/, '.summary.md') : variant ? `layout-report/summary-${variant}.md` : 'layout-report/summary.md', md);
 console.log(md.split('\n').slice(0, 8).join('\n'));

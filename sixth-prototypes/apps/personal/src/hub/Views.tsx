@@ -149,15 +149,12 @@ export function AgendaView({ items, onOpen }: ViewProps) {
   const undated = items.filter((r) => !r.date && !r.done);
   return (
     <div className="flex flex-col gap-4">
-      {/* AgendaList's item buttons are 24px tall; touch layouts need the 44px control height. */}
-      <div className="max-md:[&_li_button]:min-h-control-sm">
       <AgendaList
         label="Upcoming"
         onOpen={onOpen}
         entries={upcoming.map((r) => ({ id: r.id, title: r.title, start: r.date!, meta: [TYPE_LABEL[r.type], r.assigneeId ? name(r.assigneeId) : undefined].filter(Boolean).join(' · '), tone: r.type === 'reminder' || r.type === 'bill' ? 'warn' : r.type === 'goal' ? 'accent' : 'neutral' }))}
         emptyText="Nothing coming up."
       />
-      </div>
       {undated.length > 0 && (
         <section aria-label="No date">
           <h3 className="text-caption font-semibold text-ink-strong">No date</h3>
