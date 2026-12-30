@@ -137,6 +137,7 @@ export function createIntelligenceAdapter(opts: AdapterOptions): IntelligenceAda
 
     const inputs = scenario.extract?.(text, req) ?? {};
     const errors = validateInputs(capability, inputs);
+    if (!errors.length && scenario.validate) errors.push(...scenario.validate(inputs, text, req));
     if (errors.length)
       return fail({
         failure: 'invalid',

@@ -31,7 +31,7 @@ export function formatInputValue(v: unknown, def?: CapabilityInput): string {
   return String(v);
 }
 
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
+export function ProposalRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="grid grid-cols-[92px_1fr] gap-2 py-1.5 text-[13px]">
       <dt className="text-muted">{label}</dt>
@@ -47,6 +47,13 @@ export function ProposalCard({
   onCancel,
   children,
   confirmDisabled,
+  hiddenInputs,
+  extraRows,
+  costDetail,
+  confirmLabel,
+  footerNote,
+  afterDetails,
+  afterFooter,
 }: {
   proposal: Proposal;
   phase: ExecutionPhase;
@@ -56,9 +63,23 @@ export function ProposalCard({
   children?: ReactNode;
   /** Holds Apply while the review controls are incomplete. */
   confirmDisabled?: boolean;
+  /** Input keys that the review controls already show, or that are internal, left out of the Inputs row. */
+  hiddenInputs?: readonly string[];
+  /** Extra detail rows (use `ProposalRow`), shown after Context. */
+  extraRows?: ReactNode;
+  /** Replaces the default cost text, for products that say who pays. */
+  costDetail?: ReactNode;
+  /** Replaces the Apply / Confirm and apply label, for example "Already set". */
+  confirmLabel?: string;
+  /** A short note at the start of the footer. */
+  footerNote?: ReactNode;
+  /** Shown after the details, for example a payment choice. */
+  afterDetails?: ReactNode;
+  /** Shown under the footer, for example execution steps. */
+  afterFooter?: ReactNode;
 }) {
   const busy = phase === 'executing';
-  const inputs = Object.entries(proposal.inputs).filter(([, v]) => v !== undefined && v !== '');
+  const inputs = Object.entries(proposal.inputs).filter(([k, v]) => v !== undefined && v !== '' && !hiddenInputs?.includes(k));
   return (
     <article aria-label={`Proposal: ${proposal.capability.label}`} className="rise-in rounded-card border border-ai-border bg-surface">
       <header className="flex items-start justify-between gap-2 border-b border-line px-4 py-3">
@@ -79,10 +100,11 @@ export function ProposalCard({
         )}
         {children && <div className="mt-3">{children}</div>}
         <dl className="mt-3 divide-y divide-line">
-          <Row label="Intent">{proposal.intent}</Row>
-          <Row label="Context">{proposal.context.label}</Row>
+          <ProposalRow label="Intent">{proposal.intent}</ProposalRow>
+          <ProposalRow label="Context">{proposal.context.label}</ProposalRow>
+          {extraRows}
           {inputs.length > 0 && (
-            <Row label="Inputs">
+            <ProposalRow label="Inputs">
               <ul>
                 {inputs.map(([k, v]) => (
                   <li key={k}>
@@ -91,13 +113,13 @@ export function ProposalCard({
                   </li>
                 ))}
               </ul>
-            </Row>
+            </ProposalRow>
           )}
-          <Row label="Permission">
+          <ProposalRow label="Permission">
             {RISK_LABEL[proposal.permissions.risk]}
             {proposal.permissions.requires.length > 0 && <span className="text-muted"> · needs {proposal.permissions.requires.join(', ')}</span>}
-          </Row>
-          <Row label="Sources">
+          </ProposalRow>
+          <ProposalRow label="Sources">
             <ul>
               {proposal.sources.map((s) => (
                 <li key={s.label}>
@@ -106,27 +128,30 @@ export function ProposalCard({
                 </li>
               ))}
             </ul>
-          </Row>
-          <Row label="Cost">
-            {proposal.cost ? (
+          </ProposalRow>
+          <ProposalRow label="Cost">
+            {costDetail ?? (proposal.cost ? (
               <span>
                 <span className="font-mono tabular">{proposal.cost.display}</span>{' '}
                 <span className="text-muted">({proposal.cost.units} {proposal.cost.units === 1 ? 'unit' : 'units'}) · illustrative</span>
               </span>
             ) : (
               <span className="text-muted">No charge</span>
-            )}
-          </Row>
+            ))}
+          </ProposalRow>
         </dl>
+        {afterDetails}
       </div>
-      <footer className="flex items-center justify-end gap-2 border-t border-line px-4 py-3">
+      <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-line px-4 py-3">
+        {footerNote && <span className="mr-auto text-xs text-muted">{footerNote}</span>}
         <Button size="sm" variant="quiet" onClick={onCancel} disabled={busy}>
           Discard
         </Button>
         <Button size="sm" variant="primary" onClick={onConfirm} loading={busy} loadingLabel="Applying…" disabled={confirmDisabled}>
-          {proposal.permissions.needsConfirmation ? 'Confirm and apply' : 'Apply'}
+          {confirmLabel ?? (proposal.permissions.needsConfirmation ? 'Confirm and apply' : 'Apply')}
         </Button>
       </footer>
+      {afterFooter}
     </article>
   );
 }

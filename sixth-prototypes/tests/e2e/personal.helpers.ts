@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 
-export const STATE_KEY = 'sixth.px.personal.v2.state';
+export const STATE_KEY = 'sixth.px.personal.v3.state';
 
 /** Fresh browser context → welcome screen → the synthetic demo household. */
 export async function demo(page: Page, path = '/today') {

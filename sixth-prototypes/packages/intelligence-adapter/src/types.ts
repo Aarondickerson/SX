@@ -82,6 +82,8 @@ export interface Scenario {
   match: string[][];
   intent: string;
   extract?: (text: string, req: IntelligenceRequest) => Record<string, unknown>;
+  /** Problems with the extracted inputs beyond missing fields (a past deadline, an impossible time); each becomes an "invalid" failure. */
+  validate?: (inputs: Record<string, unknown>, text: string, req: IntelligenceRequest) => string[];
   describe: (inputs: Record<string, unknown>, req: IntelligenceRequest) => { result: string; preview?: string[] };
   sources?: (req: IntelligenceRequest) => Source[];
   /** Named external source this scenario reads (can be switched off to demo "source unavailable"). */

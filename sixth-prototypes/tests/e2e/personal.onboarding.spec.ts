@@ -39,11 +39,12 @@ test.describe('Onboarding and Hub generation', () => {
     await expect(page).toHaveURL(/\/today$/);
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Jordan');
     const hubs = page.getByRole('list', { name: 'Your Hubs' });
-    await expect(hubs.getByRole('link')).toHaveText([/^Running/, /^Leo’s school/, /^Household/]);
+    const hubLinks = hubs.getByRole('link', { name: /^(?!Add a Hub)/ });
+    await expect(hubLinks).toHaveText([/^Running/, /^Leo’s school/, /^Household/]);
     await expect(hubs).not.toContainText('Money');
     await expect(page.getByText('Finish setting up')).toBeVisible();
     await page.reload();
-    await expect(hubs.getByRole('link')).toHaveCount(3);
+    await expect(hubLinks).toHaveCount(3);
   });
 
   test('onboarding resumes where it left off and can go back', async ({ page }) => {

@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, Icon, IconButton, Input, Modal, SectionHeading, Segmented, SimulatedTag, Status, useAnnouncer } from '@px/design-system';
+import { Button, Icon, IconButton, Input, Modal, Page, PageHeader, SectionHeading, Segmented, SimulatedTag, Status, useAnnouncer } from '@px/design-system';
 import { HUB_ICON, LIBRARY, TEMPLATES, type Availability } from '../config/library';
 import { createHubs, proposeHubs } from '../config/intelligence';
 import { hubs as hubsCol, isAdult } from '../data/store';
 import type { CapabilityKey, Hub, HubTemplate } from '../data/types';
 import { useMe, usePersonalShell, useVisibleHubs } from '../shell/PersonalShell';
-import { Page, PageHeader } from '../ui/Page';
+import { decisions } from '../ui/Page';
 
 const AVAIL: Record<Availability, { tone: 'good' | 'accent' | 'neutral'; label: string }> = {
   functional: { tone: 'good', label: 'Works' },
@@ -51,12 +51,12 @@ export function LibraryPage() {
   };
 
   return (
-    <Page wide>
+    <Page>
       <PageHeader
         eyebrow="Library"
         title="Build your Hubs"
-        intro="Start from a template, build your own from the capability library, or ask Sixth to propose one. Every Hub uses the same governed building blocks."
-        decisions={['P02-D03', 'P04-D04', 'P05-D04']}
+        description="Start from a template, build your own from the capability library, or ask Sixth to propose one. Every Hub uses the same governed building blocks."
+        meta={decisions(['P02-D03', 'P04-D04', 'P05-D04'])}
         actions={
           <Button icon="sparkle" variant="primary" onClick={() => askSixth('Create a hub for my book club')}>
             Ask Sixth for a Hub
@@ -74,7 +74,7 @@ export function LibraryPage() {
               <li key={h.id} className="flex items-center gap-3 px-3 py-2">
                 <Icon name={HUB_ICON[h.template]} size={18} className="text-accent" />
                 <Link to={`/hubs/${h.id}`} className="min-w-0 flex-1 rounded-control py-2">
-                  <span className="block truncate text-[14px] font-medium text-ink">{h.name}</span>
+                  <span className="block truncate text-sm font-medium text-ink">{h.name}</span>
                   <span className="block truncate text-xs text-muted">
                     {h.context === 'household' ? 'Household' : 'Just you'} · {h.capabilities.length} capabilities · made by {h.createdBy === 'user' ? 'you' : h.createdBy === 'onboarding' ? 'onboarding' : 'Sixth'}
                   </span>
@@ -97,10 +97,10 @@ export function LibraryPage() {
               <li key={t} className="flex flex-col gap-2 rounded-card border border-line bg-surface p-4">
                 <div className="flex items-center gap-2">
                   <Icon name={HUB_ICON[t]} size={20} className="text-accent" />
-                  <h3 className="text-[15px] font-semibold text-ink">{t === 'custom' ? 'Custom Hub' : d.name}</h3>
-                  <span className="ml-auto text-[11px] text-muted">{d.context === 'household' ? 'Household' : 'Personal'}</span>
+                  <h3 className="text-body font-semibold text-ink">{t === 'custom' ? 'Custom Hub' : d.name}</h3>
+                  <span className="ml-auto text-micro text-muted">{d.context === 'household' ? 'Household' : 'Personal'}</span>
                 </div>
-                <p className="text-[13px] text-ink-strong">{d.why}</p>
+                <p className="text-caption text-ink-strong">{d.why}</p>
                 <p className="text-xs text-muted">{d.capabilities.map((c) => LIBRARY.find((l) => l.key === c)?.label).join(' · ')}</p>
                 <Button size="sm" className="mt-auto self-start" icon="plus" onClick={() => start(t)} aria-label={`Use the ${t === 'custom' ? 'custom' : d.name} template`}>
                   Use template
@@ -115,16 +115,16 @@ export function LibraryPage() {
         <SectionHeading id="cap-h" title="Capability library" />
         <ul role="list" className="mt-3 grid gap-2 sm:grid-cols-2">
           {LIBRARY.map((c) => (
-            <li key={c.key} className="flex items-start gap-3 rounded-input border border-line bg-surface px-3 py-2.5">
-              <Icon name={c.icon} size={18} className="mt-0.5 text-muted" />
+            <li key={c.key} className="flex items-start gap-3 rounded-input border border-line bg-surface px-3 py-3">
+              <Icon name={c.icon} size={18} className="mt-1 text-muted" />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                  <span className="text-[14px] font-medium text-ink">{c.label}</span>
+                  <span className="text-sm font-medium text-ink">{c.label}</span>
                   <Status tone={AVAIL[c.availability].tone}>{AVAIL[c.availability].label}</Status>
                 </div>
-                <p className="text-[13px] text-ink-strong">{c.summary}</p>
+                <p className="text-caption text-ink-strong">{c.summary}</p>
                 {c.note && <p className="text-xs text-muted">{c.note}</p>}
-                <p className="font-mono text-[10.5px] text-muted">{c.decisions.join(' · ')}</p>
+                <p className="font-mono text-micro text-muted">{c.decisions.join(' · ')}</p>
               </div>
             </li>
           ))}
@@ -148,12 +148,12 @@ export function LibraryPage() {
       >
         {make && (
           <div className="flex flex-col gap-4">
-            <label className="flex flex-col gap-1 text-[13px] font-medium text-ink-strong">
+            <label className="flex flex-col gap-1 text-caption font-medium text-ink-strong">
               Name
               <Input value={make.name} onChange={(e) => setMake({ ...make, name: e.target.value })} aria-invalid={!!err && !make.name.trim()} />
             </label>
-            <div className="flex flex-col gap-1.5">
-              <span className="text-[13px] font-medium text-ink-strong">Who it’s for</span>
+            <div className="flex flex-col gap-2">
+              <span className="text-caption font-medium text-ink-strong">Who it’s for</span>
               <Segmented
                 label="Who it’s for"
                 value={make.context}
@@ -162,8 +162,8 @@ export function LibraryPage() {
               />
             </div>
             <fieldset>
-              <legend className="text-[13px] font-medium text-ink-strong">Includes</legend>
-              <div className="mt-1 flex flex-wrap gap-1.5">
+              <legend className="text-caption font-medium text-ink-strong">Includes</legend>
+              <div className="mt-1 flex flex-wrap gap-2">
                 {LIBRARY.filter((c) => c.availability !== 'later').map((c) => {
                   const on = make.capabilities.includes(c.key);
                   return (
@@ -172,7 +172,7 @@ export function LibraryPage() {
                       type="button"
                       aria-pressed={on}
                       onClick={() => setMake({ ...make, capabilities: on ? make.capabilities.filter((x) => x !== c.key) : [...make.capabilities, c.key] })}
-                      className={on ? 'min-h-9 rounded-full border border-accent bg-accent-subtle px-3 text-[12.5px] font-medium text-ink' : 'min-h-9 rounded-full border border-line px-3 text-[12.5px] text-muted hover:text-ink'}
+                      className={on ? 'min-h-control-sm rounded-full border border-accent bg-accent-subtle px-3 text-caption font-medium text-ink' : 'min-h-control-sm rounded-full border border-line px-3 text-caption text-muted hover:text-ink'}
                     >
                       {on && <span aria-hidden="true">✓ </span>}
                       {c.label}
@@ -183,7 +183,7 @@ export function LibraryPage() {
               </div>
             </fieldset>
             {err && (
-              <p role="alert" className="text-[13px] text-bad-text">
+              <p role="alert" className="text-caption text-bad-text">
                 {err}
               </p>
             )}

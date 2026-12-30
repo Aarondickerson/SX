@@ -11,13 +11,13 @@ test.describe('Contextual intelligence', () => {
     await proposal.getByRole('checkbox', { name: /Keep "Picture day"/ }).uncheck();
     await proposal.getByLabel('Who is responsible for Pack lunch for the field trip').selectOption('mem_maya');
     await proposal.getByRole('button', { name: 'Confirm and apply' }).click();
-    await expect(sixth(page).getByRole('status').filter({ hasText: 'Added 5 dates to the shared household calendar' })).toBeVisible();
+    await expect(sixth(page).getByRole('status').filter({ hasText: 'Added 5 dates to Household, shared with the household' })).toBeVisible();
     await page.goto('/hubs/hub_household');
     await page.getByRole('radio', { name: 'List' }).click();
     await expect(page.getByRole('button', { name: /Pack lunch for the field trip.*Maya/ })).toBeVisible();
     await expect(page.getByRole('button', { name: /Picture day/ })).toHaveCount(0);
     await page.goto('/plan');
-    await expect(page.getByTestId('usage-figure')).toHaveText('156 / 200 units');
+    await expect(page.getByTestId('usage-figure')).toHaveText('32 / 200 units');
   });
 
   test('trash schedule import and undo', async ({ page }) => {
@@ -50,7 +50,7 @@ test.describe('Contextual intelligence', () => {
     await expect(panel.getByRole('status').filter({ hasText: 'Logged $14.00' })).toBeVisible();
     panel = await ask(page, 'Journal: a calm day, good run');
     await panel.getByRole('button', { name: 'Apply' }).click();
-    await expect(panel.getByRole('status').filter({ hasText: 'Private journal entry added' })).toBeVisible();
+    await expect(panel.getByRole('status').filter({ hasText: 'Private entry added to your Journal' })).toBeVisible();
 
     await page.goto('/today');
     await page.getByRole('button', { name: 'Remind me before' }).click();
@@ -67,6 +67,8 @@ test.describe('Contextual intelligence', () => {
     const horror = page.getByRole('listitem', { name: 'Follow Horror films' });
     await expect(horror).toContainText('Disclosure:');
     await horror.getByRole('button', { name: 'Add to calendar' }).first().click();
+    await expect(page.getByRole('alertdialog')).toContainText('You don’t have a Going out Hub yet');
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Create Going out and add' }).click();
     await expect(horror).toContainText('On your calendar');
   });
 
@@ -109,11 +111,11 @@ test.describe('Contextual intelligence', () => {
 
   test('discarding a proposal changes nothing', async ({ page }) => {
     await demo(page);
-    const before = await page.evaluate(() => JSON.parse(localStorage.getItem('sixth.px.personal.v2.state')!).records.length);
+    const before = await page.evaluate(() => JSON.parse(localStorage.getItem('sixth.px.personal.v3.state')!).records.length);
     const panel = await ask(page, 'Spent $9 on coffee');
     await panel.getByRole('button', { name: 'Discard' }).click();
     await expect(panel.getByRole('article', { name: /^Proposal/ })).toHaveCount(0);
-    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('sixth.px.personal.v2.state')!).records.length)).toBe(before);
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('sixth.px.personal.v3.state')!).records.length)).toBe(before);
   });
 
   test('mobile: Sixth sheet proposes and applies', async ({ page }) => {

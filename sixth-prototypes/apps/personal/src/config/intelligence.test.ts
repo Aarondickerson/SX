@@ -89,6 +89,55 @@ describe('Personal scenarios', () => {
     expect(after.at(-1)?.name).toBe('Trail runs');
   });
 
+  it('a workout log is a run entry, never an expense', async () => {
+    const p = await propose('Log a 5 mile run', sam);
+    expect(p).toMatchObject({ kind: 'proposal', capability: { id: 'personal.activity.log' }, inputs: { title: '5 mile run' } });
+    const before = personalStore.getState().records.filter((r) => r.type === 'expense').length;
+    expect((await personalIntelligence.commit(p, { confirmed: true, actor: actorFor(sam) })).status).toBe('succeeded');
+    const s = personalStore.getState();
+    expect(s.records.filter((r) => r.type === 'expense')).toHaveLength(before);
+    const run = s.records.find((r) => r.title === '5 mile run');
+    expect(run).toMatchObject({ type: 'event', done: true, ownerId: sam.id });
+    expect(s.hubs.find((h) => h.id === run?.hubId)?.ownerId).toBe(sam.id);
+    expect(await propose('Spent forty dollars on gas')).toMatchObject({ capability: { id: 'personal.expense.create' }, inputs: { amount: 40, category: 'Transport' } });
+  });
+
+  it('puts the time phrase aside and keeps the thing to do as the title', async () => {
+    expect((await propose('Remind me every Monday to take out the recycling')).inputs).toMatchObject({ title: 'Take out the recycling', recurrence: 'weekly' });
+    const stretch = await propose('remind me tomorrow morning to stretch');
+    expect(stretch.inputs.title).toBe('Stretch');
+    expect(new Date(String(stretch.inputs.date)).getHours()).toBe(9);
+  });
+
+  it('moves an existing record instead of creating a new one', async () => {
+    const p = await propose('Move the dentist to Thursday');
+    expect(p).toMatchObject({ capability: { id: 'personal.record.reschedule' } });
+    const id = String(p.inputs.recordId);
+    const count = personalStore.getState().records.length;
+    await personalIntelligence.commit(p, { confirmed: true, actor: actorFor(maya) });
+    const s = personalStore.getState();
+    expect(s.records).toHaveLength(count);
+    expect(new Date(String(s.records.find((r) => r.id === id)?.date)).getDay()).toBe(4);
+  });
+
+  it('rejects impossible times, past deadlines and negative amounts', async () => {
+    const a = adapter();
+    for (const text of ['Remind me at 25:00 to sleep', 'Save $1,000,000 by yesterday', 'Spent $-20 on refunds', 'Remind me to call the bank yesterday at 3pm'])
+      expect(await a.propose({ text, actor: actorFor(maya), context: ctx }), text).toMatchObject({ kind: 'failure', failure: 'invalid' });
+  });
+
+  it("a child's Sixth requests in the shared Household wait for an adult", async () => {
+    for (const text of ['Remind me to feed the fish tomorrow at 5pm', 'Add a task to buy a trampoline']) {
+      const p = await propose(text, leo);
+      expect(p.proposedResult, text).toContain('An adult in the household approves it');
+      expect((await personalIntelligence.commit(p, { confirmed: true, actor: actorFor(leo) })).message).toContain('Sent to an adult to approve');
+    }
+    const held = personalStore.getState().records.filter((r) => r.ownerId === leo.id && r.pendingApproval);
+    expect(held.map((r) => r.title)).toEqual(expect.arrayContaining(['Feed the fish', 'Buy a trampoline']));
+    expect(held.every((r) => r.sharedWith.includes(maya.id))).toBe(true);
+    expect((await propose('Add a task to buy a trampoline', sam)).proposedResult).toContain('Only you see it until you share it.');
+  });
+
   it('during an outage nothing is proposed', async () => {
     personalIntelligence.setOutage(true);
     const r = await personalIntelligence.propose({ text: 'Spent $5 on coffee', actor: actorFor(maya), context: ctx });

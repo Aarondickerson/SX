@@ -2,36 +2,41 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button, Checkbox, ConfirmDialog, Drawer, Field, Input, Segmented, Select, useAnnouncer } from '@px/design-system';
 import { LIBRARY, viewsFor } from '../config/library';
-import { hubs, isAdult, personalStore, records, usePersonal } from '../data/store';
+import { firstName, hubRemovalPlan, hubs, isAdult, removeHubAs, setHubMembers, usePersonal } from '../data/store';
 import type { CapabilityKey, Hub, Member, ViewKind } from '../data/types';
 
 const VIEW_LABEL: Record<ViewKind, string> = { list: 'List', board: 'Board', calendar: 'Calendar', agenda: 'Agenda', widget: 'Widget' };
 
-/** Configure / edit / remove a Hub (brief 8C). Removing asks first and says how many records go with it. */
+/** Configure / edit / remove a Hub (brief 8C). Removing and revoking both ask first; other members' records are never deleted. */
 export function HubSettings({ hub, me, open, onClose }: { hub: Hub; me: Member; open: boolean; onClose: () => void }) {
   const navigate = useNavigate();
   const { announce } = useAnnouncer();
   const people = usePersonal((s) => s.members.filter((m) => m.status === 'active'));
-  const count = usePersonal((s) => s.records.filter((r) => r.hubId === hub.id).length);
+  const plan = usePersonal((s) => hubRemovalPlan(s, me, hub));
+  const s = usePersonal((x) => x);
   const [d, setD] = useState(hub);
   const [confirm, setConfirm] = useState(false);
+  const [revoking, setRevoking] = useState<string[] | null>(null);
   const [err, setErr] = useState<string>();
   useEffect(() => setD(hub), [hub, open]);
   const canManage = hub.ownerId === me.id || (hub.context === 'household' && isAdult(me));
 
-  const save = () => {
+  const nextMembers = d.context === 'household' ? Array.from(new Set([hub.ownerId, ...d.memberIds])) : [hub.ownerId];
+  const willRevoke = hub.memberIds.filter((m) => m !== hub.ownerId && !nextMembers.includes(m));
+
+  const save = (confirmed = false) => {
     if (!d.name.trim()) return setErr('Give the Hub a name.');
     if (!d.capabilities.length) return setErr('Keep at least one capability.');
+    if (willRevoke.length && !confirmed) return setRevoking(willRevoke);
     const views = viewsFor(d.capabilities);
-    hubs.update(hub.id, { name: d.name.trim(), capabilities: d.capabilities, context: d.context, memberIds: d.context === 'household' ? Array.from(new Set([hub.ownerId, ...d.memberIds])) : [], view: views.includes(d.view) ? d.view : 'list' });
-    const removed = hub.memberIds.filter((m) => !d.memberIds.includes(m) || d.context === 'personal');
-    if (removed.length) {
-      for (const r of personalStore.getState().records.filter((x) => x.hubId === hub.id)) {
-        const next = r.sharedWith.filter((x) => !removed.includes(x));
-        if (next.length !== r.sharedWith.length) records.update(r.id, { sharedWith: next });
-      }
-    }
-    announce(removed.length ? `Saved. Access revoked for ${removed.length} ${removed.length === 1 ? 'person' : 'people'}.` : 'Hub saved.', { tone: 'good' });
+    hubs.update(hub.id, { name: d.name.trim(), capabilities: d.capabilities, context: d.context, view: views.includes(d.view) ? d.view : 'list' });
+    const { removed, added } = setHubMembers({ ...hub, context: d.context }, d.context === 'household' ? nextMembers : []);
+    if (d.context === 'personal') hubs.update(hub.id, { memberIds: [] });
+    announce(
+      removed.length ? `Saved. Access revoked for ${removed.length} ${removed.length === 1 ? 'person' : 'people'}.` : added.length ? `Saved. Shared records are now shared with ${added.map((id) => firstName(s, id)).join(', ')}.` : 'Hub saved.',
+      { tone: 'good' },
+    );
+    setRevoking(null);
     onClose();
   };
 
@@ -56,7 +61,7 @@ export function HubSettings({ hub, me, open, onClose }: { hub: Hub; me: Member; 
                 Cancel
               </Button>
               {canManage && (
-                <Button variant="primary" onClick={save}>
+                <Button variant="primary" onClick={() => save()}>
                   Save
                 </Button>
               )}
@@ -70,7 +75,7 @@ export function HubSettings({ hub, me, open, onClose }: { hub: Hub; me: Member; 
             {(p) => <Input {...p} value={d.name} disabled={!canManage} onChange={(e) => setD({ ...d, name: e.target.value })} />}
           </Field>
           <fieldset>
-            <legend className="text-[13px] font-medium text-ink-strong">Capabilities</legend>
+            <legend className="text-caption font-medium text-ink-strong">Capabilities</legend>
             <div className="mt-1 grid grid-cols-1 sm:grid-cols-2">
               {LIBRARY.map((c) => (
                 <Checkbox
@@ -96,7 +101,7 @@ export function HubSettings({ hub, me, open, onClose }: { hub: Hub; me: Member; 
             )}
           </Field>
           <div className="flex flex-col gap-2">
-            <span className="text-[13px] font-medium text-ink-strong">Who it’s for</span>
+            <span className="text-caption font-medium text-ink-strong">Who it’s for</span>
             <Segmented
               label="Who it’s for"
               value={d.context}
@@ -117,7 +122,7 @@ export function HubSettings({ hub, me, open, onClose }: { hub: Hub; me: Member; 
                     label={`${m.name}${m.id === hub.ownerId ? ' (owner)' : ''}${m.simulated ? ' (simulated child)' : ''}`}
                   />
                 ))}
-                <p className="text-xs text-muted">Unchecking someone revokes their access to this Hub and its shared records. Private records were never visible to them.</p>
+                <p className="text-xs text-muted">Unchecking someone revokes their access to this Hub and its shared records (you’ll be asked first). Adding someone shares the Hub’s shared records with them. Private records never change.</p>
               </div>
             )}
           </div>
@@ -126,18 +131,30 @@ export function HubSettings({ hub, me, open, onClose }: { hub: Hub; me: Member; 
       <ConfirmDialog
         open={confirm}
         title={`Remove ${hub.name}?`}
-        description={`This removes the Hub and its ${count} record${count === 1 ? '' : 's'} for everyone in it. Reset demo data restores the samples.`}
-        confirmLabel="Remove Hub"
+        description={
+          plan.othersKeep
+            ? `Deletes your ${plan.mine} record${plan.mine === 1 ? '' : 's'} in ${hub.name} and takes it off your Hubs. Records other members added are not deleted: ${hub.name} stays for them${plan.newOwner ? `, and ${plan.newOwner.name.split(' ')[0]} becomes its owner` : ''}.`
+            : `Deletes ${hub.name} and your ${plan.mine} record${plan.mine === 1 ? '' : 's'} in it. No one else has records here. Load the demo household to restore the samples.`
+        }
+        confirmLabel={plan.othersKeep ? 'Remove from my Hubs' : 'Remove Hub'}
         tone="danger"
         onCancel={() => setConfirm(false)}
         onConfirm={() => {
-          for (const r of personalStore.getState().records.filter((x) => x.hubId === hub.id)) records.remove(r.id);
-          hubs.remove(hub.id);
+          const out = removeHubAs(me, hub);
           setConfirm(false);
           onClose();
-          announce(`Removed ${hub.name}.`);
+          announce(out.othersKeep ? `Removed ${hub.name} from your Hubs. Other members’ records stay with them.` : `Removed ${hub.name}.`);
           navigate('/library');
         }}
+      />
+      <ConfirmDialog
+        open={!!revoking}
+        title={`Revoke access for ${(revoking ?? []).map((id) => firstName(s, id)).join(', ')}?`}
+        description={`They will no longer see ${hub.name} or its shared records. Their own records are not deleted, and you can add them back later.`}
+        confirmLabel="Revoke access"
+        tone="danger"
+        onCancel={() => setRevoking(null)}
+        onConfirm={() => save(true)}
       />
     </>
   );

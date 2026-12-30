@@ -58,16 +58,24 @@ export interface ExtractedItem {
 }
 
 /** Deterministic extraction for the newsletter scenario. Dates are relative to today. */
-export function newsletterItems(): ExtractedItem[] {
+/** Who the newsletter's dates go to: the person importing, another adult if there is one, and a child if there is one. */
+export interface NewsletterPeople {
+  me: string;
+  other?: string;
+  child?: { id: string; first: string };
+}
+
+export function newsletterItems(p: NewsletterPeople): ExtractedItem[] {
   const d = new Date();
   const until = (dow: number, plusWeeks = 0) => ((dow - d.getDay() + 7) % 7 || 7) + plusWeeks * 7;
+  const kid = p.child;
   return [
-    { key: 'trip', title: 'Science Center field trip (Leo)', date: at(until(4, 1), 8, 30), type: 'event', assigneeId: 'mem_leo', include: true, quote: 'Field trip to the Science Center — next Thursday.' },
-    { key: 'slip', title: 'Sign and return field-trip permission slip', date: at(until(1), 8), type: 'task', assigneeId: 'mem_maya', include: true, quote: 'signed permission slip due Monday.' },
-    { key: 'lunch', title: 'Pack lunch for the field trip', date: at(until(4, 1), 7, 30), type: 'task', assigneeId: 'mem_sam', include: true, quote: 'Packed lunch' },
+    { key: 'trip', title: kid ? `Science Center field trip (${kid.first})` : 'Science Center field trip', date: at(until(4, 1), 8, 30), type: 'event', assigneeId: kid?.id, include: true, quote: 'Field trip to the Science Center — next Thursday.' },
+    { key: 'slip', title: 'Sign and return field-trip permission slip', date: at(until(1), 8), type: 'task', assigneeId: p.me, include: true, quote: 'signed permission slip due Monday.' },
+    { key: 'lunch', title: 'Pack lunch for the field trip', date: at(until(4, 1), 7, 30), type: 'task', assigneeId: p.other ?? p.me, include: true, quote: 'Packed lunch' },
     { key: 'picture', title: 'Picture day', date: at(until(5, 1), 8, 30), type: 'event', include: true, quote: 'Picture day — Friday in two weeks.' },
-    { key: 'early', title: 'Early dismissal 12:30 — pick up Leo', date: at(until(3, 1), 12, 30), type: 'event', assigneeId: 'mem_sam', include: true, quote: 'Early dismissal at 12:30 — Wednesday the week after next.' },
-    { key: 'conf', title: 'Sign up for a parent–teacher conference slot', date: at(until(5), 17), type: 'task', assigneeId: 'mem_maya', include: true, quote: 'sign up for a slot by this Friday.' },
+    { key: 'early', title: kid ? `Early dismissal 12:30 — pick up ${kid.first}` : 'Early dismissal 12:30', date: at(until(3, 1), 12, 30), type: 'event', assigneeId: p.other ?? p.me, include: true, quote: 'Early dismissal at 12:30 — Wednesday the week after next.' },
+    { key: 'conf', title: 'Sign up for a parent–teacher conference slot', date: at(until(5), 17), type: 'task', assigneeId: p.me, include: true, quote: 'sign up for a slot by this Friday.' },
     { key: 'bake', title: 'Library bake sale (volunteer?)', date: at(until(5, 3), 15), type: 'event', include: false, quote: 'Bake sale for the library — volunteers needed.' },
   ];
 }
@@ -79,15 +87,18 @@ export interface Race {
   miles: number;
   town: string;
   fee: string;
+  distance: '5K' | '10K';
 }
 
 export function races(): Race[] {
   return [
-    { id: 'race_1', name: 'Creekside Winter 5K', date: at(17, 8), miles: 4, town: 'Creekside', fee: '$25 (illustrative)' },
-    { id: 'race_2', name: 'Maple Grove Library Fun Run 5K', date: at(31, 9), miles: 9, town: 'Maple Grove', fee: '$20 (illustrative)' },
-    { id: 'race_3', name: 'Lakeshore Valentine 5K', date: at(45, 8, 30), miles: 18, town: 'Lakeshore', fee: '$30 (illustrative)' },
-    { id: 'race_4', name: 'Hill Country 5K Trail', date: at(52, 7, 30), miles: 34, town: 'Hill Country', fee: '$35 (illustrative)' },
-    { id: 'race_5', name: 'Riverside St. Patrick’s 5K', date: at(74, 9), miles: 22, town: 'Riverside', fee: '$28 (illustrative)' },
+    { id: 'race_1', name: 'Creekside Winter 5K', date: at(17, 8), miles: 4, town: 'Creekside', fee: '$25 (illustrative)', distance: '5K' },
+    { id: 'race_2', name: 'Maple Grove Library Fun Run 5K', date: at(31, 9), miles: 9, town: 'Maple Grove', fee: '$20 (illustrative)', distance: '5K' },
+    { id: 'race_3', name: 'Lakeshore Valentine 5K', date: at(45, 8, 30), miles: 18, town: 'Lakeshore', fee: '$30 (illustrative)', distance: '5K' },
+    { id: 'race_4', name: 'Hill Country 5K Trail', date: at(52, 7, 30), miles: 34, town: 'Hill Country', fee: '$35 (illustrative)', distance: '5K' },
+    { id: 'race_5', name: 'Riverside St. Patrick’s 5K', date: at(74, 9), miles: 22, town: 'Riverside', fee: '$28 (illustrative)', distance: '5K' },
+    { id: 'race_6', name: 'Creekside Spring 10K', date: at(38, 8), miles: 6, town: 'Creekside', fee: '$35 (illustrative)', distance: '10K' },
+    { id: 'race_7', name: 'Lakeshore Harbor 10K', date: at(66, 7, 30), miles: 21, town: 'Lakeshore', fee: '$40 (illustrative)', distance: '10K' },
   ];
 }
 

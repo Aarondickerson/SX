@@ -30,7 +30,7 @@ test.describe('Hub Views over the same records', () => {
     await editor.getByRole('button', { name: 'Save' }).click();
     await page.getByRole('radio', { name: 'Board' }).click();
     await expect(page.getByRole('region', { name: 'In progress' })).toContainText('Return library books (3)');
-    const count = await page.evaluate(() => JSON.parse(localStorage.getItem('sixth.px.personal.v2.state')!).records.filter((r: { title: string }) => r.title.startsWith('Return library')).length);
+    const count = await page.evaluate(() => JSON.parse(localStorage.getItem('sixth.px.personal.v3.state')!).records.filter((r: { title: string }) => r.title.startsWith('Return library')).length);
     expect(count).toBe(1);
   });
 

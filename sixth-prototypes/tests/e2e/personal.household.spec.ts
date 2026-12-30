@@ -31,7 +31,9 @@ test.describe('Household sharing boundaries', () => {
 
     await actAs(page, /Maya Thompson/);
     await page.goto('/people');
-    await page.getByRole('listitem', { name: 'Sharing for Household' }).getByRole('checkbox', { name: 'Sam' }).uncheck();
+    await page.getByRole('listitem', { name: 'Sharing for Household' }).getByRole('checkbox', { name: 'Sam' }).click();
+    await expect(page.getByRole('alertdialog')).toContainText('Their own records are not deleted');
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Revoke access' }).click();
     await actAs(page, /Sam Thompson/);
     await page.goto('/hubs/hub_household');
     await expect(page.getByText('This Hub isn’t available')).toBeVisible();

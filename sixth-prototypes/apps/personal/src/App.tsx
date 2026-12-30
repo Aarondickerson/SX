@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { BrandKitStyle } from './brand/BrandKitStyle';
 import { usePersonal } from './data/store';
@@ -14,7 +15,18 @@ import { PlanPage } from './pages/Plan';
 import { SettingsPage } from './pages/Settings';
 import { TodayPage } from './pages/Today';
 import { WelcomePage } from './pages/Welcome';
-import { PersonalShell } from './shell/PersonalShell';
+import { DensityProvider } from '@px/design-system';
+import { PersonalShell, useRootDensity } from './shell/PersonalShell';
+
+/** First run is one decision at a time: spacious density (SX-DS-01 §7). */
+function FirstRun({ children }: { children: ReactNode }) {
+  useRootDensity('spacious');
+  return (
+    <DensityProvider density="spacious" className="h-full">
+      {children}
+    </DensityProvider>
+  );
+}
 
 /** Account required before any functional action (P04-D05); onboarding runs before the shell. */
 export function App() {
@@ -25,10 +37,12 @@ export function App() {
     return (
       <>
         <BrandKitStyle />
-        <Routes>
-          <Route path="/welcome" element={<WelcomePage />} />
-          <Route path="*" element={<Navigate to="/welcome" replace />} />
-        </Routes>
+        <FirstRun>
+          <Routes>
+            <Route path="/welcome" element={<WelcomePage />} />
+            <Route path="*" element={<Navigate to="/welcome" replace />} />
+          </Routes>
+        </FirstRun>
       </>
     );
   }
@@ -36,10 +50,12 @@ export function App() {
     return (
       <>
         <BrandKitStyle />
-        <Routes>
-          <Route path="/onboarding" element={<OnboardingPage />} />
-          <Route path="*" element={<Navigate to="/onboarding" replace />} />
-        </Routes>
+        <FirstRun>
+          <Routes>
+            <Route path="/onboarding" element={<OnboardingPage />} />
+            <Route path="*" element={<Navigate to="/onboarding" replace />} />
+          </Routes>
+        </FirstRun>
       </>
     );
   }
