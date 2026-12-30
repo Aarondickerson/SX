@@ -3,7 +3,7 @@ import { HUB_COMPONENTS, type AccentSet, type CompositionRegistry, type HubDatas
 /** Synthetic only. Every name and number here is invented for the Lab. */
 
 export const ACCENTS: Record<string, AccentSet & { label: string; dark: AccentSet }> = {
-  sixth: { label: 'Sixth blue', accent: '#2563eb', solid: '#1d4ed8', hover: '#1e40af', subtle: '#eff6ff', dark: { accent: '#6fa8ff', solid: '#3b82f6', hover: '#2563eb', subtle: '#0b1a33' } },
+  sixth: { label: 'Sixth blue (Figma default)', accent: '#1d4ed8', solid: '#1d4ed8', hover: '#1e40af', subtle: '#eaf0ff', dark: { accent: '#6fa8ff', solid: '#2563eb', hover: '#1d4ed8', subtle: '#16233f' } },
   pine: { label: 'Pine', accent: '#15803d', solid: '#166534', hover: '#14532d', subtle: '#ecfdf3', dark: { accent: '#4ade80', solid: '#16a34a', hover: '#15803d', subtle: '#0a2414' } },
   plum: { label: 'Plum', accent: '#7e22ce', solid: '#6b21a8', hover: '#581c87', subtle: '#f6efff', dark: { accent: '#c084fc', solid: '#9333ea', hover: '#7e22ce', subtle: '#1f0f33' } },
   sun: { label: 'Sunflower (fails contrast)', accent: '#facc15', solid: '#fde047', hover: '#facc15', subtle: '#fefce8', dark: { accent: '#fde047', solid: '#facc15', hover: '#eab308', subtle: '#2a2405' } },
