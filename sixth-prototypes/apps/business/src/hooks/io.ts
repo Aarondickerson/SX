@@ -12,10 +12,16 @@ export const OPS = { load: 'business.load', save: 'business.save', pms: 'busines
 export function useLoad(key: string) {
   const [phase, setPhase] = useState<'loading' | 'ready' | 'error'>('loading');
   const [attempt, setAttempt] = useState(0);
+  // One request per key and attempt, so a re-run effect (StrictMode) reuses it instead of firing twice.
+  const inflight = useRef<{ id: string; p: Promise<boolean> } | null>(null);
   useEffect(() => {
     let live = true;
-    setPhase('loading');
-    simulate(OPS.load, () => true, faults.latency > 350 ? faults.latency : 260).then(
+    const id = `${key}:${attempt}`;
+    if (inflight.current?.id !== id) {
+      setPhase('loading');
+      inflight.current = { id, p: simulate(OPS.load, () => true, faults.latency > 350 ? faults.latency : 260) };
+    }
+    inflight.current.p.then(
       () => live && setPhase('ready'),
       () => live && setPhase('error'),
     );

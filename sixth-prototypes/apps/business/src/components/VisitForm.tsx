@@ -146,6 +146,7 @@ export function VisitForm({ open, onClose, customerId, mode = 'visit' }: { open:
               Overlaps {conflicts.map((c) => `"${c.title}" at ${fmtDateTime.format(new Date(c.start))}`).join(', ')}. You can still send it; the practice system decides.
             </p>
           )}
+          {write.phase === 'failed' && write.error && <p className="text-sm text-bad-text">{write.error}</p>}
           <button type="submit" hidden />
         </form>
       </Modal>
