@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AgendaList, Button, Drawer, EmptyState, Page, SectionHeading, Segmented, SimulatedTag, SixthAttribution, TaskList, WriteStatus } from '@px/design-system';
+import { AgendaList, Button, Drawer, EmptyState, Grid, GridItem, Page, SectionHeading, Segmented, SimulatedTag, SixthAttribution, TaskList, WriteStatus } from '@px/design-system';
 import { greeting, isSameDay } from '@px/prototype-data';
 import { canSee } from '../config/roles';
 import { moduleEnabled } from '../config/nav';
@@ -100,82 +100,87 @@ export function TodayPage() {
           )}
         </section>
 
-        <div className="grid gap-10 lg:grid-cols-[1.25fr_1fr]">
-          <section aria-labelledby="queue">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <h2 id="queue" ref={queueRef} tabIndex={-1} className="text-[17px] font-semibold text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent">
-                Work queue
-              </h2>
-              <div className="flex items-center gap-2">
-                <Segmented
-                  label="Whose work"
-                  value={scope}
-                  onChange={setScope}
-                  options={[
-                    { value: 'mine', label: 'Mine' },
-                    { value: 'team', label: 'Team' },
-                  ]}
-                />
-                <Button size="sm" variant="quiet" onClick={() => setAllOpen(true)}>
-                  See all
-                </Button>
+        {/* Columns follow the content width, so the open Sixth panel stacks them rather than squeezing them. */}
+        <Grid className="gap-y-section">
+          <GridItem span={{ md: 8, lg: showSchedule ? 7 : 12 }}>
+            <section aria-labelledby="queue">
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <h2 id="queue" ref={queueRef} tabIndex={-1} className="text-[17px] font-semibold text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent">
+                  Work queue
+                </h2>
+                <div className="flex items-center gap-2">
+                  <Segmented
+                    label="Whose work"
+                    value={scope}
+                    onChange={setScope}
+                    options={[
+                      { value: 'mine', label: 'Mine' },
+                      { value: 'team', label: 'Team' },
+                    ]}
+                  />
+                  <Button size="sm" variant="quiet" onClick={() => setAllOpen(true)}>
+                    See all
+                  </Button>
+                </div>
               </div>
-            </div>
-            <div className="mt-3">
-              {attention.length ? (
-                <TaskList items={attention.map((t) => toTaskItem(t, s.customers))} onToggle={toggle} onOpen={openTask} label="Work queue" />
-              ) : (
-                <EmptyState icon="check" title="Nothing overdue or due today" body={scope === 'mine' ? 'Switch to Team to see everyone’s work, or open See all for what’s coming up.' : 'Open See all for upcoming follow-ups.'} />
-              )}
-              <div className="mt-2">
-                <WriteStatus phase={write.phase} onRetry={write.retry} />
-              </div>
-            </div>
-          </section>
-
-          {showSchedule && (
-            <section aria-labelledby="schedule">
-              <SectionHeading
-                id="schedule"
-                title="Today's schedule"
-                action={
-                  <span className="flex items-center gap-2">
-                    <SimulatedTag className="hidden sm:inline-flex">Simulated PMS</SimulatedTag>
-                    <Link to="/schedule" className="hidden min-h-control-sm items-center text-sm font-medium text-accent underline-offset-2 hover:underline sm:inline-flex">
-                      Open
-                    </Link>
-                  </span>
-                }
-              />
-              {/* On phones the link sits on the left, clear of the floating Sixth button. */}
-              <p className="mt-1 flex flex-col items-start text-xs text-muted sm:hidden">
-                From the practice system (simulated)
-                <Link to="/schedule" className="inline-flex min-h-control-sm items-center text-sm font-medium text-accent underline-offset-2 hover:underline">
-                  Open schedule
-                </Link>
-              </p>
               <div className="mt-3">
-                <AgendaList
-                  label="Today's schedule"
-                  emptyText="Nothing scheduled today."
-                  onOpen={(id) => {
-                    const a = s.appointments.find((x) => x.id === id);
-                    navigate(a?.customerId ? `/customers/${a.customerId}?tab=visits` : '/schedule');
-                  }}
-                  entries={todays.map((a) => ({
-                    id: a.id,
-                    title: a.kind === 'internal' ? a.title : `${nameOf(a.customerId) ?? 'Unknown'} · ${a.title}`,
-                    start: a.start,
-                    end: a.end,
-                    meta: a.kind === 'internal' ? 'Internal' : a.status === 'confirmed' ? 'Confirmed' : a.status === 'requested' ? 'Requested, not booked' : 'Unconfirmed',
-                    tone: a.kind === 'internal' ? 'neutral' : a.status === 'confirmed' ? 'good' : 'warn',
-                    simulated: a.kind === 'visit',
-                  }))}
-                />
+                {attention.length ? (
+                  <TaskList items={attention.map((t) => toTaskItem(t, s.customers))} onToggle={toggle} onOpen={openTask} label="Work queue" />
+                ) : (
+                  <EmptyState icon="check" title="Nothing overdue or due today" body={scope === 'mine' ? 'Switch to Team to see everyone’s work, or open See all for what’s coming up.' : 'Open See all for upcoming follow-ups.'} />
+                )}
+                <div className="mt-2">
+                  <WriteStatus phase={write.phase} onRetry={write.retry} />
+                </div>
               </div>
             </section>
+          </GridItem>
+
+          {showSchedule && (
+            <GridItem span={{ md: 8, lg: 5 }}>
+              <section aria-labelledby="schedule">
+                <SectionHeading
+                  id="schedule"
+                  title="Today's schedule"
+                  action={
+                    <span className="flex items-center gap-2">
+                      <SimulatedTag className="hidden sm:inline-flex">Simulated PMS</SimulatedTag>
+                      <Link to="/schedule" className="hidden min-h-control-sm items-center text-sm font-medium text-accent underline-offset-2 hover:underline sm:inline-flex">
+                        Open
+                      </Link>
+                    </span>
+                  }
+                />
+                {/* On phones the link sits on the left, clear of the floating Sixth button. */}
+                <p className="mt-1 flex flex-col items-start text-xs text-muted sm:hidden">
+                  From the practice system (simulated)
+                  <Link to="/schedule" className="inline-flex min-h-control-sm items-center text-sm font-medium text-accent underline-offset-2 hover:underline">
+                    Open schedule
+                  </Link>
+                </p>
+                <div className="mt-3">
+                  <AgendaList
+                    label="Today's schedule"
+                    emptyText="Nothing scheduled today."
+                    onOpen={(id) => {
+                      const a = s.appointments.find((x) => x.id === id);
+                      navigate(a?.customerId ? `/customers/${a.customerId}?tab=visits` : '/schedule');
+                    }}
+                    entries={todays.map((a) => ({
+                      id: a.id,
+                      title: a.kind === 'internal' ? a.title : `${nameOf(a.customerId) ?? 'Unknown'} · ${a.title}`,
+                      start: a.start,
+                      end: a.end,
+                      meta: a.kind === 'internal' ? 'Internal' : a.status === 'confirmed' ? 'Confirmed' : a.status === 'requested' ? 'Requested, not booked' : 'Unconfirmed',
+                      tone: a.kind === 'internal' ? 'neutral' : a.status === 'confirmed' ? 'good' : 'warn',
+                      simulated: a.kind === 'visit',
+                    }))}
+                  />
+                </div>
+              </section>
+            </GridItem>
           )}
-        </div>
+        </Grid>
 
         {showInquiries && (
           <section aria-labelledby="inquiries">
