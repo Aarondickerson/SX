@@ -32,7 +32,7 @@ export function DeferredPage({ spec }: { spec: DeferredSpec }) {
     <ReadingPage>
       <PageHeader title={spec.title} eyebrow="Not in this prototype" description={spec.what} />
       <DeferredNote feature={spec.title} phase="a later phase" />
-      <dl className="grid gap-3 text-sm">
+      <dl className="grid gap-3 text-body">
         <div>
           <dt className="font-medium text-ink">Why it is deferred</dt>
           <dd className="mt-0.5 text-ink-strong">{spec.why}</dd>
@@ -43,7 +43,7 @@ export function DeferredPage({ spec }: { spec: DeferredSpec }) {
         </div>
       </dl>
       {spec.instead && (
-        <Link to={spec.instead.href} className="text-sm font-medium text-accent underline-offset-2 hover:underline">
+        <Link to={spec.instead.href} className="text-body font-medium text-accent underline-offset-2 hover:underline">
           {spec.instead.label}
         </Link>
       )}

@@ -135,7 +135,7 @@ export function CustomerForm({ open, onClose, existing, onSaved }: { open: boole
           {(p) => <Textarea {...p} rows={3} value={d.notes} onChange={(e) => setD({ ...d, notes: e.target.value })} />}
         </Field>
         {dupes.length > 0 && (
-          <div role="alert" className="rounded-input border border-warn/50 bg-elevated px-3 py-2.5 text-sm">
+          <div role="alert" className="rounded-input border border-warn/50 bg-elevated px-3 py-2.5 text-body">
             <p className="font-medium text-ink">This looks like someone already on file.</p>
             <ul className="mt-1.5 flex flex-col gap-1">
               {dupes.map((m) => (

@@ -14,7 +14,7 @@ export const KIND_META: Record<ActivityKind, { label: string; icon: IconName }> 
 };
 
 export function ActivityList({ items, label, nameOf }: { items: Activity[]; label: string; nameOf?: (id?: string) => string | undefined }) {
-  if (!items.length) return <p className="py-3 text-sm text-muted">No activity yet.</p>;
+  if (!items.length) return <p className="py-3 text-body text-muted">No activity yet.</p>;
   return (
     <ol aria-label={label} className="flex flex-col">
       {items.map((a) => {
@@ -26,8 +26,8 @@ export function ActivityList({ items, label, nameOf }: { items: Activity[]; labe
               <Icon name={meta.icon} size={14} />
             </span>
             <div className="min-w-0">
-              <p className="text-sm text-ink">{a.text}</p>
-              <p className="mt-0.5 text-xs text-muted">
+              <p className="text-body text-ink">{a.text}</p>
+              <p className="mt-0.5 text-caption text-muted">
                 <span className="font-mono tabular">{fmtDateTime.format(new Date(a.at))}</span> · {a.actor}
                 {who && a.customerId && (
                   <>

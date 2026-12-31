@@ -47,7 +47,7 @@ export function WorkspaceSettingsPage() {
         />
       </fieldset>
 
-      <section aria-labelledby="wl" className="flex flex-col gap-2 text-sm">
+      <section aria-labelledby="wl" className="flex flex-col gap-2 text-body">
         <h2 id="wl" className="text-h3 text-ink">
           White-label disclosure
         </h2>
@@ -61,22 +61,22 @@ export function WorkspaceSettingsPage() {
         <h2 id="use" className="text-h3 text-ink">
           Sixth usage this session
         </h2>
-        <p className="text-sm text-muted">
+        <p className="text-body text-muted">
           Prices are illustrative. Nothing is billed in this prototype. <IllustrativePrice amount={`$${(total / 100).toFixed(2)}`} period="this session" />
         </p>
         {usage.length ? (
-          <ul className="divide-y divide-line rounded-card border border-line bg-surface px-4 text-sm">
+          <ul className="divide-y divide-line rounded-card border border-line bg-surface px-4 text-body">
             {[...usage].reverse().map((e, i) => (
               <li key={`${e.at}-${i}`} className="flex justify-between gap-3 py-2">
                 <span>{capLabel(e.capabilityId)}</span>
-                <span className="font-mono text-xs text-muted tabular">
+                <span className="font-mono text-caption text-muted tabular">
                   {fmtDateTime.format(new Date(e.at))} · {e.units} unit{e.units === 1 ? '' : 's'} · {e.display}
                 </span>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-muted">No confirmed Sixth actions yet. Proposals that are not confirmed are not counted.</p>
+          <p className="text-body text-muted">No confirmed Sixth actions yet. Proposals that are not confirmed are not counted.</p>
         )}
       </section>
     </ReadingPage>

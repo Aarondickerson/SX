@@ -21,7 +21,7 @@ function Group({ id, title, description, children }: { id: string; title: string
       <h2 id={id} className="text-h3 text-ink">
         {title}
       </h2>
-      {description && <p className="mb-2 text-sm text-muted">{description}</p>}
+      {description && <p className="mb-2 text-body text-muted">{description}</p>}
       <div className="flex flex-col divide-y divide-line rounded-card border border-line bg-surface px-4">{children}</div>
     </section>
   );
@@ -56,7 +56,7 @@ export function ConfigurationPage() {
               {changed(cfg.modules[m], committed.modules[m])}
             </div>
           ))}
-          <div className="py-3 text-xs text-muted">Always on: Today, {cfg.terms.customers}, Inquiries, Tasks & follow-ups. Campaigns and Service requests are deferred in this prototype.</div>
+          <div className="py-3 text-caption text-muted">Always on: Today, {cfg.terms.customers}, Inquiries, Tasks & follow-ups. Campaigns and Service requests are deferred in this prototype.</div>
         </Group>
 
         <Group id="g-sixth" title="Sixth" description="What Sixth may propose here. Every action still waits for a person to confirm it.">
@@ -122,13 +122,13 @@ export function ConfigurationPage() {
           {[...versions].reverse().map((v, i) => (
             <li key={v.version} className="flex flex-wrap items-start justify-between gap-3 py-3">
               <div className="min-w-0">
-                <div className="text-sm font-medium text-ink">
+                <div className="text-body font-medium text-ink">
                   Version {v.version} {i === 0 && <Status tone="good">Current</Status>}
                 </div>
-                <div className="text-xs text-muted">
+                <div className="text-caption text-muted">
                   {fmtDateTime.format(new Date(v.at))} · {v.by}
                 </div>
-                <ul className="mt-1 list-disc pl-5 text-xs text-ink-strong">
+                <ul className="mt-1 list-disc pl-5 text-caption text-ink-strong">
                   {v.changes.map((c) => (
                     <li key={c}>{c}</li>
                   ))}

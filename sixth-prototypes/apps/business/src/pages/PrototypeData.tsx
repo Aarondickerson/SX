@@ -1,8 +1,7 @@
 import { useState, useSyncExternalStore } from 'react';
 import { faults } from '@px/prototype-data';
 import { OPS, loadOp } from '../hooks/io';
-import { Button, ConfirmDialog, Field, PageHeader, Segmented, Select, SimulatedTag, Toggle, useAnnouncer, useTheme, type ThemeMode } from '@px/design-system';
-import { SectionTitle } from '../components/SectionTitle';
+import { Button, ConfirmDialog, Field, PageHeader, Segmented, Select, SimulatedTag, Toggle, useAnnouncer, useTheme, type ThemeMode, SectionHeading } from '@px/design-system';
 import { businessIntelligence, PMS_SOURCE } from '../config/intelligence';
 import { businessStore, useBusiness, useConfig } from '../data/store';
 import { addSample } from '../data/samples';
@@ -49,7 +48,7 @@ export function PrototypeDataPage() {
       />
 
       <section aria-labelledby="theme" className="flex flex-col gap-3">
-        <SectionTitle id="theme" title="Theme" />
+        <SectionHeading id="theme" title="Theme" />
         <Segmented<ThemeMode>
           label="Theme"
           value={mode}
@@ -63,14 +62,14 @@ export function PrototypeDataPage() {
       </section>
 
       <section aria-labelledby="sim" className="flex flex-col gap-2">
-        <SectionTitle id="sim" title="Simulation" action={<SimulatedTag />} />
+        <SectionHeading id="sim" title="Simulation" action={<SimulatedTag />} />
         <Toggle label="Sixth outage" description="Sixth stops proposing; every manual control keeps working." checked={outage} onChange={(v) => { businessIntelligence.setOutage(v); announce(v ? 'Simulated Sixth outage on' : 'Sixth is back', { toast: true }); }} />
         <Toggle label="Practice system reachable" description="Turn off to see the source-unavailable path for appointment requests." checked={pms} onChange={(v) => businessIntelligence.setSourceAvailable(PMS_SOURCE, v)} />
       </section>
 
       <section aria-labelledby="drills" className="flex flex-col gap-3">
-        <SectionTitle id="drills" title="Failure drills" action={<SimulatedTag />} />
-        <p className="text-sm text-muted">
+        <SectionHeading id="drills" title="Failure drills" action={<SimulatedTag />} />
+        <p className="text-body text-muted">
           Arm a one-time failure, then try the action. Nothing changes when it fails, and Retry works. Armed failures and the simulation switches above last until you reload the page or reset.
         </p>
         <div className="flex flex-wrap items-end gap-2">
@@ -93,7 +92,7 @@ export function PrototypeDataPage() {
             }}
           >
             Fail the next {loadLabel} load
-            {faults.pending(loadOp(loadPage)) > 0 && <span className="font-mono text-xs text-muted"> ×{faults.pending(loadOp(loadPage))}</span>}
+            {faults.pending(loadOp(loadPage)) > 0 && <span className="font-mono text-caption text-muted"> ×{faults.pending(loadOp(loadPage))}</span>}
           </Button>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -107,7 +106,7 @@ export function PrototypeDataPage() {
               }}
             >
               {d.label}
-              {faults.pending(d.op) > 0 && <span className="font-mono text-xs text-muted"> ×{faults.pending(d.op)}</span>}
+              {faults.pending(d.op) > 0 && <span className="font-mono text-caption text-muted"> ×{faults.pending(d.op)}</span>}
             </Button>
           ))}
           <Button
@@ -136,8 +135,8 @@ export function PrototypeDataPage() {
       </section>
 
       <section aria-labelledby="seed" className="flex flex-col gap-3">
-        <SectionTitle id="seed" title="Seed data" />
-        <p className="text-sm text-ink-strong">
+        <SectionHeading id="seed" title="Seed data" />
+        <p className="text-body text-ink-strong">
           {counts.customers} people, {counts.inquiries} inquiries, {counts.tasks} tasks, {counts.appointments} appointments. Seeded{' '}
           {new Date(meta.seededAt).toLocaleString()}.
         </p>

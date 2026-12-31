@@ -68,7 +68,7 @@ export function CustomerRecordPage() {
 
   return (
     <Page>
-      <nav aria-label="Breadcrumb" className="text-sm">
+      <nav aria-label="Breadcrumb" className="text-body">
         <Link to="/customers" className="inline-flex min-h-control-sm items-center gap-1 text-ink-strong underline-offset-2 hover:underline">
           <Icon name="chevronLeft" size={16} />
           {cfg.terms.customers}
@@ -80,12 +80,12 @@ export function CustomerRecordPage() {
           eyebrow={cfg.terms.customer}
           title={c.name}
           meta={
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-strong">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-body text-ink-strong">
               <Status tone={STATUS_TONE[c.status]}>{c.status[0].toUpperCase() + c.status.slice(1)}</Status>
               {c.phone && <span className="font-mono tabular">{c.phone}</span>}
               {c.email && <span className="break-all">{c.email}</span>}
               {c.tags.map((t) => (
-                <span key={t} className="max-w-full break-words rounded-full border border-line px-2 py-0.5 text-xs">
+                <span key={t} className="max-w-full break-words rounded-full border border-line px-2 py-0.5 text-caption">
                   {t}
                 </span>
               ))}
@@ -117,7 +117,7 @@ export function CustomerRecordPage() {
         {linked.length > 0 && (
           <section aria-label="Linked inquiries" className="flex flex-col gap-2">
             {linked.map((i) => (
-              <div key={i.id} className="flex flex-wrap items-center justify-between gap-3 rounded-input border border-line bg-surface px-3 py-2 text-sm">
+              <div key={i.id} className="flex flex-wrap items-center justify-between gap-3 rounded-input border border-line bg-surface px-3 py-2 text-body">
                 <span className="inline-flex items-center gap-2">
                   <Icon name="link" size={16} className="text-accent" />
                   <span>
@@ -126,7 +126,7 @@ export function CustomerRecordPage() {
                   </span>
                 </span>
                 <span className="flex gap-2">
-                  <Link to={`/inquiries/${i.id}`} className="inline-flex min-h-control-sm items-center text-sm font-medium text-accent underline-offset-2 hover:underline">
+                  <Link to={`/inquiries/${i.id}`} className="inline-flex min-h-control-sm items-center text-body font-medium text-accent underline-offset-2 hover:underline">
                     Open inquiry
                   </Link>
                   {i.resolution === 'associated' && canWrite && (
@@ -160,9 +160,9 @@ export function CustomerRecordPage() {
                   <h2 id="notes-h" className="text-h3 text-ink">
                     Notes
                   </h2>
-                  <p className="mt-2 whitespace-pre-line text-sm text-ink-strong">{c.notes || 'No notes yet.'}</p>
+                  <p className="mt-2 whitespace-pre-line text-body text-ink-strong">{c.notes || 'No notes yet.'}</p>
                   <h2 className="mt-6 text-h3 text-ink">At a glance</h2>
-                  <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
+                  <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-body">
                     <dt className="text-muted">Open follow-ups</dt>
                     <dd className="text-ink">{openCount}</dd>
                     <dt className="text-muted">Next visit</dt>
@@ -190,7 +190,7 @@ export function CustomerRecordPage() {
             {tab === 'follow-ups' && (
               <section aria-label="Follow-ups">
                 <div className="mb-3 flex items-center justify-between gap-3">
-                  <p className="text-sm text-muted">Open follow-ups also appear in Today for their owner.</p>
+                  <p className="text-body text-muted">Open follow-ups also appear in Today for their owner.</p>
                   {canTasks && (
                     <Button variant="primary" size="sm" icon="plus" onClick={() => setTaskForm({ open: true })}>
                       New follow-up
@@ -228,7 +228,7 @@ export function CustomerRecordPage() {
             {tab === 'visits' && (
               <section aria-label="Visits">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-                  <p className="flex items-center gap-2 text-sm text-muted">
+                  <p className="flex items-center gap-2 text-body text-muted">
                     <SimulatedTag>Practice system</SimulatedTag> Visits live in the practice system. A request is not a booking.
                   </p>
                   {canRequest && (
@@ -242,8 +242,8 @@ export function CustomerRecordPage() {
                     {visits.map((v) => (
                       <li key={v.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
                         <div>
-                          <div className="text-sm font-medium text-ink">{v.title}</div>
-                          <div className="font-mono text-xs text-muted tabular">{fmtDateTime.format(new Date(v.start))}</div>
+                          <div className="text-body font-medium text-ink">{v.title}</div>
+                          <div className="font-mono text-caption text-muted tabular">{fmtDateTime.format(new Date(v.start))}</div>
                         </div>
                         <div className="flex items-center gap-2">
                           <Status tone={VISIT_STATUS[v.status].tone}>{VISIT_STATUS[v.status].label}</Status>

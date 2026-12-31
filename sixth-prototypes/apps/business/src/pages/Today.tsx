@@ -1,7 +1,6 @@
 import { useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AgendaList, Button, Card, Drawer, EmptyState, Grid, GridItem, Page, PageHeader, Segmented, SimulatedTag, SixthAttribution, TaskList, WriteStatus } from '@px/design-system';
-import { SectionTitle } from '../components/SectionTitle';
+import { AgendaList, Button, Card, Drawer, EmptyState, Grid, GridItem, Page, PageHeader, Segmented, SimulatedTag, SixthAttribution, TaskList, WriteStatus, SectionHeading } from '@px/design-system';
 import { greeting, isSameDay } from '@px/prototype-data';
 import { canSee } from '../config/roles';
 import { moduleEnabled } from '../config/nav';
@@ -84,15 +83,15 @@ export function TodayPage() {
             {open.length === 0 && newInquiries.length === 0 ? 'Nothing needs attention right now.' : `${parts.join(', ')}.`}
           </p>
           <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-            <button type="button" className="min-h-control-sm text-sm font-medium text-accent underline-offset-2 hover:underline" onClick={() => queueRef.current?.focus()}>
+            <button type="button" className="min-h-control-sm text-body font-medium text-accent underline-offset-2 hover:underline" onClick={() => queueRef.current?.focus()}>
               Review attention
             </button>
-            <button type="button" aria-expanded={showSources} className="min-h-control-sm text-sm text-ink-strong underline-offset-2 hover:underline" onClick={() => setShowSources((v) => !v)}>
+            <button type="button" aria-expanded={showSources} className="min-h-control-sm text-body text-ink-strong underline-offset-2 hover:underline" onClick={() => setShowSources((v) => !v)}>
               {showSources ? 'Hide sources' : 'View sources'}
             </button>
           </div>
           {showSources && (
-            <ul className="mt-2 list-disc pl-5 text-xs text-muted">
+            <ul className="mt-2 list-disc pl-5 text-caption text-muted">
               <li>Tasks & follow-ups (this workspace, live)</li>
               {showInquiries && <li>Inquiries (this workspace, live)</li>}
               {showSchedule && <li>Practice system schedule — simulated, synced 4 min ago</li>}
@@ -143,22 +142,22 @@ export function TodayPage() {
           {showSchedule && (
             <GridItem span={{ md: 8, lg: 5 }}>
               <section aria-labelledby="schedule">
-                <SectionTitle
+                <SectionHeading
                   id="schedule"
                   title="Today's schedule"
                   action={
                     <span className="flex items-center gap-2">
                       <SimulatedTag className="hidden sm:inline-flex">Simulated PMS</SimulatedTag>
-                      <Link to="/schedule" className="hidden min-h-control-sm items-center text-sm font-medium text-accent underline-offset-2 hover:underline sm:inline-flex">
+                      <Link to="/schedule" className="hidden min-h-control-sm items-center text-body font-medium text-accent underline-offset-2 hover:underline sm:inline-flex">
                         Open
                       </Link>
                     </span>
                   }
                 />
                 {/* On phones the link sits on the left, clear of the floating Sixth button. */}
-                <p className="mt-1 flex flex-col items-start text-xs text-muted sm:hidden">
+                <p className="mt-1 flex flex-col items-start text-caption text-muted sm:hidden">
                   From the practice system (simulated)
-                  <Link to="/schedule" className="inline-flex min-h-control-sm items-center text-sm font-medium text-accent underline-offset-2 hover:underline">
+                  <Link to="/schedule" className="inline-flex min-h-control-sm items-center text-body font-medium text-accent underline-offset-2 hover:underline">
                     Open schedule
                   </Link>
                 </p>
@@ -188,11 +187,11 @@ export function TodayPage() {
 
         {showInquiries && (
           <section aria-labelledby="inquiries">
-            <SectionTitle
+            <SectionHeading
               id="inquiries"
               title="New inquiries"
               action={
-                <Link to="/inquiries" className="inline-flex min-h-control-sm items-center text-sm font-medium text-accent underline-offset-2 hover:underline">
+                <Link to="/inquiries" className="inline-flex min-h-control-sm items-center text-body font-medium text-accent underline-offset-2 hover:underline">
                   All inquiries
                 </Link>
               }
@@ -202,14 +201,14 @@ export function TodayPage() {
                 <li key={i.id}>
                   <Link to={`/inquiries/${i.id}`} className="flex min-h-control items-baseline justify-between gap-4 py-2.5 hover:bg-elevated">
                     <span>
-                      <span className="block text-sm font-medium text-ink">{i.name}</span>
-                      <span className="block text-xs text-muted">{i.reason}</span>
+                      <span className="block text-body font-medium text-ink">{i.name}</span>
+                      <span className="block text-caption text-muted">{i.reason}</span>
                     </span>
                     <span className="shrink-0 font-mono text-micro text-muted tabular">Review · {fmtTime.format(new Date(i.receivedAt))}</span>
                   </Link>
                 </li>
               ))}
-              {newInquiries.length === 0 && <li className="py-3 text-sm text-muted">No new inquiries. New ones appear here as they arrive.</li>}
+              {newInquiries.length === 0 && <li className="py-3 text-body text-muted">No new inquiries. New ones appear here as they arrive.</li>}
             </ul>
             <ShowMore cap={inquiryCap} noun="new inquiries" />
           </section>
@@ -231,10 +230,10 @@ export function TodayPage() {
           {drawerTasks.length ? (
             <TaskList items={drawerTasks.map((t) => toTaskItem(t, s.customers))} onToggle={toggle} onOpen={openTask} label={`${bucket} tasks`} />
           ) : (
-            <p className="py-3 text-sm text-muted">Nothing here.</p>
+            <p className="py-3 text-body text-muted">Nothing here.</p>
           )}
         </div>
-        <Link to="/tasks" onClick={() => setAllOpen(false)} className="mt-4 inline-block text-sm font-medium text-accent underline-offset-2 hover:underline">
+        <Link to="/tasks" onClick={() => setAllOpen(false)} className="mt-4 inline-block text-body font-medium text-accent underline-offset-2 hover:underline">
           Open Tasks & follow-ups
         </Link>
       </Drawer>

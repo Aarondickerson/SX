@@ -53,13 +53,13 @@ export function PendingChanges() {
           )}
         </div>
         {changes.length > 0 ? (
-          <ul aria-label="Pending changes" className="mt-2 list-disc pl-5 text-sm text-ink-strong">
+          <ul aria-label="Pending changes" className="mt-2 list-disc pl-5 text-body text-ink-strong">
             {changes.map((c) => (
               <li key={c}>{c}</li>
             ))}
           </ul>
         ) : (
-          <p className="mt-1 text-sm text-muted">Edits below are drafted here first. Preview shows them across the app; nothing applies until you commit.</p>
+          <p className="mt-1 text-body text-muted">Edits below are drafted here first. Preview shows them across the app; nothing applies until you commit.</p>
         )}
         <div className="mt-1">
           <WriteStatus phase={write.phase} onRetry={write.retry} />

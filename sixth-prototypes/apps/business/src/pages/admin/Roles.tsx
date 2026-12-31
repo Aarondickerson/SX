@@ -31,10 +31,10 @@ export function RolesPage() {
       <DeferredNote feature="Editing role permissions" phase="a later phase. PX-01 uses the fixed WFD role set" />
 
       <div role="region" aria-label="Role access matrix, scrolls sideways" tabIndex={0} className="overflow-x-auto rounded-card border border-line bg-surface">
-        <table className="w-full min-w-[720px] text-sm">
+        <table className="w-full min-w-[720px] text-body">
           <caption className="sr-only">Role access matrix</caption>
           <thead>
-            <tr className="border-b border-line text-left text-xs text-muted">
+            <tr className="border-b border-line text-left text-caption text-muted">
               <th scope="col" className="px-3 py-2 font-medium">
                 Access
               </th>
@@ -47,7 +47,7 @@ export function RolesPage() {
           </thead>
           <tbody>
             <tr>
-              <th scope="rowgroup" colSpan={ROLES.length + 1} className="bg-elevated px-3 py-1.5 text-left text-xs font-semibold text-ink-strong">
+              <th scope="rowgroup" colSpan={ROLES.length + 1} className="bg-elevated px-3 py-1.5 text-left text-caption font-semibold text-ink-strong">
                 Pages
               </th>
             </tr>
@@ -64,7 +64,7 @@ export function RolesPage() {
               </tr>
             ))}
             <tr>
-              <th scope="rowgroup" colSpan={ROLES.length + 1} className="bg-elevated px-3 py-1.5 text-left text-xs font-semibold text-ink-strong">
+              <th scope="rowgroup" colSpan={ROLES.length + 1} className="bg-elevated px-3 py-1.5 text-left text-caption font-semibold text-ink-strong">
                 Actions
               </th>
             </tr>
@@ -88,7 +88,7 @@ export function RolesPage() {
         <h2 id="viewas" className="text-h3 text-ink">
           View as
         </h2>
-        <p className="text-sm text-muted">Switch role to check what each person sees. This only changes the prototype view.</p>
+        <p className="text-body text-muted">Switch role to check what each person sees. This only changes the prototype view.</p>
         <ul className="flex flex-wrap gap-2">
           {ROLES.map((r) => (
             <li key={r.key}>

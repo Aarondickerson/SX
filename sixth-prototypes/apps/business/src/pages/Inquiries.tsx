@@ -68,13 +68,13 @@ export function InquiriesPage() {
                 <li key={i.id}>
                   <Link to={`/inquiries/${i.id}`} className="grid min-h-14 grid-cols-[1fr_auto] items-center gap-x-4 px-1 py-2.5 hover:bg-elevated">
                     <span className="min-w-0">
-                      <span className="block text-sm font-medium text-ink">
+                      <span className="block text-body font-medium text-ink">
                         {i.name} <span className="font-normal text-muted">· {SOURCE_LABEL[i.source]}</span>
                       </span>
-                      <span className="block truncate text-xs text-muted">{i.reason}</span>
+                      <span className="block truncate text-caption text-muted">{i.reason}</span>
                     </span>
                     <span className="flex items-center gap-3">
-                      <span className="hidden font-mono text-xs text-muted tabular sm:inline">{fmtDateTime.format(new Date(i.receivedAt))}</span>
+                      <span className="hidden font-mono text-caption text-muted tabular sm:inline">{fmtDateTime.format(new Date(i.receivedAt))}</span>
                       <Status tone={INQ_STATUS[i.status].tone}>{INQ_STATUS[i.status].label}</Status>
                       <Icon name="chevronRight" size={16} className="text-muted" />
                     </span>

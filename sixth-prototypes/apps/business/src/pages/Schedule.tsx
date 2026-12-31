@@ -69,12 +69,12 @@ export function SchedulePage() {
         }
       />
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="flex items-center gap-2 text-sm text-ink-strong">
+        <p className="flex items-center gap-2 text-body text-ink-strong">
           <SimulatedTag>Practice system</SimulatedTag>
           {online ? 'Synced 4 min ago (simulated)' : <span className="text-bad-text">Offline. Showing the last sync; new requests will fail.</span>}
         </p>
         <div className="flex items-center gap-3">
-          <label className="inline-flex min-h-control-sm items-center gap-2 text-sm text-ink-strong">
+          <label className="inline-flex min-h-control-sm items-center gap-2 text-body text-ink-strong">
             <input type="checkbox" checked={showCancelled} onChange={(e) => setShowCancelled(e.target.checked)} className="h-4 w-4 accent-[rgb(var(--accent-solid))]" />
             Show cancelled
           </label>
@@ -104,7 +104,7 @@ export function SchedulePage() {
       <VisitForm open={form !== null} mode={form ?? 'visit'} onClose={() => setForm(null)} />
       <Drawer open={!!open} onClose={() => setOpenId(null)} title={open?.title ?? ''}>
         {open && (
-          <div className="flex flex-col gap-4 text-sm">
+          <div className="flex flex-col gap-4 text-body">
             <Status tone={open.kind === 'internal' ? 'neutral' : TONE[open.status]}>{open.kind === 'internal' ? 'Internal meeting' : LABEL[open.status]}</Status>
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
               <dt className="text-muted">When</dt>

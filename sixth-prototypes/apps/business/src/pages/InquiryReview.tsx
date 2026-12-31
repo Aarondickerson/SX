@@ -83,7 +83,7 @@ export function InquiryReviewPage() {
 
   return (
     <ReadingPage>
-      <nav aria-label="Breadcrumb" className="text-sm">
+      <nav aria-label="Breadcrumb" className="text-body">
         <Link to="/inquiries" className="inline-flex min-h-control-sm items-center gap-1 text-ink-strong underline-offset-2 hover:underline">
           <Icon name="chevronLeft" size={16} />
           Inquiries
@@ -95,7 +95,7 @@ export function InquiryReviewPage() {
           title={inq.name}
           description={`“${inq.reason}”`}
           meta={
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-strong">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-body text-ink-strong">
               <Status tone={INQ_STATUS[inq.status].tone}>{INQ_STATUS[inq.status].label}</Status>
               {inq.phone && <span className="font-mono tabular">{inq.phone}</span>}
               {inq.email && <span className="break-all">{inq.email}</span>}
@@ -114,7 +114,7 @@ export function InquiryReviewPage() {
         {!canReview && <PermissionNote role={role.label} what="Reviewing inquiries" />}
 
         {closed ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-surface p-card text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-surface p-card text-body">
             <span>Closed: {inq.closedReason}</span>
             {canReview && (
               <Button size="sm" onClick={() => void write.run(() => reopenInquiry(inq.id, actor.name), { success: 'Inquiry reopened for review' })}>
@@ -127,7 +127,7 @@ export function InquiryReviewPage() {
             <Step n={1} id="step-who" title={`Who is this? Identify the ${term}`} done={!!person}>
               {person ? (
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-surface p-card">
-                  <span className="inline-flex items-center gap-2 text-sm">
+                  <span className="inline-flex items-center gap-2 text-body">
                     <Icon name="link" size={16} className="text-accent" />
                     <span>
                       {inq.resolution === 'created' ? 'New record created for ' : 'Associated with '}
@@ -145,7 +145,7 @@ export function InquiryReviewPage() {
                 </div>
               ) : (
                 <div className="flex flex-col gap-3">
-                  <p className="text-sm text-muted">Sixth checks phone, email and name against people on file. It's advice: nothing is linked until you choose.</p>
+                  <p className="text-body text-muted">Sixth checks phone, email and name against people on file. It's advice: nothing is linked until you choose.</p>
                   {matches.length ? (
                     <ul role="list" aria-label="Possible matches" className="flex flex-col gap-2">
                       {matches.map((m) => {
@@ -154,12 +154,12 @@ export function InquiryReviewPage() {
                           <li key={m.customer.id} className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-surface p-card">
                             <div className="min-w-0">
                               <div className="flex flex-wrap items-center gap-x-3">
-                                <Link to={`/customers/${m.customer.id}`} className="inline-flex min-h-control-sm items-center text-sm font-medium text-ink underline-offset-2 hover:underline">
+                                <Link to={`/customers/${m.customer.id}`} className="inline-flex min-h-control-sm items-center text-body font-medium text-ink underline-offset-2 hover:underline">
                                   {m.customer.name}
                                 </Link>
                                 <Status tone={st.tone}>{st.label}</Status>
                               </div>
-                              <ul className="mt-1 flex flex-wrap gap-x-3 text-xs text-muted">
+                              <ul className="mt-1 flex flex-wrap gap-x-3 text-caption text-muted">
                                 {m.reasons.map((r) => (
                                   <li key={r.label}>{r.label}</li>
                                 ))}
@@ -181,7 +181,7 @@ export function InquiryReviewPage() {
                       })}
                     </ul>
                   ) : (
-                    <p className="rounded-card border border-line bg-surface p-card text-sm text-ink-strong">No one on file matches this phone, email or name.</p>
+                    <p className="rounded-card border border-line bg-surface p-card text-body text-ink-strong">No one on file matches this phone, email or name.</p>
                   )}
                   {canReview && (
                     <div className="flex flex-col gap-2">
@@ -195,7 +195,7 @@ export function InquiryReviewPage() {
                         >
                           Create new {term}
                         </Button>
-                        {gated && !differentPerson && <p className="mt-1 text-xs text-muted">Someone on file matches strongly or has the same name, so confirm this is someone new first.</p>}
+                        {gated && !differentPerson && <p className="mt-1 text-caption text-muted">Someone on file matches strongly or has the same name, so confirm this is someone new first.</p>}
                       </div>
                     </div>
                   )}
@@ -205,7 +205,7 @@ export function InquiryReviewPage() {
 
             <Step n={2} id="step-follow" title="Assign a follow-up" done={followUps.some((t) => t.inquiryId === inq.id)}>
               {!person ? (
-                <p className="text-sm text-muted">Identify the {term} first so the follow-up lands on their record and in Today.</p>
+                <p className="text-body text-muted">Identify the {term} first so the follow-up lands on their record and in Today.</p>
               ) : (
                 <div className="flex flex-col gap-3">
                   {followUps.length > 0 && <TaskList items={followUps.map((t) => toTaskItem(t, s.customers, { showPerson: false }))} onToggle={toggle} label="Follow-ups for this inquiry" />}
@@ -217,7 +217,7 @@ export function InquiryReviewPage() {
                     </div>
                   )}
                   {followUps.some((t) => t.inquiryId === inq.id) && (
-                    <p className="text-sm text-ink-strong">
+                    <p className="text-body text-ink-strong">
                       Shows in{' '}
                       <Link to="/today" className="font-medium text-accent underline-offset-2 hover:underline">
                         Today
@@ -235,13 +235,13 @@ export function InquiryReviewPage() {
 
             <Step n={3} id="step-visit" title="Optional: request an appointment">
               {!person ? (
-                <p className="text-sm text-muted">Available once the {term} is identified.</p>
+                <p className="text-body text-muted">Available once the {term} is identified.</p>
               ) : canRequest ? (
                 <div className="flex flex-wrap items-center gap-3">
                   <Button icon="calendar" onClick={() => setVisitOpen(true)}>
                     Request appointment
                   </Button>
-                  <span className="flex items-center gap-2 text-xs text-muted">
+                  <span className="flex items-center gap-2 text-caption text-muted">
                     <SimulatedTag>Practice system</SimulatedTag> Requested until the practice system confirms.
                   </span>
                 </div>
@@ -252,7 +252,7 @@ export function InquiryReviewPage() {
 
             {canReview && (
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
-                <p className="text-sm text-muted">Done with this inquiry, or it doesn't need action?</p>
+                <p className="text-body text-muted">Done with this inquiry, or it doesn't need action?</p>
                 <Button variant="quiet" onClick={() => setClosing(true)}>
                   Close inquiry
                 </Button>

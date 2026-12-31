@@ -16,16 +16,16 @@ function Preview({ theme, set, name, short }: { theme: 'light' | 'dark'; set: Ac
   const sf = SURFACE[theme];
   return (
     <figure className="flex flex-col gap-2">
-      <figcaption className="text-xs font-medium text-ink-strong">{theme === 'light' ? 'Light' : 'Dark'}</figcaption>
+      <figcaption className="text-caption font-medium text-ink-strong">{theme === 'light' ? 'Light' : 'Dark'}</figcaption>
       <div className="rounded-card border p-4" style={{ background: sf.bg, borderColor: sf.line, color: sf.ink, ['--sixth-dot' as string]: SIXTH_DOT[theme] }}>
         <div className="flex items-center gap-2.5">
           <span className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-micro font-bold" style={{ background: set.solid, color: '#FFFFFF' }}>
             {short}
           </span>
-          <span className="text-sm font-semibold">{name}</span>
+          <span className="text-body font-semibold">{name}</span>
         </div>
-        <div className="mt-3 flex items-center gap-2 rounded-[8px] px-2 py-1.5 text-sm font-medium" style={{ background: set.subtle, boxShadow: `inset 3px 0 0 ${set.accent}` }}>
-          Today <span style={{ color: sf.muted }} className="text-xs font-normal">active nav</span>
+        <div className="mt-3 flex items-center gap-2 rounded-[8px] px-2 py-1.5 text-body font-medium" style={{ background: set.subtle, boxShadow: `inset 3px 0 0 ${set.accent}` }}>
+          Today <span style={{ color: sf.muted }} className="text-caption font-normal">active nav</span>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <span className="inline-flex h-9 items-center rounded-[8px] px-3 text-caption font-medium" style={{ background: set.solid, color: '#FFFFFF' }}>
@@ -35,7 +35,7 @@ function Preview({ theme, set, name, short }: { theme: 'light' | 'dark'; set: Ac
             Open record
           </span>
         </div>
-        <div className="mt-3 border-t pt-2 text-xs" style={{ borderColor: sf.line, color: sf.muted }}>
+        <div className="mt-3 border-t pt-2 text-caption" style={{ borderColor: sf.line, color: sf.muted }}>
           <SixthAttribution /> keeps its own mark in every theme.
         </div>
       </div>
@@ -74,7 +74,7 @@ export function BrandingPage() {
                 role="radio"
                 aria-checked={on}
                 onClick={() => pick(k)}
-                className={cn('flex min-h-12 items-center gap-3 rounded-input border px-3 text-left text-sm', on ? 'border-accent bg-accent-subtle font-medium' : 'border-line bg-surface hover:bg-elevated')}
+                className={cn('flex min-h-12 items-center gap-3 rounded-input border px-3 text-left text-body', on ? 'border-accent bg-accent-subtle font-medium' : 'border-line bg-surface hover:bg-elevated')}
               >
                 <span aria-hidden className="h-5 w-5 rounded-full" style={{ background: ACCENT_PRESETS[k].light.solid }} />
                 {ACCENT_PRESETS[k].label}
@@ -88,7 +88,7 @@ export function BrandingPage() {
             disabled={!custom.ok}
             onClick={() => pick('custom')}
             className={cn(
-              'flex min-h-12 items-center gap-3 rounded-input border px-3 text-left text-sm disabled:cursor-not-allowed disabled:opacity-60',
+              'flex min-h-12 items-center gap-3 rounded-input border px-3 text-left text-body disabled:cursor-not-allowed disabled:opacity-60',
               cfg.brand.accentPreset === 'custom' ? 'border-accent bg-accent-subtle font-medium' : 'border-line bg-surface hover:bg-elevated',
             )}
           >
@@ -115,7 +115,7 @@ export function BrandingPage() {
             />
           )}
         </Field>
-        <div id="accent-checks" role="status" className="flex flex-col gap-2 text-sm">
+        <div id="accent-checks" role="status" className="flex flex-col gap-2 text-body">
           {custom.checks ? (
             (['light', 'dark'] as const).map((theme) => (
               <p key={theme} className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
@@ -142,7 +142,7 @@ export function BrandingPage() {
           )}
         </div>
         {appliedCheck && !appliedCheck.ok && (
-          <p role="alert" className="rounded-input border border-bad/40 bg-surface px-3 py-2 text-sm text-ink">
+          <p role="alert" className="rounded-input border border-bad/40 bg-surface px-3 py-2 text-body text-ink">
             The saved custom colour {applied} no longer passes the contrast checks, so the workspace shows Sixth blue instead. Choose a preset or a colour that passes.
           </p>
         )}
@@ -152,7 +152,7 @@ export function BrandingPage() {
         <h2 id="pv" className="text-h3 text-ink">
           Preview
         </h2>
-        <p className="text-sm text-muted">Shows the drafted brand. Use Preview above to see it across the whole app before committing.</p>
+        <p className="text-body text-muted">Shows the drafted brand. Use Preview above to see it across the whole app before committing.</p>
         <div className="grid gap-4 sm:grid-cols-2">
           <Preview theme="light" set={sets.light} name={cfg.brand.name} short={cfg.brand.short} />
           <Preview theme="dark" set={sets.dark} name={cfg.brand.name} short={cfg.brand.short} />

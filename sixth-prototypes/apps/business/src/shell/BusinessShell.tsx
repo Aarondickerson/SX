@@ -216,7 +216,7 @@ export function BusinessShell({ children }: { children: ReactNode }) {
                 <button
                   type="button"
                   aria-current={pathname.startsWith(i.path) ? 'page' : undefined}
-                  className="flex min-h-control w-full items-center justify-between rounded-control px-2 text-left text-sm text-ink hover:bg-elevated aria-[current=page]:bg-accent-subtle aria-[current=page]:font-medium"
+                  className="flex min-h-control w-full items-center justify-between rounded-control px-2 text-left text-body text-ink hover:bg-elevated aria-[current=page]:bg-accent-subtle aria-[current=page]:font-medium"
                   onClick={() => {
                     setNavOpen(false);
                     navigate(i.path);
@@ -265,8 +265,8 @@ export function BusinessShell({ children }: { children: ReactNode }) {
                       <div className="flex min-w-0 items-center gap-3">
                         <TenantMark brand={cfg.brand} />
                         <div className="min-w-0">
-                          <div className="truncate text-sm font-semibold text-ink">{cfg.brand.name}</div>
-                          <div className="truncate text-xs text-muted">{cfg.brand.location}</div>
+                          <div className="truncate text-body font-semibold text-ink">{cfg.brand.name}</div>
+                          <div className="truncate text-caption text-muted">{cfg.brand.location}</div>
                         </div>
                       </div>
                     )
@@ -288,7 +288,7 @@ export function BusinessShell({ children }: { children: ReactNode }) {
                 end={
                   <>
                     <label className="hidden items-center gap-2 lg:flex">
-                      <span className="whitespace-nowrap text-xs text-muted">Viewing as</span>
+                      <span className="whitespace-nowrap text-caption text-muted">Viewing as</span>
                       {roleSelect}
                     </label>
                     <Notifications />
@@ -352,7 +352,7 @@ export function BusinessShell({ children }: { children: ReactNode }) {
             </DensityProvider>
             <Drawer open={navOpen} onClose={() => setNavOpen(false)} title={cfg.brand.name} side="left" width={300}>
               <label className="mb-5 flex flex-col gap-1.5 lg:hidden">
-                <span className="text-xs text-muted">Viewing as</span>
+                <span className="text-caption text-muted">Viewing as</span>
                 {roleSelect}
               </label>
               {fullNav}

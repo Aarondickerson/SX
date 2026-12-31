@@ -45,15 +45,15 @@ export function ReportsPage() {
                 {m.value.kind === 'number' ? (
                   <span className="font-mono text-h2 font-semibold text-ink tabular">
                     {m.value.value}
-                    {m.value.unit && <span className="ml-0.5 text-base text-muted">{m.value.unit}</span>}
+                    {m.value.unit && <span className="ml-0.5 text-body text-muted">{m.value.unit}</span>}
                   </span>
                 ) : (
                   <span className="text-h3 text-muted">
                     Unknown<span className="sr-only">: {m.value.why}</span>
                   </span>
                 )}
-                {m.value.kind === 'unknown' && <span className="text-xs text-ink-strong">{m.value.why}</span>}
-                <details className="text-xs text-muted">
+                {m.value.kind === 'unknown' && <span className="text-caption text-ink-strong">{m.value.why}</span>}
+                <details className="text-caption text-muted">
                   <summary className="min-h-7 cursor-pointer select-none">Definition and source</summary>
                   <p className="mt-1">{m.definition}</p>
                   <p className="mt-1 flex items-center gap-2">
@@ -99,10 +99,10 @@ export function ReportsPage() {
               ))}
             </div>
           )}
-          <table className={view === 'chart' ? 'sr-only' : 'mt-4 w-full max-w-md text-sm'}>
+          <table className={view === 'chart' ? 'sr-only' : 'mt-4 w-full max-w-md text-body'}>
             <caption className="sr-only">Follow-ups completed per day, last 7 days</caption>
             <thead>
-              <tr className="border-b border-line text-left text-xs text-muted">
+              <tr className="border-b border-line text-left text-caption text-muted">
                 <th className="py-1.5 font-medium">Day</th>
                 <th className="py-1.5 text-right font-medium">Completed</th>
               </tr>

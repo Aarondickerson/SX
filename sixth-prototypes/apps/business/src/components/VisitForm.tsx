@@ -105,7 +105,7 @@ export function VisitForm({ open, onClose, customerId, mode = 'visit' }: { open:
         >
           {mode === 'visit' && (
             <>
-              <div className="flex items-center gap-2 text-xs text-muted">
+              <div className="flex items-center gap-2 text-caption text-muted">
                 <SimulatedTag>Practice system</SimulatedTag>
                 {pmsUp ? 'Connected (simulated)' : 'Offline — requests will fail until it reconnects'}
               </div>
@@ -143,11 +143,11 @@ export function VisitForm({ open, onClose, customerId, mode = 'visit' }: { open:
             </Field>
           </div>
           {conflicts.length > 0 && (
-            <p role="status" className="rounded-input border border-warn/50 bg-elevated px-3 py-2 text-sm text-ink">
+            <p role="status" className="rounded-input border border-warn/50 bg-elevated px-3 py-2 text-body text-ink">
               Overlaps {conflicts.map((c) => `"${c.title}" at ${fmtDateTime.format(new Date(c.start))}`).join(', ')}. You can still send it; the practice system decides.
             </p>
           )}
-          {write.phase === 'failed' && write.error && <p className="text-sm text-bad-text">{write.error}</p>}
+          {write.phase === 'failed' && write.error && <p className="text-body text-bad-text">{write.error}</p>}
           <button type="submit" hidden />
         </form>
       </Modal>
