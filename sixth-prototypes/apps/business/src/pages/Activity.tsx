@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
-import { EmptyState, Input, Page, PageHeader, Select } from '@px/design-system';
+import { EmptyState, Input, PageHeader, Select } from '@px/design-system';
 import { useBusiness } from '../data/store';
 import type { ActivityKind } from '../data/types';
 import { useLoad } from '../hooks/io';
 import { ActivityList, KIND_META } from '../components/ActivityList';
-import { LoadGate } from '../components/Page';
+import { LoadGate, ReadingPage } from '../components/Page';
+import { ShowMore, useCapped } from '../components/ShowMore';
 
 export function ActivityPage() {
   const s = useBusiness((x) => x);
@@ -23,9 +24,11 @@ export function ActivityPage() {
       .sort((a, b) => b.at.localeCompare(a.at));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.activity, kind, actor, q]);
+  const cap = useCapped(rows, 25, `${kind}|${actor}|${q}`);
+  const filtering = !!(kind || actor || q.trim());
 
   return (
-    <Page width="reading">
+    <ReadingPage>
       <PageHeader title="History & activity" description="Every change in this workspace, by staff and by Sixth. Entries can't be edited or deleted." />
       <div className="flex flex-wrap gap-3">
         <div className="min-w-[200px] flex-1">
@@ -47,8 +50,17 @@ export function ActivityPage() {
         </Select>
       </div>
       <LoadGate phase={phase} retry={retry} label="activity" rows={6}>
-        {rows.length ? <ActivityList items={rows} label="Workspace activity" nameOf={nameOf} /> : <EmptyState icon="search" title="No matching activity" body="Clear a filter to see more." />}
+        {rows.length ? (
+          <>
+            <ActivityList items={cap.visible} label="Workspace activity" nameOf={nameOf} />
+            <ShowMore cap={cap} noun="entries" />
+          </>
+        ) : filtering ? (
+          <EmptyState icon="search" title="No matching activity" body="Clear a filter to see more." />
+        ) : (
+          <EmptyState icon="search" title="No activity yet" body="Changes by staff and by Sixth appear here as they happen." />
+        )}
       </LoadGate>
-    </Page>
+    </ReadingPage>
   );
 }

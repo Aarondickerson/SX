@@ -3,19 +3,22 @@ import { expect, test } from '@playwright/test';
 const noHorizontalScroll = () => document.documentElement.scrollWidth <= document.documentElement.clientWidth;
 
 test.describe('Business layouts', () => {
-  test('desktop: rail, written navigation and Sixth panel', async ({ page }) => {
+  test('desktop: written navigation and Sixth panel', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/today');
-    await expect(page.getByRole('navigation', { name: 'Primary' }).first()).toBeVisible();
-    await expect(page.getByRole('navigation', { name: 'Work sections' })).toBeVisible();
+    const nav = page.getByRole('navigation', { name: 'Primary' });
+    await expect(nav.getByRole('link', { name: 'Inquiries' })).toBeVisible();
+    await expect(nav.getByRole('list', { name: 'Admin' }).getByRole('link', { name: 'Branding' })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Work pages' })).toHaveCount(0);
     await expect(page.getByRole('complementary', { name: 'Sixth' })).toBeVisible();
     expect(await page.evaluate(noHorizontalScroll)).toBe(true);
   });
 
-  test('tablet: rail without the written sidebar; menu opens the full navigation', async ({ page }) => {
+  test('tablet: icon nav plus written page links; menu opens the full navigation', async ({ page }) => {
     await page.setViewportSize({ width: 820, height: 1100 });
     await page.goto('/today');
-    await expect(page.getByRole('navigation', { name: 'Work sections' })).toHaveCount(0);
+    await expect(page.locator('[data-nav]')).toHaveAttribute('data-nav', 'collapsed');
+    await expect(page.getByRole('navigation', { name: 'Work pages' }).getByRole('link', { name: 'Inquiries' })).toBeVisible();
     await page.getByRole('button', { name: 'Open navigation' }).click();
     await expect(page.getByRole('dialog', { name: 'Woodlands Family Dental' })).toContainText('Inquiries');
     expect(await page.evaluate(noHorizontalScroll)).toBe(true);

@@ -7,6 +7,7 @@ import { useBusiness, useConfig } from '../data/store';
 import { useActor } from '../hooks/access';
 import { OPS, useWrite } from '../hooks/io';
 import { fmtDateTime, fromLocalInput, toLocalInput } from './Page';
+import { focusFirstInvalid } from './focusInvalid';
 
 /**
  * Request a visit from the (simulated) practice system, or add an internal
@@ -53,7 +54,7 @@ export function VisitForm({ open, onClose, customerId, mode = 'visit' }: { open:
 
   const submit = () => {
     setTried(true);
-    if (!valid) return;
+    if (!valid) return focusFirstInvalid();
     if (mode === 'internal') void send();
     else setConfirming(true);
   };

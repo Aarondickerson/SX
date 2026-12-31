@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Button, ConfirmDialog, EmptyState, Icon, Page, SimulatedTag, Status, TabPanel, Tabs, TaskList, WriteStatus } from '@px/design-system';
+import { Button, ConfirmDialog, EmptyState, Icon, Page, PageHeader, SimulatedTag, Status, TabPanel, Tabs, TaskList, WriteStatus } from '@px/design-system';
 import { useBusiness, useConfig } from '../data/store';
 import { cancelVisit, confirmVisit, deleteCustomer, deleteTask, unlinkInquiry } from '../domain/actions';
 import { useActor, useCan } from '../hooks/access';
@@ -11,7 +11,7 @@ import { CustomerForm } from '../components/CustomerForm';
 import { TaskForm } from '../components/TaskForm';
 import { VisitForm } from '../components/VisitForm';
 import { ActivityList } from '../components/ActivityList';
-import { LoadGate, fmtDateTime } from '../components/Page';
+import { LoadGate, fmtDateTime, ReadingPage } from '../components/Page';
 import { byDue, toTaskItem } from '../components/taskItems';
 import type { Task } from '../data/types';
 
@@ -51,14 +51,13 @@ export function CustomerRecordPage() {
 
   if (!c)
     return (
-      <Page width="reading">
-        <EmptyState
-          icon="search"
+      <ReadingPage>
+        <PageHeader
           title={`This ${cfg.terms.customer.toLowerCase()} isn't on file`}
-          body="It may have been deleted, or the prototype data was reset."
-          action={<Button onClick={() => navigate('/customers')}>Back to {cfg.terms.customers}</Button>}
+          description="It may have been deleted, or the prototype data was reset."
+          actions={<Button onClick={() => navigate('/customers')}>Back to {cfg.terms.customers}</Button>}
         />
-      </Page>
+      </ReadingPage>
     );
 
   const linked = s.inquiries.filter((i) => i.customerId === c.id && i.status === 'linked');
@@ -77,39 +76,43 @@ export function CustomerRecordPage() {
       </nav>
 
       <LoadGate phase={phase} retry={retry} label="this record" rows={5}>
-        <header className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0">
-            <div className="eyebrow mb-1">{cfg.terms.customer}</div>
-            <h1 className="text-title text-ink">{c.name}</h1>
-            <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-strong">
+        <PageHeader
+          eyebrow={cfg.terms.customer}
+          title={c.name}
+          meta={
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-strong">
               <Status tone={STATUS_TONE[c.status]}>{c.status[0].toUpperCase() + c.status.slice(1)}</Status>
               {c.phone && <span className="font-mono tabular">{c.phone}</span>}
-              {c.email && <span>{c.email}</span>}
+              {c.email && <span className="break-all">{c.email}</span>}
               {c.tags.map((t) => (
-                <span key={t} className="rounded-full border border-line px-2 py-0.5 text-xs">
+                <span key={t} className="max-w-full break-words rounded-full border border-line px-2 py-0.5 text-xs">
                   {t}
                 </span>
               ))}
             </div>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {sixthEnabled && (
-              <Button icon="sparkle" onClick={() => askSixth(`Follow up with ${c.name.split(' ')[0]} tomorrow`)}>
-                Ask Sixth
-              </Button>
-            )}
-            {canWrite && (
-              <Button icon="edit" onClick={() => setEditing(true)}>
-                Edit
-              </Button>
-            )}
-            {canDelete && (
-              <Button variant="danger" icon="trash" onClick={() => setDeleting(true)}>
-                Delete
-              </Button>
-            )}
-          </div>
-        </header>
+          }
+          actions={
+            (sixthEnabled || canWrite || canDelete) && (
+              <>
+                {sixthEnabled && (
+                  <Button icon="sparkle" onClick={() => askSixth(`Follow up with ${c.name.split(' ')[0]} tomorrow`)}>
+                    Ask Sixth
+                  </Button>
+                )}
+                {canWrite && (
+                  <Button icon="edit" onClick={() => setEditing(true)}>
+                    Edit
+                  </Button>
+                )}
+                {canDelete && (
+                  <Button variant="danger" icon="trash" onClick={() => setDeleting(true)}>
+                    Delete
+                  </Button>
+                )}
+              </>
+            )
+          }
+        />
 
         {linked.length > 0 && (
           <section aria-label="Linked inquiries" className="flex flex-col gap-2">
@@ -154,11 +157,11 @@ export function CustomerRecordPage() {
             {tab === 'overview' && (
               <div className="grid gap-8 lg:grid-cols-[1fr_1.4fr]">
                 <section aria-labelledby="notes-h">
-                  <h2 id="notes-h" className="text-body font-semibold text-ink">
+                  <h2 id="notes-h" className="text-h3 text-ink">
                     Notes
                   </h2>
                   <p className="mt-2 whitespace-pre-line text-sm text-ink-strong">{c.notes || 'No notes yet.'}</p>
-                  <h2 className="mt-6 text-body font-semibold text-ink">At a glance</h2>
+                  <h2 className="mt-6 text-h3 text-ink">At a glance</h2>
                   <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
                     <dt className="text-muted">Open follow-ups</dt>
                     <dd className="text-ink">{openCount}</dd>
@@ -174,7 +177,7 @@ export function CustomerRecordPage() {
                   </dl>
                 </section>
                 <section aria-labelledby="hist-h">
-                  <h2 id="hist-h" className="text-body font-semibold text-ink">
+                  <h2 id="hist-h" className="text-h3 text-ink">
                     History
                   </h2>
                   <div className="mt-1">

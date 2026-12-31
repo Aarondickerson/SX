@@ -20,8 +20,7 @@ export async function asRole(page: Page, key: string) {
 }
 
 /** Client-side navigation keeps in-memory simulation state (outage, PMS, armed faults). */
-export async function navTo(page: Page, section: string, label: string) {
-  await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: section }).click();
-  await page.getByRole('navigation', { name: `${section} sections` }).getByRole('link', { name: label }).click();
+export async function navTo(page: Page, label: string) {
+  await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: label, exact: true }).click();
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 }

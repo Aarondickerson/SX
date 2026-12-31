@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ErrorState, LoadingRows } from '@px/design-system';
+import { ErrorState, LoadingRows, Page } from '@px/design-system';
 
 /** Loading skeleton, scoped error with retry, or the content (D04 states). */
 export function LoadGate({ phase, retry, label, rows = 4, children }: { phase: 'loading' | 'ready' | 'error'; retry: () => void; label: string; rows?: number; children: ReactNode }) {
@@ -22,4 +22,17 @@ export function toLocalInput(iso: string): string {
 export function fromLocalInput(v: string): string | undefined {
   const t = Date.parse(v);
   return Number.isNaN(t) ? undefined : new Date(t).toISOString();
+}
+
+/**
+ * A reading-width page that keeps the content pages' left anchor: the frame
+ * is content width and each block is capped at reading width, so titles line
+ * up across pages instead of the column centring itself.
+ */
+export function ReadingPage({ children, label }: { children: ReactNode; label?: string }) {
+  return (
+    <Page width="content" label={label} className="[&>*]:max-w-reading">
+      {children}
+    </Page>
+  );
 }

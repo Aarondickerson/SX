@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Button, ConfirmDialog, Field, Page, PageHeader, Segmented, Select, Status, Toggle, WriteStatus } from '@px/design-system';
+import { Button, ConfirmDialog, Field, PageHeader, Segmented, Select, Status, Toggle, WriteStatus } from '@px/design-system';
 import { DUE_LABEL, MODULE_INFO, SIXTH_CAPABILITY_IDS, TERM_PACKS } from '../../data/config';
 import { useBusiness } from '../../data/store';
 import type { DefaultDue, OptionalModule, WorkspaceConfig } from '../../data/types';
 import { editDraft, revertTo } from '../../domain/actions';
 import { useActor, useCan } from '../../hooks/access';
 import { useWrite } from '../../hooks/io';
-import { fmtDateTime } from '../../components/Page';
+import { fmtDateTime, ReadingPage } from '../../components/Page';
 import { PendingChanges, capLabel } from '../../components/PendingChanges';
 
 /** The configuration being edited: the draft if one exists, else the committed one. */
@@ -18,7 +18,7 @@ export function useEditing(): WorkspaceConfig {
 function Group({ id, title, description, children }: { id: string; title: string; description?: string; children: React.ReactNode }) {
   return (
     <section aria-labelledby={id} className="flex flex-col gap-1">
-      <h2 id={id} className="text-[17px] font-semibold text-ink">
+      <h2 id={id} className="text-h3 text-ink">
         {title}
       </h2>
       {description && <p className="mb-2 text-sm text-muted">{description}</p>}
@@ -44,7 +44,7 @@ export function ConfigurationPage() {
   const changed = (a: unknown, b: unknown) => (a !== b ? <Status tone="warn">Changed</Status> : null);
 
   return (
-    <Page width="reading">
+    <ReadingPage>
       <PageHeader title="Configuration" description="Choose what this workspace uses. Changes are drafted, can be previewed across the app, and apply only when committed." />
       <PendingChanges />
 
@@ -115,7 +115,7 @@ export function ConfigurationPage() {
       </fieldset>
 
       <section aria-labelledby="g-history" className="flex flex-col gap-2">
-        <h2 id="g-history" className="text-[17px] font-semibold text-ink">
+        <h2 id="g-history" className="text-h3 text-ink">
           Version history
         </h2>
         <ol className="flex flex-col divide-y divide-line rounded-card border border-line bg-surface px-4">
@@ -156,6 +156,6 @@ export function ConfigurationPage() {
           if (v !== null) void write.run(() => (revertTo(v, actor.name), true), { success: `Restored version ${v}` });
         }}
       />
-    </Page>
+    </ReadingPage>
   );
 }

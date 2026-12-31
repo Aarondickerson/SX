@@ -4,21 +4,21 @@ import {
   AppFrame,
   BottomNav,
   cn,
+  CollapsibleNav,
   DensityProvider,
   Drawer,
   IconButton,
   IntelligenceDock,
-  Page,
-  Rail,
-  RailLink,
   SearchBox,
-  SecondaryNav,
   Select,
   ThemeToggle,
   TopBar,
   useBreakpoint,
   useMediaQuery,
+  useNavCollapsed,
   type Density,
+  type IconName,
+  type NavItem,
   type SearchResult,
 } from '@px/design-system';
 import { IntelligenceConsole, type RequestContext } from '@px/intelligence-adapter';
@@ -33,6 +33,7 @@ import { Notifications } from './Notifications';
 import { PreviewBanner } from './PreviewBanner';
 import { TenantMark } from './TenantMark';
 import { TenantTheme } from './TenantTheme';
+import { ReadingPage } from '../components/Page';
 
 export { useRole };
 
@@ -99,6 +100,23 @@ function useRouteFocus(pathname: string) {
   }, [pathname]);
 }
 
+const PAGE_ICON: Record<string, IconName> = {
+  today: 'today',
+  customers: 'users',
+  inquiries: 'inbox',
+  tasks: 'check',
+  schedule: 'calendar',
+  activity: 'journal',
+  campaigns: 'growth',
+  reports: 'analytics',
+  services: 'services',
+  workspace: 'home',
+  configuration: 'widget',
+  roles: 'lock',
+  branding: 'eye',
+  data: 'refresh',
+};
+
 /** Operational and admin views are compact; daily work and records are comfortable (SX-DS-01 §7). */
 export function densityFor(pathname: string): Density {
   return /^\/(admin|reports|activity)(\/|$)/.test(pathname) ? 'compact' : 'comfortable';
@@ -128,7 +146,9 @@ export function BusinessShell({ children }: { children: ReactNode }) {
   const railItems = domains
     .filter((d) => d.key !== 'admin')
     .map((d) => ({ key: d.key, label: d.label, icon: d.icon, to: d.items[0].path, active: d.key === currentVisible?.key }));
-  const admin = domains.find((d) => d.key === 'admin');
+  const navItems: NavItem[] = domains.flatMap((d) =>
+    d.items.map((i) => ({ key: i.path, label: i.label, icon: PAGE_ICON[i.module] ?? d.icon, to: i.path, active: leaf?.path === i.path, group: d.label })),
+  );
 
   const docs = useMemo<SearchDoc[]>(() => {
     const out: SearchDoc[] = [];
@@ -162,10 +182,28 @@ export function BusinessShell({ children }: { children: ReactNode }) {
   const suggestions = pageCtx?.recordId ? SUGGESTIONS.record : leaf?.module === 'reports' ? SUGGESTIONS.reports : SUGGESTIONS.default;
   const blocked = leaf && !moduleEnabled(cfg, leaf.module);
   const panelOpen = cfg.sixth.enabled && dockOpen && bp === 'desktop';
-  // D-4: below 1280 px the open panel leaves too little room, so the written
-  // section nav folds away and the rail plus the menu carry navigation.
-  const showSecondary = bp === 'desktop' && !!currentVisible && (wide || !panelOpen);
-  const navState = bp === 'mobile' ? 'hidden' : showSecondary ? 'expanded' : 'collapsed';
+  // D-4: below 1280 px the open panel leaves too little room, so the nav
+  // folds to icons unless the user expands it again. Tablet is always icons.
+  const [navCollapsed, setNavCollapsed] = useNavCollapsed('sixth.px.business.nav-collapsed');
+  const [keepExpanded, setKeepExpanded] = useState(false);
+  useEffect(() => {
+    if (!panelOpen) setKeepExpanded(false);
+  }, [panelOpen]);
+  const autoCollapsed = panelOpen && !wide && !keepExpanded;
+  const collapsed = bp !== 'desktop' || navCollapsed || autoCollapsed;
+  const onCollapsedChange = (next: boolean) => {
+    if (bp !== 'desktop') return setNavOpen(true);
+    if (!next && autoCollapsed) setKeepExpanded(true);
+    setNavCollapsed(next);
+  };
+  const navState = bp === 'mobile' ? 'hidden' : collapsed ? 'collapsed' : 'expanded';
+  // Page labels are hidden whenever the nav shows icons only, so the current
+  // area's pages are also offered as a row of written links.
+  const showChips = navState !== 'expanded' && !!currentVisible && currentVisible.items.length > 1;
+  const chipsRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    chipsRef.current?.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+  }, [pathname, showChips]);
 
   const fullNav = (
     <div className="flex flex-col gap-5">
@@ -214,26 +252,24 @@ export function BusinessShell({ children }: { children: ReactNode }) {
           <AppFrame
             navState={navState}
             panelState={panelOpen || (dockOpen && cfg.sixth.enabled) ? 'open' : 'closed'}
-            rail={
-              bp !== 'mobile' ? (
-                <Rail
-                  label="Primary"
-                  top={<TenantMark brand={cfg.brand} />}
-                  items={railItems}
-                  footer={admin ? <RailLink to={admin.items[0].path} label="Admin" icon="admin" active={currentVisible?.key === 'admin'} /> : null}
-                />
-              ) : undefined
-            }
             sidebar={
-              showSecondary && currentVisible ? (
-                <SecondaryNav
-                  title={currentVisible.label}
-                  items={currentVisible.items.map((i) => ({ key: i.path, label: i.label, to: i.path, deferred: i.deferred }))}
+              bp !== 'mobile' ? (
+                <CollapsibleNav
+                  items={navItems}
+                  collapsed={collapsed}
+                  onCollapsedChange={onCollapsedChange}
                   header={
-                    <div className="border-b border-line px-4 py-3">
-                      <div className="truncate text-sm font-semibold text-ink">{cfg.brand.name}</div>
-                      <div className="text-xs text-muted">{cfg.brand.location}</div>
-                    </div>
+                    collapsed ? (
+                      <TenantMark brand={cfg.brand} />
+                    ) : (
+                      <div className="flex min-w-0 items-center gap-3">
+                        <TenantMark brand={cfg.brand} />
+                        <div className="min-w-0">
+                          <div className="truncate text-sm font-semibold text-ink">{cfg.brand.name}</div>
+                          <div className="truncate text-xs text-muted">{cfg.brand.location}</div>
+                        </div>
+                      </div>
+                    )
                   }
                 />
               ) : undefined
@@ -241,7 +277,7 @@ export function BusinessShell({ children }: { children: ReactNode }) {
             topbar={
               <TopBar
                 start={
-                  bp !== 'desktop' || !showSecondary ? (
+                  bp !== 'desktop' ? (
                     <>
                       <IconButton icon="menu" label="Open navigation" onClick={() => setNavOpen(true)} />
                       {bp === 'mobile' && <TenantMark brand={cfg.brand} />}
@@ -277,8 +313,13 @@ export function BusinessShell({ children }: { children: ReactNode }) {
             }
             bottomNav={bp === 'mobile' ? <BottomNav items={railItems.slice(0, 5).map((r) => ({ ...r, label: r.label.split(' ')[0] }))} /> : undefined}
           >
-            {!showSecondary && currentVisible && currentVisible.items.length > 1 && (
-              <nav aria-label={`${currentVisible.label} pages`} className="overflow-x-auto border-b border-line">
+            {showChips && currentVisible && (
+              <nav
+                ref={chipsRef}
+                aria-label={`${currentVisible.label} pages`}
+                className="scroll-px-4 overflow-x-auto border-b border-line"
+                onFocus={(e) => e.target.scrollIntoView({ inline: 'nearest', block: 'nearest' })}
+              >
                 <ul role="list" className="flex w-max gap-1 px-page py-2">
                   {currentVisible.items.map((i) => (
                     <li key={i.path}>
@@ -300,11 +341,11 @@ export function BusinessShell({ children }: { children: ReactNode }) {
             )}
             <DensityProvider density={densityFor(pathname)}>
               {blocked ? (
-                <Page width="reading">
+                <ReadingPage>
                   <p role="note" className="text-body text-ink-strong">
                     {leaf?.label} is turned off for this workspace in Configuration.
                   </p>
-                </Page>
+                </ReadingPage>
               ) : (
                 children
               )}

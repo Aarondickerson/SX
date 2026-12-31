@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Button, Page, PageHeader, Segmented, SimulatedTag } from '@px/design-system';
+import { Card, Button, Page, PageHeader, Segmented, SimulatedTag } from '@px/design-system';
 import { useBusiness } from '../data/store';
 import { completedByDay, computeMetrics } from '../domain/metrics';
 import { useLoad } from '../hooks/io';
@@ -39,33 +39,35 @@ export function ReportsPage() {
       <LoadGate phase={phase} retry={retry} label="reports" rows={6}>
         <ul role="list" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {metrics.map((m) => (
-            <li key={m.id} className="flex flex-col gap-1 rounded-card border border-line bg-surface px-4 py-3.5">
-              <span className="text-caption text-ink-strong">{m.label}</span>
-              {m.value.kind === 'number' ? (
-                <span className="font-mono text-h2 font-semibold text-ink tabular">
-                  {m.value.value}
-                  {m.value.unit && <span className="ml-0.5 text-base text-muted">{m.value.unit}</span>}
-                </span>
-              ) : (
-                <span className="text-[17px] font-semibold text-muted">
-                  Unknown<span className="sr-only">: {m.value.why}</span>
-                </span>
-              )}
-              {m.value.kind === 'unknown' && <span className="text-xs text-ink-strong">{m.value.why}</span>}
-              <details className="text-xs text-muted">
-                <summary className="min-h-7 cursor-pointer select-none">Definition and source</summary>
-                <p className="mt-1">{m.definition}</p>
-                <p className="mt-1 flex items-center gap-2">
-                  Source: {m.source} {m.simulated && <SimulatedTag />}
-                </p>
-              </details>
+            <li key={m.id} className="flex">
+              <Card as="div" className="flex-1 gap-1">
+                <span className="text-caption text-ink-strong">{m.label}</span>
+                {m.value.kind === 'number' ? (
+                  <span className="font-mono text-h2 font-semibold text-ink tabular">
+                    {m.value.value}
+                    {m.value.unit && <span className="ml-0.5 text-base text-muted">{m.value.unit}</span>}
+                  </span>
+                ) : (
+                  <span className="text-h3 text-muted">
+                    Unknown<span className="sr-only">: {m.value.why}</span>
+                  </span>
+                )}
+                {m.value.kind === 'unknown' && <span className="text-xs text-ink-strong">{m.value.why}</span>}
+                <details className="text-xs text-muted">
+                  <summary className="min-h-7 cursor-pointer select-none">Definition and source</summary>
+                  <p className="mt-1">{m.definition}</p>
+                  <p className="mt-1 flex items-center gap-2">
+                    Source: {m.source} {m.simulated && <SimulatedTag />}
+                  </p>
+                </details>
+              </Card>
             </li>
           ))}
         </ul>
 
         <section aria-labelledby="trend">
           <div className="flex flex-wrap items-end justify-between gap-3">
-            <h2 id="trend" className="text-[17px] font-semibold text-ink">
+            <h2 id="trend" className="text-h3 text-ink">
               Follow-ups completed per day
             </h2>
             <Segmented

@@ -101,9 +101,9 @@ test.describe('Focus and links', () => {
   test('focus moves to the new page heading after navigation', async ({ page }) => {
     await page.goto('/today');
     await expect(page.getByRole('heading', { level: 1 })).not.toBeFocused();
-    await page.getByRole('navigation', { name: 'Work sections' }).getByRole('link', { name: 'Inquiries' }).click();
+    await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Inquiries' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Inquiries' })).toBeFocused();
-    await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Operations' }).click();
+    await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Schedule' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
   });
 
@@ -133,9 +133,9 @@ test.describe('Failure drills', () => {
     await page.goto('/admin/data');
     await page.getByLabel('Page to fail').selectOption('customers');
     await page.getByRole('button', { name: 'Fail the next Patients load' }).click();
-    await navTo(page, 'Work', 'Today');
+    await navTo(page, 'Today');
     await expect(page.getByRole('list', { name: 'Work queue' })).toBeVisible();
-    await page.getByRole('navigation', { name: 'Work sections' }).getByRole('link', { name: 'Patients' }).click();
+    await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Patients' }).click();
     await expect(page.getByRole('alert').filter({ hasText: "Couldn't load patients" })).toBeVisible();
     await expect(page.getByText(/patients on file/)).toHaveCount(0);
     await page.getByRole('button', { name: 'Try again' }).click();

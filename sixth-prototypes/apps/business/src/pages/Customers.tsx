@@ -9,6 +9,7 @@ import { useLoad } from '../hooks/io';
 import { LoadGate, fmtDate } from '../components/Page';
 import { CustomerForm } from '../components/CustomerForm';
 import { bucketOf } from '../components/taskItems';
+import { ShowMore, useCapped } from '../components/ShowMore';
 
 const STATUS_TONE = { new: 'accent', active: 'good', inactive: 'neutral' } as const;
 const STATUS_LABEL = { new: 'New', active: 'Active', inactive: 'Inactive' } as const;
@@ -42,6 +43,7 @@ export function CustomersPage() {
       )
       .sort((a, b) => a.name.localeCompare(b.name));
   }, [s.customers, q, status, tag]);
+  const cap = useCapped(rows, 25, `${q}|${status}|${tag}`);
 
   const openFollowUps = (id: string) => s.tasks.filter((t) => t.customerId === id && !t.done);
   const nextVisit = (id: string) =>
@@ -114,32 +116,35 @@ export function CustomersPage() {
             <EmptyState icon="users" title={`No ${cfg.terms.customers.toLowerCase()} yet`} body="Create one, or review an inquiry to add the person." />
           )
         ) : (
-          <ul role="list" aria-label={cfg.terms.customers} className="divide-y divide-line border-y border-line">
-            {rows.map((c) => {
-              const open = openFollowUps(c.id);
-              const overdue = open.filter((t) => bucketOf(t) === 'overdue').length;
-              const visit = nextVisit(c.id);
-              return (
-                <li key={c.id}>
-                  <Link to={`/customers/${c.id}`} className="grid min-h-14 grid-cols-[1fr_auto] items-center gap-x-4 gap-y-0.5 px-1 py-2.5 hover:bg-elevated md:grid-cols-[1.4fr_1fr_1fr_auto]">
-                    <span className="min-w-0">
-                      <span className="block truncate text-sm font-medium text-ink">{c.name}</span>
-                      <span className="block truncate text-xs text-muted">{[c.phone, c.email].filter(Boolean).join(' · ')}</span>
-                    </span>
-                    <span className="hidden text-xs text-ink-strong md:block">
-                      {open.length ? `${open.length} open follow-up${open.length === 1 ? '' : 's'}` : 'No open follow-ups'}
-                      {overdue > 0 && <span className="text-bad-text"> · {overdue} overdue</span>}
-                    </span>
-                    <span className="hidden text-xs text-ink-strong md:block">{visit ? `Next: ${fmtDate.format(new Date(visit.start))}${visit.status === 'requested' ? ' (requested)' : ''}` : 'No visit on file'}</span>
-                    <span className="flex items-center gap-2">
-                      <Status tone={STATUS_TONE[c.status]}>{STATUS_LABEL[c.status]}</Status>
-                      <Icon name="chevronRight" size={16} className="text-muted" />
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
+          <>
+            <ul role="list" aria-label={cfg.terms.customers} className="divide-y divide-line border-y border-line">
+              {cap.visible.map((c) => {
+                const open = openFollowUps(c.id);
+                const overdue = open.filter((t) => bucketOf(t) === 'overdue').length;
+                const visit = nextVisit(c.id);
+                return (
+                  <li key={c.id}>
+                    <Link to={`/customers/${c.id}`} className="grid min-h-14 grid-cols-[1fr_auto] items-center gap-x-4 gap-y-0.5 px-1 py-2.5 hover:bg-elevated md:grid-cols-[1.4fr_1fr_1fr_auto]">
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-medium text-ink">{c.name}</span>
+                        <span className="block truncate text-xs text-muted">{[c.phone, c.email].filter(Boolean).join(' · ')}</span>
+                      </span>
+                      <span className="hidden text-xs text-ink-strong md:block">
+                        {open.length ? `${open.length} open follow-up${open.length === 1 ? '' : 's'}` : 'No open follow-ups'}
+                        {overdue > 0 && <span className="text-bad-text"> · {overdue} overdue</span>}
+                      </span>
+                      <span className="hidden text-xs text-ink-strong md:block">{visit ? `Next: ${fmtDate.format(new Date(visit.start))}${visit.status === 'requested' ? ' (requested)' : ''}` : 'No visit on file'}</span>
+                      <span className="flex items-center gap-2">
+                        <Status tone={STATUS_TONE[c.status]}>{STATUS_LABEL[c.status]}</Status>
+                        <Icon name="chevronRight" size={16} className="text-muted" />
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+            <ShowMore cap={cap} noun={cfg.terms.customers.toLowerCase()} />
+          </>
         )}
       </LoadGate>
 

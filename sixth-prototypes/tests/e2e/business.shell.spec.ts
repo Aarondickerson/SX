@@ -3,25 +3,22 @@ import { expect, test } from '@playwright/test';
 test.describe('Business shell', () => {
   test('primary navigation reaches every page with an active indicator', async ({ page }) => {
     await page.goto('/today');
-    const rail = page.getByRole('navigation', { name: 'Primary' });
-    const visits: [string, string, string][] = [
-      ['Work', 'Inquiries', 'Inquiries'],
-      ['Work', 'Tasks & follow-ups', 'Tasks & follow-ups'],
-      ['Operations', 'Schedule', 'Schedule'],
-      ['Operations', 'History & activity', 'History & activity'],
-      ['Analytics', 'Basic reports', 'Basic reports'],
-      ['Services', 'Service requests', 'Service requests'],
-      ['Admin', 'Roles & access', 'Roles & access'],
+    const nav = page.getByRole('navigation', { name: 'Primary' });
+    const visits: [string, string][] = [
+      ['Work', 'Inquiries'],
+      ['Work', 'Tasks & follow-ups'],
+      ['Operations', 'Schedule'],
+      ['Operations', 'History & activity'],
+      ['Analytics', 'Basic reports'],
+      ['Services', 'Service requests'],
+      ['Admin', 'Roles & access'],
     ];
-    for (const [domain, leaf, h1] of visits) {
-      await rail.getByRole('link', { name: domain }).click();
-      await expect(rail.getByRole('link', { name: domain })).toHaveAttribute('aria-current', 'page');
-      const sub = page.getByRole('navigation', { name: `${domain} sections` });
-      await sub.getByRole('link', { name: leaf }).click();
-      await expect(sub.getByRole('link', { name: leaf })).toHaveAttribute('aria-current', 'page');
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText(h1);
+    for (const [group, leaf] of visits) {
+      const link = nav.getByRole('list', { name: group }).getByRole('link', { name: leaf });
+      await link.click();
+      await expect(link).toHaveAttribute('aria-current', 'page');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(leaf);
     }
-    await expect(page.getByRole('heading', { name: 'Roles & access' })).toBeVisible();
   });
 
   test('global search finds people and inquiries', async ({ page }) => {
@@ -35,16 +32,24 @@ test.describe('Business shell', () => {
     await page.goto('/');
     await expect(page).toHaveURL(/\/today$/);
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Maria');
-    const rail = page.getByRole('navigation', { name: 'Primary' });
-    await expect(rail.getByRole('link', { name: 'Work' })).toHaveAttribute('aria-current', 'page');
-    await expect(page.getByRole('navigation', { name: 'Work sections' }).getByRole('link', { name: 'Patients' })).toBeVisible();
+    const nav = page.getByRole('navigation', { name: 'Primary' });
+    await expect(nav.getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page');
+    await expect(nav.getByRole('link', { name: 'Patients' })).toBeVisible();
     await expect(page.getByRole('complementary', { name: 'Sixth' })).toBeVisible();
   });
 
-  test('rail tooltip appears on keyboard focus', async ({ page }) => {
+  test('the user can collapse the nav to icons, and it stays collapsed', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/today');
-    await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Analytics' }).focus();
-    await expect(page.getByRole('tooltip')).toHaveText('Analytics');
+    const nav = page.getByRole('navigation', { name: 'Primary' });
+    await nav.getByRole('button', { name: 'Collapse navigation' }).click();
+    await expect(page.locator('[data-nav]')).toHaveAttribute('data-nav', 'collapsed');
+    await expect(nav.getByRole('link', { name: 'Inquiries' })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Work pages' }).getByRole('link', { name: 'Inquiries' })).toBeVisible();
+    await page.reload();
+    await expect(page.locator('[data-nav]')).toHaveAttribute('data-nav', 'collapsed');
+    await nav.getByRole('button', { name: 'Expand navigation' }).click();
+    await expect(page.locator('[data-nav]')).toHaveAttribute('data-nav', 'expanded');
   });
 
   test('theme toggle switches tokens and persists across reload', async ({ page }) => {
@@ -77,11 +82,14 @@ test.describe('Business shell', () => {
 
   test('role gating hides Admin and Analytics for front office; clinicians cannot request visits', async ({ page }) => {
     await page.goto('/today');
+    const nav = page.getByRole('navigation', { name: 'Primary' });
+    await expect(nav.getByRole('list', { name: 'Admin' })).toBeVisible();
     await page.getByLabel('Viewing as role').selectOption('front_office');
-    await expect(page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Admin' })).toHaveCount(0);
+    await expect(nav.getByRole('list', { name: 'Admin' })).toHaveCount(0);
+    await expect(nav.getByRole('link', { name: 'Branding' })).toHaveCount(0);
     await page.goto('/admin/roles');
     await expect(page.getByRole('note')).toContainText('Front office');
-    await expect(page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Analytics' })).toHaveCount(0);
+    await expect(nav.getByRole('link', { name: 'Basic reports' })).toHaveCount(0);
     await page.getByLabel('Viewing as role').selectOption('clinician');
     await page.goto('/customers/cus_jordan?tab=visits');
     await expect(page.getByRole('button', { name: 'Request appointment' })).toHaveCount(0);

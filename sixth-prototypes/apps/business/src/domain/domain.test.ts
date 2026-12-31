@@ -101,6 +101,22 @@ describe('configuration', () => {
     const cfg = { ...defaultConfig(), brand: { ...defaultConfig().brand, accentPreset: 'custom' as const, customAccent: '#0E7490' } };
     expect(accentFor(cfg).light.solid).toBe('#0E7490');
   });
+
+  it('custom accents are checked in dark mode too, on raised surfaces, with a reason', () => {
+    const navy = customAccent('#000088');
+    expect(navy.ok).toBe(false);
+    if (navy.ok) return;
+    expect(navy.checks?.light.ok).toBe(true);
+    expect(navy.checks?.dark.ok).toBe(false);
+    expect(navy.problems[0]).toMatch(/In dark mode it reads [\d.]+:1 as text on the raised surface/);
+
+    const ink = customAccent('#0A0A0A');
+    expect(ink.ok).toBe(false);
+    if (!ink.ok) expect(ink.problems.join(' ')).toMatch(/almost grey/);
+
+    const teal = customAccent('#0E7490');
+    expect(teal.ok && teal.checks.dark.ok).toBe(true);
+  });
 });
 
 describe('metrics', () => {

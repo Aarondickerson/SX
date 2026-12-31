@@ -10,6 +10,7 @@ import { useToggleTask } from '../hooks/useToggleTask';
 import { LoadGate } from '../components/Page';
 import { OWNERS, TaskForm } from '../components/TaskForm';
 import { bucketOf, byDue, toTaskItem, type DueBucket } from '../components/taskItems';
+import { ShowMore, useCapped } from '../components/ShowMore';
 
 type View = 'open' | DueBucket | 'all';
 const VIEWS: View[] = ['open', 'overdue', 'today', 'upcoming', 'done', 'all'];
@@ -48,6 +49,7 @@ export function TasksPage() {
       .sort(byDue);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.tasks, s.customers, view, owner, q]);
+  const cap = useCapped(rows, 25, `${view}|${owner}|${q}`);
   const count = (v: View) => s.tasks.filter((t) => (!owner || t.owner === owner) && (v === 'all' || (v === 'open' ? !t.done : bucketOf(t) === v))).length;
   const pick = (v: View) => {
     setView(v);
@@ -97,9 +99,10 @@ export function TasksPage() {
       </div>
       <LoadGate phase={phase} retry={retry} label="tasks" rows={6}>
         {rows.length ? (
+          <>
           <TaskList
             label="Tasks"
-            items={rows.map((t) => toTaskItem(t, s.customers))}
+            items={cap.visible.map((t) => toTaskItem(t, s.customers))}
             onToggle={toggle}
             onOpen={(id) => {
               const t = s.tasks.find((x) => x.id === id);
@@ -119,6 +122,8 @@ export function TasksPage() {
               ) : null
             }
           />
+          <ShowMore cap={cap} noun="tasks" />
+          </>
         ) : (
           <EmptyState icon="check" title={view === 'overdue' ? 'Nothing overdue' : 'No tasks here'} body="Change the filter, or create a follow-up." />
         )}

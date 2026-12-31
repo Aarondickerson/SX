@@ -8,6 +8,7 @@ import { useBusiness, useConfig } from '../data/store';
 import type { Customer } from '../data/types';
 import { useActor } from '../hooks/access';
 import { useWrite } from '../hooks/io';
+import { focusFirstInvalid } from './focusInvalid';
 
 interface Draft {
   name: string;
@@ -61,7 +62,8 @@ export function CustomerForm({ open, onClose, existing, onSaved }: { open: boole
 
   const save = async () => {
     setTried(true);
-    if (Object.keys(errors).length || (dupes.length && !confirmedNew)) return;
+    if (Object.keys(errors).length) return focusFirstInvalid();
+    if (dupes.length && !confirmedNew) return;
     const input = {
       name: d.name.trim(),
       phone: d.phone.trim() || undefined,

@@ -9,6 +9,7 @@ import { DUE_LABEL } from '../data/config';
 import { useActor } from '../hooks/access';
 import { useWrite } from '../hooks/io';
 import { fromLocalInput, toLocalInput } from './Page';
+import { focusFirstInvalid } from './focusInvalid';
 
 export const OWNERS = [...new Set(ROLES.map((r) => r.person))];
 
@@ -58,7 +59,7 @@ export function TaskForm({ open, onClose, existing, defaults, onSaved }: Props) 
 
   const save = async () => {
     setTried(true);
-    if (errors.title || errors.due || !dueIso) return;
+    if (errors.title || errors.due || !dueIso) return focusFirstInvalid();
     const input = { title: title.trim(), customerId: customerId || undefined, due: dueIso, owner, kind, notes: notes.trim() || undefined, inquiryId: existing?.inquiryId ?? defaults?.inquiryId };
     const r = await write.run(() => (existing ? updateTask(existing.id, input, actor.name) : createTask(input, actor.name, idem)), {
       success: existing ? `Saved: ${input.title}` : `Follow-up created: ${input.title}`,

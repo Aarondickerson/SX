@@ -85,7 +85,7 @@ export function RolesPage() {
       </div>
 
       <section aria-labelledby="viewas" className="flex flex-col gap-2">
-        <h2 id="viewas" className="text-[17px] font-semibold text-ink">
+        <h2 id="viewas" className="text-h3 text-ink">
           View as
         </h2>
         <p className="text-sm text-muted">Switch role to check what each person sees. This only changes the prototype view.</p>

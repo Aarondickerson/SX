@@ -1,9 +1,12 @@
 import { useState, useSyncExternalStore } from 'react';
 import { faults } from '@px/prototype-data';
 import { OPS, loadOp } from '../hooks/io';
-import { Button, ConfirmDialog, Field, Page, PageHeader, SectionHeading, Segmented, Select, SimulatedTag, Toggle, useAnnouncer, useTheme, type ThemeMode } from '@px/design-system';
+import { Button, ConfirmDialog, Field, PageHeader, Segmented, Select, SimulatedTag, Toggle, useAnnouncer, useTheme, type ThemeMode } from '@px/design-system';
+import { SectionTitle } from '../components/SectionTitle';
 import { businessIntelligence, PMS_SOURCE } from '../config/intelligence';
 import { businessStore, useBusiness, useConfig } from '../data/store';
+import { addSample } from '../data/samples';
+import { ReadingPage } from '../components/Page';
 
 const DRILLS = [
   { op: OPS.save, label: 'Fail the next save' },
@@ -35,7 +38,7 @@ export function PrototypeDataPage() {
   const meta = businessStore.meta();
 
   return (
-    <Page width="reading">
+    <ReadingPage>
       <PageHeader
         title="Prototype data"
         description={
@@ -46,7 +49,7 @@ export function PrototypeDataPage() {
       />
 
       <section aria-labelledby="theme" className="flex flex-col gap-3">
-        <SectionHeading id="theme" title="Theme" />
+        <SectionTitle id="theme" title="Theme" />
         <Segmented<ThemeMode>
           label="Theme"
           value={mode}
@@ -60,13 +63,13 @@ export function PrototypeDataPage() {
       </section>
 
       <section aria-labelledby="sim" className="flex flex-col gap-2">
-        <SectionHeading id="sim" title="Simulation" action={<SimulatedTag />} />
+        <SectionTitle id="sim" title="Simulation" action={<SimulatedTag />} />
         <Toggle label="Sixth outage" description="Sixth stops proposing; every manual control keeps working." checked={outage} onChange={(v) => { businessIntelligence.setOutage(v); announce(v ? 'Simulated Sixth outage on' : 'Sixth is back', { toast: true }); }} />
         <Toggle label="Practice system reachable" description="Turn off to see the source-unavailable path for appointment requests." checked={pms} onChange={(v) => businessIntelligence.setSourceAvailable(PMS_SOURCE, v)} />
       </section>
 
       <section aria-labelledby="drills" className="flex flex-col gap-3">
-        <SectionHeading id="drills" title="Failure drills" action={<SimulatedTag />} />
+        <SectionTitle id="drills" title="Failure drills" action={<SimulatedTag />} />
         <p className="text-sm text-muted">
           Arm a one-time failure, then try the action. Nothing changes when it fails, and Retry works. Armed failures and the simulation switches above last until you reload the page or reset.
         </p>
@@ -133,16 +136,35 @@ export function PrototypeDataPage() {
       </section>
 
       <section aria-labelledby="seed" className="flex flex-col gap-3">
-        <SectionHeading id="seed" title="Seed data" />
+        <SectionTitle id="seed" title="Seed data" />
         <p className="text-sm text-ink-strong">
           {counts.customers} people, {counts.inquiries} inquiries, {counts.tasks} tasks, {counts.appointments} appointments. Seeded{' '}
           {new Date(meta.seededAt).toLocaleString()}.
         </p>
-        <div>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="secondary"
+            onClick={() => {
+              businessStore.setState((x) => addSample(x, 'heavy'));
+              announce('Added a heavy sample: 300 people, 120 inquiries, 240 follow-ups and 600 activity entries.', { tone: 'good' });
+            }}
+          >
+            Add a heavy sample
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              businessStore.setState((x) => addSample(x, 'long'));
+              announce('Added a long-label sample: one person, inquiry, follow-up and note with very long names and references.', { tone: 'good' });
+            }}
+          >
+            Add a long-label sample
+          </Button>
           <Button variant="danger" icon="refresh" onClick={() => setConfirming(true)}>
             Reset to seed data
           </Button>
         </div>
+        <p className="text-caption text-muted">Samples are synthetic and stay until you reset. Adding one twice adds nothing new.</p>
       </section>
 
       <ConfirmDialog
@@ -162,6 +184,6 @@ export function PrototypeDataPage() {
           announce('Business prototype data reset to seed.', { tone: 'good' });
         }}
       />
-    </Page>
+    </ReadingPage>
   );
 }

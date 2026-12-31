@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AgendaList, Button, Drawer, EmptyState, Grid, GridItem, Page, SectionHeading, Segmented, SimulatedTag, SixthAttribution, TaskList, WriteStatus } from '@px/design-system';
+import { AgendaList, Button, Card, Drawer, EmptyState, Grid, GridItem, Page, PageHeader, Segmented, SimulatedTag, SixthAttribution, TaskList, WriteStatus } from '@px/design-system';
+import { SectionTitle } from '../components/SectionTitle';
 import { greeting, isSameDay } from '@px/prototype-data';
 import { canSee } from '../config/roles';
 import { moduleEnabled } from '../config/nav';
@@ -12,6 +13,7 @@ import { LoadGate, fmtDate, fmtTime } from '../components/Page';
 import { bucketOf, byDue, toTaskItem, type DueBucket } from '../components/taskItems';
 import { useShell } from '../shell/BusinessShell';
 import { businessIntelligence } from '../config/intelligence';
+import { ShowMore, useCapped } from '../components/ShowMore';
 
 const TEAM_ROLES = ['office_manager', 'leadership', 'workspace_admin'];
 
@@ -52,6 +54,9 @@ export function TodayPage() {
     navigate(t?.customerId ? `/customers/${t.customerId}?tab=follow-ups` : `/tasks?task=${id}`);
   };
 
+  const queueCap = useCapped(attention, 8, scope);
+  const inquiryCap = useCapped(newInquiries, 5);
+
   const drawerTasks = scoped.filter((t) => bucketOf(t) === bucket).sort(byDue);
   const bucketCount = (b: DueBucket) => scoped.filter((t) => bucketOf(t) === b).length;
 
@@ -64,17 +69,13 @@ export function TodayPage() {
 
   return (
     <Page>
-      <header>
-        <h1 className="text-title text-ink">
-          {greeting()}, {role.person.startsWith('Dr. ') ? `Dr. ${role.person.split(' ').at(-1)}` : role.person.split(' ')[0]}
-        </h1>
-        <p className="mt-1 text-sm text-muted">
-          {fmtDate.format(new Date())} · {role.label} · {cfg.brand.location}
-        </p>
-      </header>
+      <PageHeader
+        title={`${greeting()}, ${role.person.startsWith('Dr. ') ? `Dr. ${role.person.split(' ').at(-1)}` : role.person.split(' ')[0]}`}
+        meta={`${fmtDate.format(new Date())} · ${role.label} · ${cfg.brand.location}`}
+      />
 
       <LoadGate phase={phase} retry={retry} label="Today" rows={5}>
-        <section aria-labelledby="briefing" className={briefed ? 'rounded-card border border-ai-border bg-ai-surface px-5 py-4' : 'rounded-card border border-line bg-surface px-5 py-4'}>
+        <Card tone={briefed ? 'sixth' : 'default'} className="gap-0">
           <h2 id="briefing" className="sr-only">
             {briefed ? 'Sixth briefing' : 'Summary'}
           </h2>
@@ -98,14 +99,14 @@ export function TodayPage() {
               <li>{briefed ? 'Counts are computed, not generated; Sixth only words them.' : 'Counts are computed, not generated.'}</li>
             </ul>
           )}
-        </section>
+        </Card>
 
         {/* Columns follow the content width, so the open Sixth panel stacks them rather than squeezing them. */}
         <Grid className="gap-y-section">
           <GridItem span={{ md: 8, lg: showSchedule ? 7 : 12 }}>
             <section aria-labelledby="queue">
               <div className="flex flex-wrap items-end justify-between gap-3">
-                <h2 id="queue" ref={queueRef} tabIndex={-1} className="text-[17px] font-semibold text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent">
+                <h2 id="queue" ref={queueRef} tabIndex={-1} className="text-h3 text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent">
                   Work queue
                 </h2>
                 <div className="flex items-center gap-2">
@@ -125,7 +126,10 @@ export function TodayPage() {
               </div>
               <div className="mt-3">
                 {attention.length ? (
-                  <TaskList items={attention.map((t) => toTaskItem(t, s.customers))} onToggle={toggle} onOpen={openTask} label="Work queue" />
+                  <>
+                    <TaskList items={queueCap.visible.map((t) => toTaskItem(t, s.customers))} onToggle={toggle} onOpen={openTask} label="Work queue" />
+                    <ShowMore cap={queueCap} noun="follow-ups" />
+                  </>
                 ) : (
                   <EmptyState icon="check" title="Nothing overdue or due today" body={scope === 'mine' ? 'Switch to Team to see everyone’s work, or open See all for what’s coming up.' : 'Open See all for upcoming follow-ups.'} />
                 )}
@@ -139,7 +143,7 @@ export function TodayPage() {
           {showSchedule && (
             <GridItem span={{ md: 8, lg: 5 }}>
               <section aria-labelledby="schedule">
-                <SectionHeading
+                <SectionTitle
                   id="schedule"
                   title="Today's schedule"
                   action={
@@ -184,7 +188,7 @@ export function TodayPage() {
 
         {showInquiries && (
           <section aria-labelledby="inquiries">
-            <SectionHeading
+            <SectionTitle
               id="inquiries"
               title="New inquiries"
               action={
@@ -194,7 +198,7 @@ export function TodayPage() {
               }
             />
             <ul role="list" className="mt-3 divide-y divide-line">
-              {newInquiries.map((i) => (
+              {inquiryCap.visible.map((i) => (
                 <li key={i.id}>
                   <Link to={`/inquiries/${i.id}`} className="flex min-h-control items-baseline justify-between gap-4 py-2.5 hover:bg-elevated">
                     <span>
@@ -207,6 +211,7 @@ export function TodayPage() {
               ))}
               {newInquiries.length === 0 && <li className="py-3 text-sm text-muted">No new inquiries. New ones appear here as they arrive.</li>}
             </ul>
+            <ShowMore cap={inquiryCap} noun="new inquiries" />
           </section>
         )}
       </LoadGate>

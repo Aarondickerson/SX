@@ -8,6 +8,8 @@ import { useActor, useCan } from '../hooks/access';
 import { useLoad, useWrite } from '../hooks/io';
 import { LoadGate, fmtDateTime } from '../components/Page';
 import { validatePerson } from '../components/CustomerForm';
+import { focusFirstInvalid } from '../components/focusInvalid';
+import { ShowMore, useCapped } from '../components/ShowMore';
 
 export const SOURCE_LABEL: Record<InquirySource, string> = { web_form: 'Web form', phone: 'Phone', referral: 'Referral', walk_in: 'Walk-in' };
 export const INQ_STATUS = { new: { tone: 'accent', label: 'Needs review' }, linked: { tone: 'good', label: 'Linked' }, closed: { tone: 'neutral', label: 'Closed' } } as const;
@@ -28,6 +30,7 @@ export function InquiriesPage() {
       .filter((i) => !n || i.name.toLowerCase().includes(n) || i.reason.toLowerCase().includes(n) || (i.phone ?? '').includes(n))
       .sort((a, b) => b.receivedAt.localeCompare(a.receivedAt));
   }, [s.inquiries, status, q]);
+  const cap = useCapped(rows, 25, `${status}|${q}`);
   const count = (st: Inquiry['status']) => s.inquiries.filter((i) => i.status === st).length;
 
   return (
@@ -59,25 +62,28 @@ export function InquiriesPage() {
       </div>
       <LoadGate phase={phase} retry={retry} label="inquiries">
         {rows.length ? (
-          <ul role="list" aria-label="Inquiries" className="divide-y divide-line border-y border-line">
-            {rows.map((i) => (
-              <li key={i.id}>
-                <Link to={`/inquiries/${i.id}`} className="grid min-h-14 grid-cols-[1fr_auto] items-center gap-x-4 px-1 py-2.5 hover:bg-elevated">
-                  <span className="min-w-0">
-                    <span className="block text-sm font-medium text-ink">
-                      {i.name} <span className="font-normal text-muted">· {SOURCE_LABEL[i.source]}</span>
+          <>
+            <ul role="list" aria-label="Inquiries" className="divide-y divide-line border-y border-line">
+              {cap.visible.map((i) => (
+                <li key={i.id}>
+                  <Link to={`/inquiries/${i.id}`} className="grid min-h-14 grid-cols-[1fr_auto] items-center gap-x-4 px-1 py-2.5 hover:bg-elevated">
+                    <span className="min-w-0">
+                      <span className="block text-sm font-medium text-ink">
+                        {i.name} <span className="font-normal text-muted">· {SOURCE_LABEL[i.source]}</span>
+                      </span>
+                      <span className="block truncate text-xs text-muted">{i.reason}</span>
                     </span>
-                    <span className="block truncate text-xs text-muted">{i.reason}</span>
-                  </span>
-                  <span className="flex items-center gap-3">
-                    <span className="hidden font-mono text-xs text-muted tabular sm:inline">{fmtDateTime.format(new Date(i.receivedAt))}</span>
-                    <Status tone={INQ_STATUS[i.status].tone}>{INQ_STATUS[i.status].label}</Status>
-                    <Icon name="chevronRight" size={16} className="text-muted" />
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+                    <span className="flex items-center gap-3">
+                      <span className="hidden font-mono text-xs text-muted tabular sm:inline">{fmtDateTime.format(new Date(i.receivedAt))}</span>
+                      <Status tone={INQ_STATUS[i.status].tone}>{INQ_STATUS[i.status].label}</Status>
+                      <Icon name="chevronRight" size={16} className="text-muted" />
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <ShowMore cap={cap} noun="inquiries" />
+          </>
         ) : (
           <EmptyState icon="inbox" title={status === 'new' && !q ? 'All caught up' : 'No inquiries match'} body={status === 'new' && !q ? 'New web-form and phone inquiries land here for review.' : 'Try another filter or search.'} />
         )}
@@ -96,7 +102,7 @@ function AddInquiry({ open, onClose }: { open: boolean; onClose: () => void }) {
   const e = { ...validatePerson(d), reason: d.reason.trim() ? undefined : 'Say what they asked for.' };
   const save = async () => {
     setTried(true);
-    if (e.name || e.phone || e.email || e.reason) return;
+    if (e.name || e.phone || e.email || e.reason) return focusFirstInvalid();
     const r = await write.run(() => addInquiry({ name: d.name.trim(), phone: d.phone.trim() || undefined, email: d.email.trim() || undefined, source: d.source, reason: d.reason.trim() }, actor.name), {
       success: `Inquiry from ${d.name.trim()} added`,
     });

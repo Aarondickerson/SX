@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
-import { Button, EmptyState, Page, PermissionNote } from '@px/design-system';
+import { Button, EmptyState, PermissionNote } from '@px/design-system';
 import { BusinessShell } from './shell/BusinessShell';
 import type { ModuleKey } from './config/nav';
 import { canSee } from './config/roles';
@@ -20,16 +20,17 @@ import { BrandingPage } from './pages/admin/Branding';
 import { WorkspaceSettingsPage } from './pages/admin/WorkspaceSettings';
 import { RolesPage } from './pages/admin/Roles';
 import { PrototypeDataPage } from './pages/PrototypeData';
+import { ReadingPage } from './components/Page';
 
 /** Direct links to a page the role can't use explain why instead of rendering it. */
 function Guarded({ module, children }: { module: ModuleKey; children: ReactNode }) {
   const role = useRole();
   if (!canSee(role, module))
     return (
-      <Page width="reading">
+      <ReadingPage>
         <h1 className="text-title text-ink">Not available for {role.label}</h1>
         <PermissionNote role={role.label} what="This page" />
-      </Page>
+      </ReadingPage>
     );
   return <>{children}</>;
 }
@@ -64,9 +65,9 @@ export function App() {
         <Route
           path="*"
           element={
-            <Page width="reading">
+            <ReadingPage>
               <EmptyState icon="search" title="Page not found" body="That address doesn't match a page in this prototype." action={<Button onClick={() => history.back()}>Go back</Button>} />
-            </Page>
+            </ReadingPage>
           }
         />
       </Routes>

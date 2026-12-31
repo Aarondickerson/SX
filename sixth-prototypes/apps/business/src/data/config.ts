@@ -64,21 +64,68 @@ export const ACCENT_PRESETS: Record<Exclude<AccentPreset, 'custom'>, { label: st
 
 const mix = (a: Rgb, b: Rgb, t: number): Rgb => [0, 1, 2].map((i) => Math.round(a[i] + (b[i] - a[i]) * t)) as Rgb;
 
+const DARK_SURFACES = { background: '#121214', card: '#1C1C1F', 'raised surface': '#242428' } as const;
+/** How far the dark-theme text colour may be lightened before the brand hue is lost. */
+const MAX_LIGHTEN = 0.5;
+
+export interface AccentThemeCheck {
+  ok: boolean;
+  /** One plain sentence: what was measured, and why it fails if it does. */
+  detail: string;
+}
+
+export type CustomAccentResult =
+  | { ok: true; light: AccentSet; dark: AccentSet; checks: { light: AccentThemeCheck; dark: AccentThemeCheck } }
+  | { ok: false; problems: string[]; checks?: { light: AccentThemeCheck; dark: AccentThemeCheck } };
+
 /**
  * Builds light and dark accent sets from one custom colour, or explains why it
- * can't be used. The dark text colour is lightened until it reads on the dark
- * background; the solid fill keeps the original hue.
+ * can't be used. Both themes are checked: in light the colour itself must read
+ * as text and carry white labels; in dark it is lightened (at most halfway to
+ * white, so it keeps its hue) until it reads as text on every dark surface,
+ * raised ones included. Near-grey colours are refused in both, because links
+ * and selected items would look like body text.
  */
-export function customAccent(hex: string): { ok: true; light: AccentSet; dark: AccentSet } | { ok: false; problems: string[] } {
+export function customAccent(hex: string): CustomAccentResult {
   const rgb = hexToRgb(hex);
   if (!rgb) return { ok: false, problems: ['Enter a colour as a hex value, for example #0F766E.'] };
-  const check = checkAccent(hex, 'light');
-  if (!check.ok) return { ok: false, problems: check.problems };
   const norm = rgbToHex(rgb);
+
+  const light = checkAccent(norm, 'light');
+  const lightCheck: AccentThemeCheck = light.ok
+    ? { ok: true, detail: `Passes: text ${Math.min(light.onSurface, light.onBg)}:1, white label ${light.onSolid}:1.` }
+    : { ok: false, detail: light.problems.join(' ') };
+
   let darkText = rgb;
-  for (let t = 0; t <= 1 && contrastRatio(darkText, '#121214') < 4.5; t += 0.05) darkText = mix(rgb, [255, 255, 255], t);
+  let t = 0;
+  const worst = (c: Rgb) => Math.min(...Object.values(DARK_SURFACES).map((bg) => contrastRatio(c, bg)));
+  while (worst(darkText) < 4.5 && t < MAX_LIGHTEN) {
+    t = Math.min(MAX_LIGHTEN, t + 0.05);
+    darkText = mix(rgb, [255, 255, 255], t);
+  }
+  const darkRatio = worst(darkText);
+  const darkSolid = contrastRatio('#FFFFFF', norm);
+  const darkProblems: string[] = [];
+  if (darkRatio < 4.5) {
+    const where = Object.entries(DARK_SURFACES).find(([, bg]) => contrastRatio(darkText, bg) === darkRatio)?.[0] ?? 'background';
+    darkProblems.push(`In dark mode it reads ${darkRatio}:1 as text on the ${where}, even lightened as far as the colour allows; it needs 4.5:1. Pick a brighter colour.`);
+  }
+  if (darkSolid < 4.5) darkProblems.push(`In dark mode white labels on it read ${darkSolid}:1; buttons need 4.5:1.`);
+  const darkCheck: AccentThemeCheck = darkProblems.length
+    ? { ok: false, detail: darkProblems.join(' ') }
+    : { ok: true, detail: `Passes: text ${darkRatio}:1 on the darkest-to-lightest surfaces, white label ${darkSolid}:1.` };
+
+  const chroma = Math.max(...rgb) - Math.min(...rgb);
+  const grey = chroma < 40 ? 'It is almost grey, so links and selected items would look like plain text in both themes.' : null;
+
+  const checks = { light: lightCheck, dark: darkCheck };
+  if (!lightCheck.ok || !darkCheck.ok || grey) {
+    const problems = [!lightCheck.ok && `In light mode: ${lightCheck.detail}`, !darkCheck.ok && darkCheck.detail, grey].filter(Boolean) as string[];
+    return { ok: false, problems, checks };
+  }
   return {
     ok: true,
+    checks,
     light: { accent: norm, solid: norm, hover: rgbToHex(mix(rgb, [0, 0, 0], 0.18)), subtle: rgbToHex(mix(rgb, [255, 255, 255], 0.9)) },
     dark: { accent: rgbToHex(darkText), solid: norm, hover: rgbToHex(mix(rgb, [0, 0, 0], 0.18)), subtle: rgbToHex(mix(rgb, [18, 18, 20], 0.78)) },
   };

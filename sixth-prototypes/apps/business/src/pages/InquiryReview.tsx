@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Button, Checkbox, cn, EmptyState, Field, Icon, Modal, Page, PermissionNote, Select, SimulatedTag, Status, TaskList, WriteStatus } from '@px/design-system';
+import { Button, Checkbox, cn, PageHeader, Field, Icon, Modal, PermissionNote, Select, SimulatedTag, Status, TaskList, WriteStatus } from '@px/design-system';
 import { useBusiness, useConfig } from '../data/store';
 import { associateInquiry, closeInquiry, createFromInquiry, reopenInquiry, unlinkInquiry } from '../domain/actions';
 import { DUPLICATE_GATE, identify, needsConfirmation, type PossibleMatch } from '../domain/identify';
@@ -8,7 +8,7 @@ import { useActor, useCan, useRole } from '../hooks/access';
 import { useLoad, useWrite } from '../hooks/io';
 import { useToggleTask } from '../hooks/useToggleTask';
 import { useShell, useSixthContext } from '../shell/BusinessShell';
-import { LoadGate, fmtDateTime } from '../components/Page';
+import { LoadGate, fmtDateTime, ReadingPage } from '../components/Page';
 import { TaskForm } from '../components/TaskForm';
 import { VisitForm } from '../components/VisitForm';
 import { byDue, toTaskItem } from '../components/taskItems';
@@ -30,7 +30,7 @@ function Step({ n, title, done, children, id }: { n: number; title: string; done
         {done ? <Icon name="check" size={15} /> : n}
       </span>
       <div className="min-w-0">
-        <h2 id={id} tabIndex={-1} className="text-[17px] font-semibold text-ink">
+        <h2 id={id} tabIndex={-1} className="text-h3 text-ink">
           {title}
           {done && <span className="sr-only"> (done)</span>}
         </h2>
@@ -71,9 +71,9 @@ export function InquiryReviewPage() {
 
   if (!inq)
     return (
-      <Page width="reading">
-        <EmptyState icon="search" title="This inquiry isn't on file" body="It may have been reset with the prototype data." action={<Button onClick={() => navigate('/inquiries')}>Back to Inquiries</Button>} />
-      </Page>
+      <ReadingPage>
+        <PageHeader title="This inquiry isn't on file" description="It may have been reset with the prototype data." actions={<Button onClick={() => navigate('/inquiries')}>Back to Inquiries</Button>} />
+      </ReadingPage>
     );
 
   const person = s.customers.find((c) => c.id === inq.customerId);
@@ -82,7 +82,7 @@ export function InquiryReviewPage() {
   const closed = inq.status === 'closed';
 
   return (
-    <Page width="reading">
+    <ReadingPage>
       <nav aria-label="Breadcrumb" className="text-sm">
         <Link to="/inquiries" className="inline-flex min-h-control-sm items-center gap-1 text-ink-strong underline-offset-2 hover:underline">
           <Icon name="chevronLeft" size={16} />
@@ -90,32 +90,31 @@ export function InquiryReviewPage() {
         </Link>
       </nav>
       <LoadGate phase={phase} retry={retry} label="this inquiry">
-        <header className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <div className="eyebrow mb-1">
-              {SOURCE_LABEL[inq.source]} inquiry · {fmtDateTime.format(new Date(inq.receivedAt))}
-            </div>
-            <h1 className="text-title text-ink">{inq.name}</h1>
-            <p className="mt-1 text-body text-ink">“{inq.reason}”</p>
-            <p className="mt-1 flex flex-wrap gap-x-4 text-sm text-ink-strong">
+        <PageHeader
+          eyebrow={`${SOURCE_LABEL[inq.source]} inquiry · ${fmtDateTime.format(new Date(inq.receivedAt))}`}
+          title={inq.name}
+          description={`“${inq.reason}”`}
+          meta={
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-strong">
+              <Status tone={INQ_STATUS[inq.status].tone}>{INQ_STATUS[inq.status].label}</Status>
               {inq.phone && <span className="font-mono tabular">{inq.phone}</span>}
-              {inq.email && <span>{inq.email}</span>}
-            </p>
-          </div>
-          <div className="flex flex-col items-end gap-2">
-            <Status tone={INQ_STATUS[inq.status].tone}>{INQ_STATUS[inq.status].label}</Status>
-            {sixthEnabled && !closed && (
+              {inq.email && <span className="break-all">{inq.email}</span>}
+            </div>
+          }
+          actions={
+            sixthEnabled &&
+            !closed && (
               <Button size="sm" icon="sparkle" onClick={() => askSixth('Follow up tomorrow')}>
                 Ask Sixth
               </Button>
-            )}
-          </div>
-        </header>
+            )
+          }
+        />
 
         {!canReview && <PermissionNote role={role.label} what="Reviewing inquiries" />}
 
         {closed ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-input border border-line bg-surface px-4 py-3 text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-surface p-card text-sm">
             <span>Closed: {inq.closedReason}</span>
             {canReview && (
               <Button size="sm" onClick={() => void write.run(() => reopenInquiry(inq.id, actor.name), { success: 'Inquiry reopened for review' })}>
@@ -127,7 +126,7 @@ export function InquiryReviewPage() {
           <div className="flex flex-col gap-8">
             <Step n={1} id="step-who" title={`Who is this? Identify the ${term}`} done={!!person}>
               {person ? (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-input border border-line bg-surface px-4 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-surface p-card">
                   <span className="inline-flex items-center gap-2 text-sm">
                     <Icon name="link" size={16} className="text-accent" />
                     <span>
@@ -152,7 +151,7 @@ export function InquiryReviewPage() {
                       {matches.map((m) => {
                         const st = strength(m);
                         return (
-                          <li key={m.customer.id} className="flex flex-wrap items-center justify-between gap-3 rounded-input border border-line bg-surface px-4 py-3">
+                          <li key={m.customer.id} className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-surface p-card">
                             <div className="min-w-0">
                               <div className="flex flex-wrap items-center gap-x-3">
                                 <Link to={`/customers/${m.customer.id}`} className="inline-flex min-h-control-sm items-center text-sm font-medium text-ink underline-offset-2 hover:underline">
@@ -182,7 +181,7 @@ export function InquiryReviewPage() {
                       })}
                     </ul>
                   ) : (
-                    <p className="rounded-input border border-line bg-surface px-4 py-3 text-sm text-ink-strong">No one on file matches this phone, email or name.</p>
+                    <p className="rounded-card border border-line bg-surface p-card text-sm text-ink-strong">No one on file matches this phone, email or name.</p>
                   )}
                   {canReview && (
                     <div className="flex flex-col gap-2">
@@ -298,6 +297,6 @@ export function InquiryReviewPage() {
           )}
         </Field>
       </Modal>
-    </Page>
+    </ReadingPage>
   );
 }

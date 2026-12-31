@@ -72,14 +72,14 @@ test.describe('Sixth in Business', () => {
     await expect(page).toHaveURL(/\/schedule$/);
     await expect(page.getByText('Offline. Showing the last sync')).toBeVisible();
 
-    await navTo(page, 'Admin', 'Prototype data');
+    await navTo(page, 'Prototype data');
     await page.getByRole('switch', { name: 'Sixth outage' }).click();
     await askSixth(page, 'Follow up with Dana tomorrow');
     await expect(dock(page).getByRole('alert')).toContainText('Sixth is unavailable right now');
     await expect(dock(page).getByRole('alert')).toContainText('Sixth offline');
 
     // Today keeps its computed counts but drops Sixth's voice while it is offline.
-    await navTo(page, 'Work', 'Today');
+    await navTo(page, 'Today');
     await expect(page.getByRole('region', { name: 'Summary' })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Sixth briefing' })).toHaveCount(0);
   });

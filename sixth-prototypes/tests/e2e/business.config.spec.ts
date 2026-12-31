@@ -14,20 +14,20 @@ test.describe('Configuration: preview before commit', () => {
     // Drafting alone changes nothing.
     expect(await markBg(page)).toBe('rgb(29, 78, 216)');
 
-    await navTo(page, 'Admin', 'Configuration');
+    await navTo(page, 'Configuration');
     await page.getByRole('switch', { name: 'Basic reports' }).click();
     const pending = page.getByRole('list', { name: 'Pending changes' });
     await expect(pending).toContainText('Accent colour: Sixth blue (default) → Lagoon teal');
     await expect(pending).toContainText('Basic reports module: on → off');
-    await expect(rail(page).getByRole('link', { name: 'Analytics' })).toBeVisible();
+    await expect(rail(page).getByRole('link', { name: 'Basic reports' })).toBeVisible();
 
     await page.getByRole('button', { name: 'Preview' }).click();
     await expect(page.getByRole('region', { name: 'Configuration preview' })).toContainText('Nothing is saved until you commit');
-    await expect(rail(page).getByRole('link', { name: 'Analytics' })).toHaveCount(0);
+    await expect(rail(page).getByRole('link', { name: 'Basic reports' })).toHaveCount(0);
     expect(await markBg(page)).toBe('rgb(15, 118, 110)');
 
     await page.getByRole('button', { name: 'Exit preview' }).first().click();
-    await expect(rail(page).getByRole('link', { name: 'Analytics' })).toBeVisible();
+    await expect(rail(page).getByRole('link', { name: 'Basic reports' })).toBeVisible();
     expect(await markBg(page)).toBe('rgb(29, 78, 216)');
 
     await page.getByRole('button', { name: 'Commit', exact: true }).click();
@@ -35,12 +35,12 @@ test.describe('Configuration: preview before commit', () => {
     await confirm.getByRole('button', { name: 'Commit changes' }).click();
     await expect(page.getByRole('heading', { name: 'No pending changes' })).toBeVisible();
     await expect(page.getByText('Version 2')).toBeVisible();
-    await expect(rail(page).getByRole('link', { name: 'Analytics' })).toHaveCount(0);
+    await expect(rail(page).getByRole('link', { name: 'Basic reports' })).toHaveCount(0);
     expect(await markBg(page)).toBe('rgb(15, 118, 110)');
     expect(await sixthColour(page)).toBe('rgb(29, 78, 216)');
 
     await page.reload();
-    await expect(rail(page).getByRole('link', { name: 'Analytics' })).toHaveCount(0);
+    await expect(rail(page).getByRole('link', { name: 'Basic reports' })).toHaveCount(0);
     await page.goto('/reports');
     await expect(page.getByRole('note')).toContainText('turned off for this workspace');
 
@@ -48,7 +48,7 @@ test.describe('Configuration: preview before commit', () => {
     await page.getByRole('button', { name: 'Restore' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Restore version' }).click();
     await expect(page.getByText('Version 3')).toBeVisible();
-    await expect(rail(page).getByRole('link', { name: 'Analytics' })).toBeVisible();
+    await expect(rail(page).getByRole('link', { name: 'Basic reports' })).toBeVisible();
     expect(await markBg(page)).toBe('rgb(29, 78, 216)');
   });
 

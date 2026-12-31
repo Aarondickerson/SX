@@ -58,7 +58,7 @@ test.describe('Records, persistence and recovery', () => {
     await page.reload();
     await expect(page.getByRole('list', { name: 'Tasks' })).toContainText('Order more fluoride varnish');
 
-    await navTo(page, 'Admin', 'Prototype data');
+    await navTo(page, 'Prototype data');
     await page.getByRole('button', { name: 'Reset to seed data' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Reset data' }).click();
     await page.goto('/tasks');
@@ -69,7 +69,7 @@ test.describe('Records, persistence and recovery', () => {
     await page.goto('/admin/data');
     await page.getByLabel('Page to fail').selectOption('today');
     await page.getByRole('button', { name: 'Fail the next Today load' }).click();
-    await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Work' }).click();
+    await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Today' }).click();
     await expect(page.getByRole('alert').filter({ hasText: "Couldn't load Today" })).toBeVisible();
     await page.getByRole('button', { name: 'Try again' }).click();
     await expect(page.getByRole('list', { name: 'Work queue' })).toBeVisible();
@@ -78,7 +78,7 @@ test.describe('Records, persistence and recovery', () => {
   test('a failed save changes nothing and retry succeeds', async ({ page }) => {
     await page.goto('/admin/data');
     await page.getByRole('button', { name: 'Fail the next save' }).click();
-    await navTo(page, 'Work', 'Today');
+    await navTo(page, 'Today');
     const queue = page.getByRole('list', { name: 'Work queue' });
     const box = queue.getByRole('checkbox', { name: /Priya Shah — Insurance follow-up/ });
     await box.click();
@@ -91,7 +91,7 @@ test.describe('Records, persistence and recovery', () => {
   test('a practice-system failure on an appointment request can be retried', async ({ page }) => {
     await page.goto('/admin/data');
     await page.getByRole('button', { name: 'Fail the next practice-system call' }).click();
-    await navTo(page, 'Operations', 'Schedule');
+    await navTo(page, 'Schedule');
     await page.getByRole('button', { name: 'Request appointment' }).click();
     const form = page.getByRole('dialog', { name: 'Request appointment' });
     await form.getByLabel(/^Patient/).selectOption({ label: 'Dana Lowe' });

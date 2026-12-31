@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Field, IllustrativePrice, Input, Page, PageHeader, SixthAttribution, Toggle } from '@px/design-system';
+import { Field, IllustrativePrice, Input, PageHeader, SixthAttribution, Toggle } from '@px/design-system';
 import type { UsageEvent } from '@px/intelligence-adapter';
 import { businessIntelligence } from '../../config/intelligence';
 import { editDraft } from '../../domain/actions';
 import { useCan } from '../../hooks/access';
-import { fmtDateTime } from '../../components/Page';
+import { fmtDateTime, ReadingPage } from '../../components/Page';
 import { PendingChanges, capLabel } from '../../components/PendingChanges';
 import { useEditing } from './Configuration';
 
@@ -22,12 +22,12 @@ export function WorkspaceSettingsPage() {
   const shortOk = /^[A-Za-z0-9]{1,4}$/.test(cfg.brand.short);
 
   return (
-    <Page width="reading">
+    <ReadingPage>
       <PageHeader title="Workspace settings" description="Name, location and notifications for this workspace." />
       <PendingChanges />
 
       <fieldset disabled={!canEdit} className="flex flex-col gap-4">
-        <legend className="mb-2 text-[17px] font-semibold text-ink">Identity</legend>
+        <legend className="mb-2 text-h3 text-ink">Identity</legend>
         <Field label="Workspace name" error={cfg.brand.name.trim() ? undefined : 'A workspace needs a name.'}>
           {(p) => <Input {...p} value={cfg.brand.name} onChange={(e) => editDraft((c) => ({ ...c, brand: { ...c.brand, name: e.target.value } }))} />}
         </Field>
@@ -48,7 +48,7 @@ export function WorkspaceSettingsPage() {
       </fieldset>
 
       <section aria-labelledby="wl" className="flex flex-col gap-2 text-sm">
-        <h2 id="wl" className="text-[17px] font-semibold text-ink">
+        <h2 id="wl" className="text-h3 text-ink">
           White-label disclosure
         </h2>
         <p className="text-ink-strong">
@@ -58,7 +58,7 @@ export function WorkspaceSettingsPage() {
       </section>
 
       <section aria-labelledby="use" className="flex flex-col gap-2">
-        <h2 id="use" className="text-[17px] font-semibold text-ink">
+        <h2 id="use" className="text-h3 text-ink">
           Sixth usage this session
         </h2>
         <p className="text-sm text-muted">
@@ -79,6 +79,6 @@ export function WorkspaceSettingsPage() {
           <p className="text-sm text-muted">No confirmed Sixth actions yet. Proposals that are not confirmed are not counted.</p>
         )}
       </section>
-    </Page>
+    </ReadingPage>
   );
 }
