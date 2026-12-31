@@ -343,8 +343,10 @@ export function Components() {
           <Field label="Notes">{(p) => <Input {...p} />}</Field>
         </Modal>
         <Drawer open={drawer} onClose={() => setDrawer(false)} title="Visit details" footer={<Button onClick={() => setDrawer(false)}>Done</Button>}>
-          <p className="text-body text-ink-strong">Boiler service at Oak Lane, 9:00–10:00. Escape or the scrim closes the drawer and returns focus to the button that opened it.</p>
-          <Field label="Notes">{(p) => <Input {...p} />}</Field>
+          <div className="flex flex-col gap-component">
+            <p className="text-body text-ink-strong">Boiler service at Oak Lane, 9:00–10:00. Escape or the scrim closes the drawer and returns focus to the button that opened it.</p>
+            <Field label="Notes">{(p) => <Input {...p} />}</Field>
+          </div>
         </Drawer>
         <ConfirmDialog open={confirm} title="Delete Oak Lane?" description="Their jobs and invoices stay; the customer record goes." confirmLabel="Delete customer" tone="danger" onConfirm={() => setConfirm(false)} onCancel={() => setConfirm(false)} />
       </Section>
