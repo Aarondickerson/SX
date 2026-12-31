@@ -106,6 +106,34 @@ describe('validateComposition', () => {
     );
   });
 
+  it('checks each component minimum on every tier, not only the 12-column one', () => {
+    const board = (span: unknown) => ({ ...valid(), sections: [{ id: 's', title: 'Pipeline', blocks: [{ id: 'b', component: 'board', span, props: { title: 'Jobs', dataset: 'open-tasks' } }] }] });
+    expect(codes(board({ sm: 1, md: 1 }))).toEqual(['invalid_value@$.sections[0].blocks[0].span.sm', 'invalid_value@$.sections[0].blocks[0].span.md']);
+    expect(codes(board({ lg: 8 }))).toEqual([]);
+    expect(codes(board({ lg: 8, md: 5 }))).toEqual(['invalid_value@$.sections[0].blocks[0].span.md']);
+    const r = validateComposition(board({ sm: 1, md: 1 }), registry);
+    expect(!r.ok && r.errors[0].message).toMatch(/Board needs at least 4 of 4 columns on small screens; this gives it 1/);
+  });
+
+  it('rejects titles that are blank, invisible or direction-overridden', () => {
+    const titled = (title: string) => ({ ...valid(), title });
+    expect(codes(titled('   '))).toEqual(['missing_value@$.title']);
+    expect(codes(titled('\u200B\u200D\uFEFF'))).toEqual(['missing_value@$.title']);
+    expect(codes(titled('Invoices \u202Efdp.exe'))).toEqual(['forbidden_override:security@$.title']);
+    expect(codes(titled('Isolated \u2067text\u2069'))).toEqual(['forbidden_override:security@$.title']);
+    const c = valid();
+    c.sections[0].blocks[1].props = { title: '\u00A0 ', dataset: 'open-tasks', limit: 5 };
+    expect(codes(c)).toEqual(['missing_value@$.sections[0].blocks[1].props.title']);
+  });
+
+  it('treats a bare "<" in prose as text and real tags as markup', () => {
+    expect(codes({ ...valid(), title: 'Jobs x <b and a < b' })).toEqual([]);
+    expect(codes({ ...valid(), title: 'Margin <5%' })).toEqual([]);
+    expect(codes({ ...valid(), title: '<img src=x onerror=alert(1)>' })).toEqual(['forbidden_override:styling@$.title']);
+    expect(codes({ ...valid(), title: 'Hi <!-- x' })).toEqual(['forbidden_override:styling@$.title']);
+    expect(codes({ ...valid(), title: 'a </b> b' })).toEqual(['forbidden_override:styling@$.title']);
+  });
+
   it('rejects markup, unknown fields, duplicate ids, bad density and limits', () => {
     const c = valid() as Record<string, unknown> & ReturnType<typeof valid>;
     c.title = '<b>Hub</b>';

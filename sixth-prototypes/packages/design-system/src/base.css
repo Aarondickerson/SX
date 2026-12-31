@@ -25,7 +25,7 @@
 
   .eyebrow {
     font-family: 'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace;
-    font-size: 10.5px;
+    font-size: var(--type-micro);
     letter-spacing: 0.16em;
     text-transform: uppercase;
     color: rgb(var(--eyebrow));
@@ -183,3 +183,40 @@
     display: none;
   }
 }
+
+/* WCAG 1.4.10: a long unbroken string (an email, a reference, a URL) wraps inside its
+   box at every width instead of widening the page. Cards and list rows in any region
+   inherit it; tables, code and preformatted text keep their own wrapping. */
+main,
+aside,
+[role='dialog'],
+[data-anchor='section'],
+[data-tone] {
+  overflow-wrap: anywhere;
+}
+table,
+pre,
+code,
+kbd {
+  overflow-wrap: normal;
+}
+
+/* PageHeader lays out by the width its column gives it, not the viewport: actions sit
+   beside the title only when there is room, and wrap below it otherwise. */
+.sx-page-header {
+  container-type: inline-size;
+}
+.sx-page-header-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+@container (min-width: 40rem) {
+  .sx-page-header-row {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--gap-component);
+  }
+}
+

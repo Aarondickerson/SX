@@ -8,6 +8,7 @@ import {
   ConfirmDialog,
   DataTable,
   DeferredNote,
+  Drawer,
   EmptyState,
   ErrorState,
   Field,
@@ -18,6 +19,7 @@ import {
   Input,
   LoadingRows,
   Modal,
+  MonthGrid,
   NotificationsButton,
   Page,
   PageHeader,
@@ -34,10 +36,12 @@ import {
   Toolbar,
   ViewSwitcher,
   WriteStatus,
+  type AgendaEntry,
   type NotificationItem,
   type TaskItem,
 } from '@px/design-system';
-import { FailureCard, ProposalCard, type Failure, type Proposal } from '@px/intelligence-adapter';
+import { FailureCard, IntelligenceConsole, ProposalCard, type Failure, type Proposal } from '@px/intelligence-adapter';
+import { LAB_ACTOR, LAB_SUGGESTIONS, labIntelligence } from '../lab-console';
 import type { CapabilityContract } from '@px/shared-capabilities';
 
 const day = (h: number, m = 0) => {
@@ -94,6 +98,20 @@ const TASKS: TaskItem[] = [
   { id: 't2', title: 'Order radiator valves', done: false, status: { tone: 'warn', label: 'Due today' } },
   { id: 't3', title: 'Confirm Friday visit with a very long customer name that must wrap rather than overflow the card', done: true },
 ];
+
+const onDay = (offset: number, h: number) => {
+  const d = new Date();
+  d.setDate(d.getDate() + offset);
+  d.setHours(h, 0, 0, 0);
+  return d.toISOString();
+};
+const MONTH: AgendaEntry[] = [
+  { id: 'm1', title: 'Boiler service', start: onDay(0, 9), meta: 'Oak Lane' },
+  { id: 'm2', title: 'Leak check', start: onDay(0, 13), meta: 'Mill Court' },
+  { id: 'm3', title: 'Annual check', start: onDay(2, 16), meta: 'Park View' },
+  { id: 'm4', title: 'Quote visit', start: onDay(5, 10), meta: 'Harbour Rd' },
+];
+const keyOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 const NOTES: NotificationItem[] = [
   { id: 'n1', title: 'Access request: Payroll', body: 'Sam asked through Sixth. Simulated, in-app only.', read: false, createdAt: day(9, 12) },
@@ -154,6 +172,10 @@ export function Components() {
   const [notes, setNotes] = useState(NOTES);
   const [tasks, setTasks] = useState(TASKS);
   const [opened, setOpened] = useState<string | null>(null);
+  const [month, setMonth] = useState(() => new Date());
+  const [selectedDay, setSelectedDay] = useState(() => keyOf(new Date()));
+  const [drawer, setDrawer] = useState(false);
+  const dayEntries = MONTH.filter((e) => keyOf(new Date(e.start)) === selectedDay);
 
   return (
     <Page>
@@ -285,6 +307,21 @@ export function Components() {
         </Grid>
       </Section>
 
+      <Section title="Planning" description="Month grid: days with entries show a count; arrow keys move between days.">
+        <Grid>
+          <GridItem span={{ md: 5, lg: 7 }}>
+            <Card title="Month" eyebrow="MonthGrid">
+              <MonthGrid month={month} entries={MONTH} selected={selectedDay} onSelect={setSelectedDay} onMonthChange={setMonth} />
+            </Card>
+          </GridItem>
+          <GridItem span={{ md: 3, lg: 5 }}>
+            <Card title="Selected day" eyebrow="AgendaList">
+              <AgendaList label={selectedDay} entries={dayEntries} emptyText="Nothing on this day." />
+            </Card>
+          </GridItem>
+        </Grid>
+      </Section>
+
       <Section title="Dialogs">
         <Toolbar
           label="Dialogs"
@@ -296,12 +333,21 @@ export function Components() {
               <Button variant="danger" onClick={() => setConfirm(true)}>
                 Delete customer…
               </Button>
+              <Button variant="secondary" onClick={() => setDrawer(true)}>
+                Open drawer
+              </Button>
             </>
           }
         />
         <Modal open={modal} onClose={() => setModal(false)} title="Edit visit" description="Changes save when you press Save." footer={<Button onClick={() => setModal(false)}>Save</Button>}>
           <Field label="Notes">{(p) => <Input {...p} />}</Field>
         </Modal>
+        <Drawer open={drawer} onClose={() => setDrawer(false)} title="Visit details" footer={<Button onClick={() => setDrawer(false)}>Done</Button>}>
+          <div className="flex flex-col gap-component">
+            <p className="text-body text-ink-strong">Boiler service at Oak Lane, 9:00–10:00. Escape or the scrim closes the drawer and returns focus to the button that opened it.</p>
+            <Field label="Notes">{(p) => <Input {...p} />}</Field>
+          </div>
+        </Drawer>
         <ConfirmDialog open={confirm} title="Delete Oak Lane?" description="Their jobs and invoices stay; the customer record goes." confirmLabel="Delete customer" tone="danger" onConfirm={() => setConfirm(false)} onCancel={() => setConfirm(false)} />
       </Section>
 
@@ -309,8 +355,13 @@ export function Components() {
         <States />
       </Section>
 
-      <Section title="Contextual Sixth" description="The shared proposal and failure cards. Nothing runs until confirmed.">
+      <Section title="Contextual Sixth" description="The shared console, live against a synthetic adapter, and its proposal and failure cards. Nothing runs until confirmed.">
         <Grid>
+          <GridItem span={{ md: 8, lg: 12 }}>
+            <Card title="Ask Sixth" eyebrow="IntelligenceConsole · live, synthetic" tone="sixth">
+              <IntelligenceConsole adapter={labIntelligence} actor={LAB_ACTOR} context={{ label: 'Design Lab', route: '/components' }} suggestions={LAB_SUGGESTIONS} />
+            </Card>
+          </GridItem>
           <GridItem span={{ md: 4, lg: 6 }}>
             <ProposalCard proposal={PROPOSAL} phase="proposed" onConfirm={() => undefined} onCancel={() => undefined} />
           </GridItem>

@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useState, type CSSProperties, t
 import { NavLink } from 'react-router-dom';
 import { cn } from './cn';
 import { Icon, type IconName } from './icons';
+import { resolveSpan, type Span } from './span';
 
 /* ─── Density (SX-DS-01 §5) ──────────────────────────────────────────────── */
 
@@ -68,17 +69,34 @@ export function Page({ children, width = 'content', className, label }: { childr
  * inside the header so header, tabs and content share one left edge, and the
  * whole block sits one structural gap (40 px comfortable) above the content.
  */
-export function PageHeader({ title, eyebrow, description, actions, meta, tabs }: { title: ReactNode; eyebrow?: ReactNode; description?: ReactNode; actions?: ReactNode; meta?: ReactNode; tabs?: ReactNode }) {
+export function PageHeader({
+  title,
+  eyebrow,
+  description,
+  actions,
+  meta,
+  tabs,
+  titleAs: Title = 'h1',
+}: {
+  title: ReactNode;
+  eyebrow?: ReactNode;
+  description?: ReactNode;
+  actions?: ReactNode;
+  meta?: ReactNode;
+  tabs?: ReactNode;
+  /** h2 when the header sits inside a page that already has an h1 (an embedded Hub). */
+  titleAs?: 'h1' | 'h2';
+}) {
   return (
-    <header data-anchor="page-header" className="flex min-w-0 flex-col gap-component">
-      <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between md:gap-component">
+    <header data-anchor="page-header" className="sx-page-header flex min-w-0 flex-col gap-component">
+      <div className="sx-page-header-row">
         <div className="min-w-0">
           {eyebrow && <div className="eyebrow mb-2">{eyebrow}</div>}
-          <h1 className="text-title text-ink">{title}</h1>
+          <Title className="text-title text-ink">{title}</Title>
           {description && <p className="mt-2 max-w-prose text-body text-ink-strong">{description}</p>}
           {meta && <div className="mt-2 text-caption text-muted">{meta}</div>}
         </div>
-        {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
+        {actions && <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">{actions}</div>}
       </div>
       {tabs && <div data-anchor="page-tabs">{tabs}</div>}
     </header>
@@ -94,6 +112,7 @@ export function Section({
   children,
   id,
   className,
+  headingAs: Heading = 'h2',
 }: {
   title?: ReactNode;
   eyebrow?: ReactNode;
@@ -102,6 +121,7 @@ export function Section({
   children: ReactNode;
   id?: string;
   className?: string;
+  headingAs?: 'h2' | 'h3';
 }) {
   const headingId = id ? `${id}-heading` : undefined;
   return (
@@ -111,9 +131,9 @@ export function Section({
           <div className="min-w-0">
             {eyebrow && <div className="eyebrow mb-1">{eyebrow}</div>}
             {title && (
-              <h2 id={headingId} className="text-h3 text-ink">
+              <Heading id={headingId} className="text-h3 text-ink">
                 {title}
-              </h2>
+              </Heading>
             )}
             {description && <p className="mt-1 max-w-prose text-caption text-muted">{description}</p>}
           </div>
@@ -142,24 +162,7 @@ export function Toolbar({ label, start, end, className }: { label: string; start
 
 /* ─── Grid (§3): 12 desktop / 8 tablet / 4 mobile, container-aware ───────── */
 
-export interface Span {
-  /** Columns of 4 (container under 600 px). */
-  sm?: number;
-  /** Columns of 8 (600–959 px). */
-  md?: number;
-  /** Columns of 12 (960 px and wider). */
-  lg?: number;
-}
-
-const clamp = (n: number | undefined, max: number, fallback: number) => Math.max(1, Math.min(max, Math.round(n ?? fallback)));
-
-/** Resolves a span to whole columns, never wider than the tier's column count. */
-export function resolveSpan(span: Span = {}): Required<Span> {
-  const lg = clamp(span.lg, 12, 12);
-  const md = clamp(span.md, 8, Math.ceil((lg / 12) * 8));
-  const sm = clamp(span.sm, 4, 4);
-  return { sm, md, lg };
-}
+export { resolveSpan, type Span } from './span';
 
 /**
  * Responsive grid. Columns follow the grid's own width (container queries), so
@@ -213,6 +216,7 @@ export function Card({
   footer,
   children,
   tone = 'default',
+  titleAs: CardTitle = 'h3',
   label,
   className,
   as: As = 'section',
@@ -223,6 +227,7 @@ export function Card({
   footer?: ReactNode;
   children?: ReactNode;
   tone?: 'default' | 'sixth';
+  titleAs?: 'h3' | 'h4';
   label?: string;
   className?: string;
   as?: 'section' | 'article' | 'div';
@@ -237,7 +242,7 @@ export function Card({
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             {eyebrow && <div className="eyebrow mb-micro">{eyebrow}</div>}
-            {title && <h3 className="text-card-title text-ink">{title}</h3>}
+            {title && <CardTitle className="text-card-title text-ink">{title}</CardTitle>}
           </div>
           {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
         </div>

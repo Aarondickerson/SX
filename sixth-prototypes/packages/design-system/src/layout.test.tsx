@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { CollapsibleNav, DensityProvider, Grid, GridItem, PageHeader, resolveSpan, useDensity } from './layout';
 import { Tabs } from './components';
-import { validateComposition } from './composition';
+import { validateComposition, type ValidatedComposition } from './composition';
 import { HUB_COMPONENTS, HubRenderer } from './hub';
 import { useState } from 'react';
 import { ThemeProvider } from './theme';
@@ -125,8 +125,42 @@ describe('HubRenderer', () => {
         <HubRenderer composition={r.value} registry={registry} datasets={{ tasks: [{ id: '1', title: 'Call the plumber' }] }} />
       </ThemeProvider>,
     );
-    expect(screen.getByRole('heading', { level: 1, name: 'Week' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Week' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 3, name: 'Focus' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 4, name: 'Tasks' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
     expect(screen.getByText('Call the plumber')).toBeInTheDocument();
     expect(document.querySelector('[data-density="comfortable"]')).toBeTruthy();
+  });
+
+  it('revalidates at render and shows nothing from a composition that fails governance', () => {
+    const registry = { components: HUB_COMPONENTS, capabilities: [], views: ['list' as const], accents: {}, datasets: ['tasks'] };
+    const forged = {
+      version: 1,
+      id: 'h',
+      title: '   ',
+      sections: [{ id: 's', title: 'Focus', blocks: [{ id: 'b', component: 'board', span: { sm: 1, md: 1 }, props: { title: 'Secret board', dataset: 'tasks' } }] }],
+    } as unknown as ValidatedComposition;
+    render(
+      <ThemeProvider storageKey="t">
+        <HubRenderer composition={forged} registry={registry} datasets={{ tasks: [{ id: '1', title: 'Call the plumber' }] }} />
+      </ThemeProvider>,
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent("This Hub can't be shown");
+    expect(screen.queryByText('Secret board')).toBeNull();
+    expect(screen.queryByText('Call the plumber')).toBeNull();
+  });
+
+  it('uses h1 for the Hub title only when the Hub is the page', () => {
+    const registry = { components: HUB_COMPONENTS, capabilities: [], views: ['list' as const], accents: {}, datasets: [] };
+    const r = validateComposition({ version: 1, id: 'h', title: 'Week', sections: [{ id: 's', title: 'Focus', blocks: [{ id: 'n', component: 'note', props: { title: 'Hi', body: 'x' } }] }] }, registry);
+    if (!r.ok) throw new Error(JSON.stringify(r.errors));
+    render(
+      <ThemeProvider storageKey="t">
+        <HubRenderer composition={r.value} registry={registry} datasets={{}} headingLevel={1} />
+      </ThemeProvider>,
+    );
+    expect(screen.getByRole('heading', { level: 1, name: 'Week' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Focus' })).toBeInTheDocument();
   });
 });

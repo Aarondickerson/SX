@@ -202,7 +202,7 @@ export function SecondaryNav({
             >
               <span className="truncate">{it.label}</span>
               {it.deferred ? (
-                <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-muted">Later</span>
+                <span className="font-mono text-micro uppercase tracking-[0.08em] text-muted">Later</span>
               ) : it.badge !== undefined ? (
                 <span className="font-mono text-[11px] text-muted tabular">{it.badge}</span>
               ) : null}
