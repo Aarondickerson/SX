@@ -11,6 +11,7 @@ const preset: Partial<Config> = {
         surface: v('surface'),
         elevated: v('elevated'),
         line: { DEFAULT: v('line'), strong: v('line-strong') },
+        'control-border': v('control-border'),
         ink: { DEFAULT: v('ink'), strong: v('ink-strong') },
         muted: v('muted'),
         eyebrow: v('eyebrow'),

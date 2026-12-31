@@ -1,4 +1,5 @@
-import type { Density, Span } from './layout';
+import type { Density } from './layout';
+import { resolveSpan, SPAN_COLUMNS, type Span } from './span';
 import type { AccentSet, ViewKind } from './components';
 
 /**
@@ -26,7 +27,9 @@ export interface ComponentSpec {
   label: string;
   description: string;
   props: Record<string, PropSpec>;
-  /** Smallest span on the 12-column tier. */
+  /** Smallest span on each tier (columns of 4 / 8 / 12), checked after md and sm are derived as the grid derives them. */
+  minSpan?: Span;
+  /** @deprecated use `minSpan.lg` */
   minSpanLg?: number;
   /** True when the block runs a registered capability (it then needs `capability`). */
   acceptsCapability?: boolean;
@@ -122,7 +125,14 @@ export function forbiddenCategory(key: string): ForbiddenCategory | null {
 const ROOT_KEYS = new Set(['version', 'id', 'title', 'description', 'density', 'accent', 'view', 'sections']);
 const SECTION_KEYS = new Set(['id', 'title', 'blocks']);
 const BLOCK_KEYS = new Set(['id', 'component', 'span', 'props', 'capability']);
-const SPAN_KEYS: Record<keyof Span, number> = { sm: 4, md: 8, lg: 12 };
+const SPAN_KEYS: Record<keyof Span, number> = SPAN_COLUMNS;
+const TIER_NAME: Record<keyof Span, string> = { sm: 'small', md: 'medium', lg: 'large' };
+/** Bidirectional override and isolate controls: they can make text read differently from what was reviewed. */
+const BIDI_RE = /[\u202A-\u202E\u2066-\u2069]/;
+/** Whitespace and invisible characters that leave a title looking empty. */
+const INVISIBLE_RE = /[\s\u00AD\u180E\u200B-\u200F\u2060-\u2064\uFEFF]/g;
+/** A tag, comment or CDATA opener; a bare "<" in prose ("x <b", "a < b") is text. */
+const MARKUP_RE = /<\/?[a-z][^<>]*>|<!--|<!\[CDATA\[/i;
 const ID_RE = /^[a-z][a-z0-9-]*$/;
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -205,21 +215,32 @@ function validateBlock(
     err('unknown_component', `${bp}.component`, `“${String(b.component)}” is not a registered component. Sixth composes from the library; it does not create components.`);
   }
 
+  let spanOk = true;
   if (b.span !== undefined) {
-    if (!isObj(b.span)) err('invalid_shape', `${bp}.span`, 'Span must be an object of sm / md / lg columns.');
-    else {
+    if (!isObj(b.span)) {
+      spanOk = false;
+      err('invalid_shape', `${bp}.span`, 'Span must be an object of sm / md / lg columns.');
+    } else {
       for (const [k, v] of Object.entries(b.span)) {
         const max = SPAN_KEYS[k as keyof Span];
         if (!max) {
+          spanOk = false;
           const cat = forbiddenCategory(k);
           if (cat) err('forbidden_override', `${bp}.span.${k}`, `“${k}” would redefine ${cat}; spans use the sm / md / lg grid tiers only.`, cat);
           else err('unknown_field', `${bp}.span.${k}`, `Span tiers are sm, md and lg.`);
         } else if (typeof v !== 'number' || !Number.isInteger(v) || v < 1 || v > max) {
+          spanOk = false;
           err('invalid_value', `${bp}.span.${k}`, `${k} must be a whole number of columns from 1 to ${max}.`);
         }
       }
-      const lg = (b.span as Span).lg;
-      if (spec?.minSpanLg && typeof lg === 'number' && lg < spec.minSpanLg) err('invalid_value', `${bp}.span.lg`, `${spec.label} needs at least ${spec.minSpanLg} of 12 columns.`);
+    }
+  }
+  if (spec && spanOk) {
+    const min: Span = { ...spec.minSpan, lg: spec.minSpan?.lg ?? spec.minSpanLg };
+    const got = resolveSpan(b.span as Span | undefined);
+    for (const k of ['sm', 'md', 'lg'] as const) {
+      const need = min[k];
+      if (need && got[k] < need) err('invalid_value', `${bp}.span.${k}`, `${spec.label} needs at least ${need} of ${SPAN_KEYS[k]} columns on ${TIER_NAME[k]} screens; this gives it ${got[k]}.`);
     }
   }
 
@@ -257,9 +278,7 @@ function checkProp(v: unknown, ps: PropSpec, path: string, registry: Composition
   switch (ps.type) {
     case 'string':
       if (typeof v !== 'string') return err('invalid_value', path, 'Must be text.');
-      if (/<[a-z/!]/i.test(v)) return err('forbidden_override', path, 'Markup is not accepted; text only.', 'styling');
-      if (ps.max && v.length > ps.max) err('limit_exceeded', path, `At most ${ps.max} characters.`);
-      return;
+      return checkString(v, path, ps.max, !!ps.required, err);
     case 'number':
       if (typeof v !== 'number' || !Number.isFinite(v)) return err('invalid_value', path, 'Must be a number.');
       if ((ps.min !== undefined && v < ps.min) || (ps.max !== undefined && v > ps.max)) err('invalid_value', path, `Must be between ${ps.min ?? '−∞'} and ${ps.max ?? '∞'}.`);
@@ -295,8 +314,14 @@ function checkText(v: unknown, path: string, max: number, required: boolean, err
     return;
   }
   if (typeof v !== 'string') return err('invalid_value', path, 'Must be text.');
-  if (/<[a-z/!]/i.test(v)) return err('forbidden_override', path, 'Markup is not accepted; text only.', 'styling');
-  if (v.length > max) err('limit_exceeded', path, `At most ${max} characters.`);
+  checkString(v, path, max, required, err);
+}
+
+function checkString(v: string, path: string, max: number | undefined, required: boolean, err: Err) {
+  if (BIDI_RE.test(v)) return err('forbidden_override', path, 'Direction-override characters are not accepted; they can make text read differently from what was reviewed.', 'security');
+  if (v.replace(INVISIBLE_RE, '') === '') return err(required ? 'missing_value' : 'invalid_value', path, 'Must contain visible text; spaces and invisible characters alone are not a title.');
+  if (MARKUP_RE.test(v)) return err('forbidden_override', path, 'Markup is not accepted; text only.', 'styling');
+  if (max && v.length > max) err('limit_exceeded', path, `At most ${max} characters.`);
 }
 
 /** Plain-language summary of a rejection for review screens. */

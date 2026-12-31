@@ -99,7 +99,7 @@ export function AgendaList({ entries, label, onOpen, emptyText = 'Nothing schedu
           <ul role="list" className="flex flex-col">
             {list.map((e) => (
               <li key={e.id} className="flex items-baseline gap-4 border-t border-line py-2 first:border-t-0">
-                <span className="w-[68px] shrink-0 font-mono text-[12.5px] text-muted tabular">
+                <span className="w-[68px] shrink-0 font-mono text-caption text-muted tabular">
                   {e.allDay ? 'All day' : timeFmt.format(new Date(e.start))}
                 </span>
                 <div className="min-w-0 flex-1">
@@ -171,7 +171,7 @@ export function MonthGrid({
       </div>
       <div role="grid" aria-label={title} className="grid grid-cols-7 gap-px overflow-hidden rounded-input border border-line bg-line">
         {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => (
-          <div key={d} role="columnheader" className="bg-elevated py-1 text-center font-mono text-[10.5px] uppercase text-muted">
+          <div key={d} role="columnheader" className="bg-elevated py-1 text-center font-mono text-micro uppercase text-muted">
             {d}
           </div>
         ))}
@@ -194,7 +194,7 @@ export function MonthGrid({
               )}
             >
               <span className={cn('font-mono tabular', k === todayKey && 'rounded bg-accent-solid px-1 text-accent-on')}>{d.getDate()}</span>
-              {n > 0 && <span className="mt-auto text-[10.5px] text-accent">{n} item{n > 1 ? 's' : ''}</span>}
+              {n > 0 && <span className="mt-auto text-micro text-accent">{n} item{n > 1 ? 's' : ''}</span>}
             </button>
           );
         })}

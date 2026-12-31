@@ -5,11 +5,11 @@ import { runAll } from '../layout/checks';
 
 const PAGES = [
   { path: '/', name: 'foundations', height: 2300 },
-  { path: '/components', name: 'components', height: 3400 },
+  { path: '/components', name: 'components', height: 3900 },
   { path: '/density', name: 'density', height: 900 },
   { path: '/themes', name: 'themes', height: 1700 },
-  { path: '/shells', name: 'shells', height: 1300 },
-  { path: '/hubs', name: 'hubs', height: 2300 },
+  { path: '/shells', name: 'shells', height: 2800 },
+  { path: '/hubs', name: 'hubs', height: 3350 },
 ] as const;
 
 test.describe('visual regression @ 1440', () => {
@@ -114,13 +114,44 @@ test.describe('governance', () => {
   test('renders a Sixth-composed Hub from registered components and flags the rejected one', async ({ page }) => {
     await page.goto('/hubs');
     const accepted = page.getByTestId('hub-accepted');
-    await expect(accepted.getByRole('heading', { level: 1, name: 'Operations this week' })).toBeVisible();
+    await expect(accepted.getByRole('heading', { level: 2, name: 'Operations this week' })).toBeVisible();
     await expect(accepted.locator('[data-density="compact"]')).toBeVisible();
     const rejected = page.getByTestId('hub-rejected').getByRole('alert', { name: 'Composition rejected' });
     await expect(rejected).toContainText('hero-banner');
     for (const cat of ['Navigation', 'Accessibility', 'Responsive behaviour', 'Interaction pattern', 'Raw styling']) await expect(rejected).toContainText(cat);
     await page.getByRole('radio', { name: 'Personal' }).click();
-    await expect(accepted.getByRole('heading', { level: 1, name: 'Household week' })).toBeVisible();
+    await expect(accepted.getByRole('heading', { level: 2, name: 'Household week' })).toBeVisible();
+  });
+
+  test('the custom-composition input runs governance and renders only what passes', async ({ page }) => {
+    await page.goto('/hubs');
+    const out = page.getByTestId('hub-custom');
+    await expect(out.getByRole('heading', { level: 2, name: 'Jobs this week' })).toBeVisible();
+    const bad = { version: 1, id: 'x', title: '   ', sections: [{ id: 's', title: 'Pipeline', blocks: [{ id: 'b', component: 'board', span: { sm: 1, md: 1 }, props: { title: 'Jobs', dataset: 'jobs-by-stage' } }] }] };
+    await page.getByLabel('Composition JSON', { exact: true }).fill(JSON.stringify(bad));
+    await page.getByRole('button', { name: 'Check with governance' }).click();
+    const alert = out.getByRole('alert', { name: 'Composition rejected' });
+    await expect(alert).toContainText('$.title');
+    await expect(alert).toContainText('$.sections[0].blocks[0].span.sm');
+    await expect(alert).toContainText('$.sections[0].blocks[0].span.md');
+    await expect(out.locator('[data-hub]')).toHaveCount(0);
+    await page.getByLabel('Composition JSON', { exact: true }).fill('{ not json');
+    await page.getByRole('button', { name: 'Check with governance' }).click();
+    await expect(out.getByRole('alert')).toContainText('Not valid JSON');
+  });
+
+  test('the components page runs MonthGrid, Drawer and a live IntelligenceConsole', async ({ page }) => {
+    await page.goto('/components');
+    await expect(page.getByRole('grid').first()).toBeVisible();
+    await page.getByRole('button', { name: 'Open drawer' }).click();
+    const drawer = page.getByRole('dialog', { name: 'Visit details' });
+    await expect(drawer).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(drawer).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Open drawer' })).toBeFocused();
+    await page.getByLabel('What should Sixth prepare?').fill('Note: call Oak Lane back');
+    await page.getByRole('button', { name: 'Prepare' }).click();
+    await expect(page.getByText('Adds the note “call Oak Lane back”.')).toBeVisible();
   });
 
   test('blocks a personalization theme that fails contrast', async ({ page }) => {

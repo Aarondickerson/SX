@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Card, Grid, GridItem, HubRenderer, Page, PageHeader, Section, Segmented, SimulatedTag, Status, validateComposition, type CompositionError } from '@px/design-system';
+import { Button, Card, Field, Grid, GridItem, HubRenderer, Page, PageHeader, Section, Segmented, SimulatedTag, Status, Textarea, validateComposition, type CompositionError, type CompositionResult } from '@px/design-system';
 import { BUSINESS_HUB, DATASETS, PERSONAL_HUB, REGISTRY, REJECTED_HUB } from '../lab-data';
 
 const CATEGORY_LABEL: Record<string, string> = {
@@ -16,7 +16,7 @@ function Rejections({ errors }: { errors: CompositionError[] }) {
     <div role="alert" aria-label="Composition rejected" className="flex flex-col gap-micro rounded-card border border-bad bg-surface p-card">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-card-title text-ink">Rejected: Sixth cannot ship this Hub</h3>
-        <Status tone="bad">{errors.length} problems</Status>
+        <Status tone="bad">{errors.length} {errors.length === 1 ? 'problem' : 'problems'}</Status>
       </div>
       <p className="text-caption text-muted">Nothing was rendered. Each problem names the rule it broke.</p>
       <ul role="list" className="flex flex-col">
@@ -32,6 +32,84 @@ function Rejections({ errors }: { errors: CompositionError[] }) {
         ))}
       </ul>
     </div>
+  );
+}
+
+const CUSTOM_START = JSON.stringify(
+  {
+    version: 1,
+    id: 'my-hub',
+    title: 'Jobs this week',
+    sections: [{ id: 'pipeline', title: 'Pipeline', blocks: [{ id: 'jobs', component: 'board', span: { lg: 8 }, props: { title: 'Jobs', dataset: 'jobs-by-stage' } }] }],
+  },
+  null,
+  2,
+);
+
+type Checked = { kind: 'parse'; message: string } | { kind: 'result'; result: CompositionResult };
+
+function check(text: string): Checked {
+  let input: unknown;
+  try {
+    input = JSON.parse(text);
+  } catch (e) {
+    return { kind: 'parse', message: e instanceof Error ? e.message : 'Not valid JSON.' };
+  }
+  return { kind: 'result', result: validateComposition(input, REGISTRY) };
+}
+
+function CustomComposition() {
+  const [text, setText] = useState(CUSTOM_START);
+  const [checked, setChecked] = useState<Checked>(() => check(CUSTOM_START));
+  return (
+    <Grid>
+      <GridItem span={{ md: 8, lg: 5 }}>
+        <form
+          className="flex flex-col gap-component"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setChecked(check(text));
+          }}
+        >
+          <Field label="Composition JSON" hint={`Datasets: ${REGISTRY.datasets.join(', ')}. Components: ${REGISTRY.components.map((c) => c.kind).join(', ')}.`}>
+            {(p) => <Textarea {...p} rows={16} spellCheck={false} className="font-mono text-micro" value={text} onChange={(e) => setText(e.target.value)} />}
+          </Field>
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit">Check with governance</Button>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                setText(CUSTOM_START);
+                setChecked(check(CUSTOM_START));
+              }}
+            >
+              Reset
+            </Button>
+          </div>
+        </form>
+      </GridItem>
+      <GridItem span={{ md: 8, lg: 7 }}>
+        <div data-testid="hub-custom" aria-live="polite">
+          {checked.kind === 'parse' ? (
+            <div role="alert" className="rounded-card border border-bad bg-surface p-card text-caption text-ink-strong">
+              Not valid JSON: {checked.message}
+            </div>
+          ) : checked.result.ok ? (
+            <div className="flex flex-col gap-micro">
+              <span>
+                <Status tone="good">Valid: rendered below</Status>
+              </span>
+              <div className="overflow-hidden rounded-card border border-line">
+                <HubRenderer composition={checked.result.value} datasets={DATASETS} registry={REGISTRY} />
+              </div>
+            </div>
+          ) : (
+            <Rejections errors={checked.result.errors} />
+          )}
+        </div>
+      </GridItem>
+    </Grid>
   );
 }
 
@@ -61,10 +139,13 @@ export function Hubs() {
           </GridItem>
           <GridItem span={{ md: 8, lg: 5 }}>
             <Card title="What Sixth proposed" eyebrow="Composition JSON">
-              <pre className="max-h-96 overflow-auto rounded-control bg-elevated p-3 font-mono text-micro text-ink-strong">{JSON.stringify(REJECTED_HUB, null, 2)}</pre>
+              <pre tabIndex={0} aria-label="Rejected composition JSON" className="max-h-96 overflow-auto rounded-control bg-elevated p-3 font-mono text-micro text-ink-strong">{JSON.stringify(REJECTED_HUB, null, 2)}</pre>
             </Card>
           </GridItem>
         </Grid>
+      </Section>
+      <Section title="Try a composition" description="Edit the JSON and check it. The same governance runs here as on every Sixth proposal; only a composition that passes is rendered.">
+        <CustomComposition />
       </Section>
       <Section title="Registry" description="The only parts a Hub can use.">
         <Grid>

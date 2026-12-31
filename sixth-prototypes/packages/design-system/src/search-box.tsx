@@ -81,7 +81,7 @@ export function SearchBox({ query, placeholder = 'Search' }: { query: (q: string
             setOpen(false);
           }
         }}
-        className="h-control w-full rounded-full border border-line bg-surface pl-9 pr-14 text-sm text-ink placeholder:text-muted focus:outline-none focus-visible:outline-2 focus-visible:outline-accent"
+        className="h-control w-full rounded-full border border-control-border bg-surface pl-9 pr-3 text-sm sm:pr-14 text-ink placeholder:text-muted focus:outline-none focus-visible:outline-2 focus-visible:outline-accent"
       />
       <span className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 sm:block">
         <Kbd>/</Kbd>
@@ -115,7 +115,7 @@ export function SearchBox({ query, placeholder = 'Search' }: { query: (q: string
                   <span className="block truncate text-sm font-medium text-ink">{h.title}</span>
                   {h.subtitle && <span className="block truncate text-xs text-muted">{h.subtitle}</span>}
                 </span>
-                <span className="shrink-0 font-mono text-[10.5px] uppercase tracking-[0.08em] text-muted">{h.kind}</span>
+                <span className="shrink-0 font-mono text-micro uppercase tracking-[0.08em] text-muted">{h.kind}</span>
               </li>
             ))
           )}

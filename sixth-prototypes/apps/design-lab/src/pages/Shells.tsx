@@ -90,8 +90,19 @@ export function ShellPreview() {
 
 const FRAMES = [
   { w: 390, h: 844, scale: 0.5 },
+  { w: 768, h: 1024, scale: 0.4 },
+  { w: 1024, h: 768, scale: 0.4 },
   { w: 1440, h: 900, scale: 0.36 },
+  { w: 1920, h: 1080, scale: 0.27 },
 ] as const;
+
+const FRAME_NOTE: Record<number, string> = {
+  390: 'Mobile: bottom navigation; the Sixth panel opens as a bottom sheet.',
+  768: 'Tablet: side navigation starts collapsed to icons.',
+  1024: 'Small desktop: side navigation follows the toggle; with the panel docked, content gets its narrowest desktop column.',
+  1440: 'Desktop: side navigation; the Sixth panel docks on the right.',
+  1920: 'Wide desktop: the same layout with more room; content keeps its page width.',
+};
 
 export function Shells() {
   const [nav, setNav] = useState<'expanded' | 'collapsed'>('expanded');
@@ -104,7 +115,7 @@ export function Shells() {
         actions={<Segmented label="Desktop nav" value={nav} onChange={setNav} options={[{ value: 'expanded', label: 'Nav expanded' }, { value: 'collapsed', label: 'Nav collapsed' }]} />}
       />
       {FRAMES.map((f) => (
-        <Section key={f.w} title={`${f.w} px`} description={f.w < 768 ? 'Mobile: bottom navigation; the Sixth panel opens as a bottom sheet.' : 'Desktop: side navigation; the Sixth panel docks on the right.'}>
+        <Section key={f.w} title={`${f.w} px`} description={FRAME_NOTE[f.w]}>
           <div role="region" aria-label={`${f.w} px previews`} tabIndex={0} className="flex max-w-full gap-component overflow-x-auto pb-2">
             {(['closed', 'open'] as const).map((panel) => (
               <figure key={panel} className="flex shrink-0 flex-col gap-micro" data-testid={`shell-${f.w}-${panel}`}>
