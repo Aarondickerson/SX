@@ -74,7 +74,7 @@ export function TodayPage() {
       />
 
       <LoadGate phase={phase} retry={retry} label="Today" rows={5}>
-        <Card tone={briefed ? 'sixth' : 'default'} className="gap-0">
+        <Card tone={briefed ? 'sixth' : 'default'} label={briefed ? 'Sixth briefing' : 'Summary'} className="gap-0">
           <h2 id="briefing" className="sr-only">
             {briefed ? 'Sixth briefing' : 'Summary'}
           </h2>
