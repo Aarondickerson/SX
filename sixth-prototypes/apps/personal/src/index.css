@@ -1,6 +1,24 @@
 @import '../../../packages/design-system/src/tokens.css';
 @import '../../../packages/design-system/src/base.css';
 
+/* Personal brand-kit hooks; defaults match the Sixth kit. Business never loads this file. */
+:root {
+  --px-highlight: 29 78 216;
+  --px-font-heading: 'Geist', 'IBM Plex Sans', system-ui, sans-serif;
+  --px-font-body: 'Geist', 'IBM Plex Sans', system-ui, sans-serif;
+}
+[data-theme='dark'] {
+  --px-highlight: 111 168 255;
+}
+body {
+  font-family: var(--px-font-body);
+}
+h1,
+h2,
+.font-heading {
+  font-family: var(--px-font-heading);
+}
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;

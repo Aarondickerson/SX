@@ -1,20 +1,55 @@
 import { expect, test } from '@playwright/test';
 
-test.describe('Business skeleton', () => {
+test.describe('Business shell', () => {
+  test('primary navigation reaches every page with an active indicator', async ({ page }) => {
+    await page.goto('/today');
+    const nav = page.getByRole('navigation', { name: 'Primary' });
+    const visits: [string, string][] = [
+      ['Work', 'Inquiries'],
+      ['Work', 'Tasks & follow-ups'],
+      ['Operations', 'Schedule'],
+      ['Operations', 'History & activity'],
+      ['Analytics', 'Basic reports'],
+      ['Services', 'Service requests'],
+      ['Admin', 'Roles & access'],
+    ];
+    for (const [group, leaf] of visits) {
+      const link = nav.getByRole('list', { name: group }).getByRole('link', { name: leaf });
+      await link.click();
+      await expect(link).toHaveAttribute('aria-current', 'page');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(leaf);
+    }
+  });
+
+  test('global search finds people and inquiries', async ({ page }) => {
+    await page.goto('/today');
+    await page.getByRole('combobox', { name: /Search/ }).fill('rivera');
+    await page.getByRole('option', { name: /Jordan Rivera/ }).first().click();
+    await expect(page).toHaveURL(/\/customers\/cus_jordan$/);
+  });
+
   test('loads the shell with rail, written navigation and Today', async ({ page }) => {
     await page.goto('/');
     await expect(page).toHaveURL(/\/today$/);
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Maria');
-    const rail = page.getByRole('navigation', { name: 'Primary' });
-    await expect(rail.getByRole('link', { name: 'Work' })).toHaveAttribute('aria-current', 'page');
-    await expect(page.getByRole('navigation', { name: 'Work sections' }).getByRole('link', { name: 'Patients' })).toBeVisible();
+    const nav = page.getByRole('navigation', { name: 'Primary' });
+    await expect(nav.getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page');
+    await expect(nav.getByRole('link', { name: 'Patients' })).toBeVisible();
     await expect(page.getByRole('complementary', { name: 'Sixth' })).toBeVisible();
   });
 
-  test('rail tooltip appears on keyboard focus', async ({ page }) => {
+  test('the user can collapse the nav to icons, and it stays collapsed', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/today');
-    await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Analytics' }).focus();
-    await expect(page.getByRole('tooltip')).toHaveText('Analytics');
+    const nav = page.getByRole('navigation', { name: 'Primary' });
+    await nav.getByRole('button', { name: 'Collapse navigation' }).click();
+    await expect(page.locator('[data-nav]')).toHaveAttribute('data-nav', 'collapsed');
+    await expect(nav.getByRole('link', { name: 'Inquiries' })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Work pages' }).getByRole('link', { name: 'Inquiries' })).toBeVisible();
+    await page.reload();
+    await expect(page.locator('[data-nav]')).toHaveAttribute('data-nav', 'collapsed');
+    await nav.getByRole('button', { name: 'Expand navigation' }).click();
+    await expect(page.locator('[data-nav]')).toHaveAttribute('data-nav', 'expanded');
   });
 
   test('theme toggle switches tokens and persists across reload', async ({ page }) => {
@@ -30,10 +65,11 @@ test.describe('Business skeleton', () => {
 
   test('completing a task persists, and reset restores the seed', async ({ page }) => {
     await page.goto('/today');
-    const box = page.getByRole('checkbox', { name: /Mark "Priya Shah — insurance follow-up" done/ });
-    await box.check();
+    const box = page.getByRole('checkbox', { name: /Mark "Priya Shah — Insurance follow-up" done/ });
+    await box.click();
+    await expect(page.getByRole('checkbox', { name: /Mark "Priya Shah — Insurance follow-up" not done/ })).toBeChecked();
     await page.reload();
-    await expect(page.getByRole('checkbox', { name: /Priya Shah — insurance follow-up/ })).toBeChecked();
+    await expect(page.getByRole('checkbox', { name: /Priya Shah — Insurance follow-up/ })).toBeChecked();
 
     await page.goto('/admin/data');
     await page.getByRole('button', { name: 'Reset to seed data' }).click();
@@ -41,15 +77,23 @@ test.describe('Business skeleton', () => {
     await expect(dialog).toContainText('Personal prototype data is not affected');
     await dialog.getByRole('button', { name: 'Reset data' }).click();
     await page.goto('/today');
-    await expect(page.getByRole('checkbox', { name: /Mark "Priya Shah — insurance follow-up" done/ })).not.toBeChecked();
+    await expect(page.getByRole('checkbox', { name: /Mark "Priya Shah — Insurance follow-up" done/ })).not.toBeChecked();
   });
 
-  test('role gating hides Admin for front office', async ({ page }) => {
+  test('role gating hides Admin and Analytics for front office; clinicians cannot request visits', async ({ page }) => {
     await page.goto('/today');
+    const nav = page.getByRole('navigation', { name: 'Primary' });
+    await expect(nav.getByRole('list', { name: 'Admin' })).toBeVisible();
     await page.getByLabel('Viewing as role').selectOption('front_office');
-    await expect(page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Admin' })).toHaveCount(0);
+    await expect(nav.getByRole('list', { name: 'Admin' })).toHaveCount(0);
+    await expect(nav.getByRole('link', { name: 'Branding' })).toHaveCount(0);
     await page.goto('/admin/roles');
     await expect(page.getByRole('note')).toContainText('Front office');
+    await expect(nav.getByRole('link', { name: 'Basic reports' })).toHaveCount(0);
+    await page.getByLabel('Viewing as role').selectOption('clinician');
+    await page.goto('/customers/cus_jordan?tab=visits');
+    await expect(page.getByRole('button', { name: 'Request appointment' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Delete' })).toHaveCount(0);
   });
 
   test('Sixth proposes, then applies only after the user confirms', async ({ page }) => {

@@ -1,6 +1,6 @@
-import { useEffect, useState, useSyncExternalStore, type FormEvent } from 'react';
+import { useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { RISK_LABEL, type Actor } from '@px/shared-capabilities';
+import { RISK_LABEL, type Actor, type CapabilityContract, type CapabilityInput } from '@px/shared-capabilities';
 import { Button, Icon, SimulatedTag, Status, Textarea, cn, useAnnouncer } from '@px/design-system';
 import type { IntelligenceAdapter } from './adapter';
 import type { Execution, ExecutionPhase, Failure, Proposal, RecoveryOption, RequestContext } from './types';
@@ -13,7 +13,25 @@ const FAILURE_LABEL: Record<Failure['failure'], string> = {
   source_unavailable: 'Source unavailable',
 };
 
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
+const dateTimeFmt = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const dateFmt = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+const ISO_DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
+
+/** Renders a proposal input for people: dates and times read naturally, never as raw ISO strings. */
+export function formatInputValue(v: unknown, def?: CapabilityInput): string {
+  if (typeof v === 'boolean') return v ? 'Yes' : 'No';
+  if (Array.isArray(v)) return v.map((x) => formatInputValue(x)).join(', ');
+  if (typeof v === 'string') {
+    const t = Date.parse(v);
+    if (!Number.isNaN(t)) {
+      if (def?.type === 'date') return dateFmt.format(new Date(t));
+      if (def?.type === 'datetime' || ISO_DATE_TIME.test(v)) return dateTimeFmt.format(new Date(t));
+    }
+  }
+  return String(v);
+}
+
+export function ProposalRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="grid grid-cols-[92px_1fr] gap-2 py-1.5 text-[13px]">
       <dt className="text-muted">{label}</dt>
@@ -27,14 +45,41 @@ export function ProposalCard({
   phase,
   onConfirm,
   onCancel,
+  children,
+  confirmDisabled,
+  hiddenInputs,
+  extraRows,
+  costDetail,
+  confirmLabel,
+  footerNote,
+  afterDetails,
+  afterFooter,
 }: {
   proposal: Proposal;
   phase: ExecutionPhase;
   onConfirm: () => void;
   onCancel: () => void;
+  /** Product-specific review controls (for example Personal's per-item editors), shown above the details. */
+  children?: ReactNode;
+  /** Holds Apply while the review controls are incomplete. */
+  confirmDisabled?: boolean;
+  /** Input keys that the review controls already show, or that are internal, left out of the Inputs row. */
+  hiddenInputs?: readonly string[];
+  /** Extra detail rows (use `ProposalRow`), shown after Context. */
+  extraRows?: ReactNode;
+  /** Replaces the default cost text, for products that say who pays. */
+  costDetail?: ReactNode;
+  /** Replaces the Apply / Confirm and apply label, for example "Already set". */
+  confirmLabel?: string;
+  /** A short note at the start of the footer. */
+  footerNote?: ReactNode;
+  /** Shown after the details, for example a payment choice. */
+  afterDetails?: ReactNode;
+  /** Shown under the footer, for example execution steps. */
+  afterFooter?: ReactNode;
 }) {
   const busy = phase === 'executing';
-  const inputs = Object.entries(proposal.inputs).filter(([, v]) => v !== undefined && v !== '');
+  const inputs = Object.entries(proposal.inputs).filter(([k, v]) => v !== undefined && v !== '' && !hiddenInputs?.includes(k));
   return (
     <article aria-label={`Proposal: ${proposal.capability.label}`} className="rise-in rounded-card border border-ai-border bg-surface">
       <header className="flex items-start justify-between gap-2 border-b border-line px-4 py-3">
@@ -53,25 +98,28 @@ export function ProposalCard({
             ))}
           </ul>
         )}
+        {children && <div className="mt-3">{children}</div>}
         <dl className="mt-3 divide-y divide-line">
-          <Row label="Intent">{proposal.intent}</Row>
-          <Row label="Context">{proposal.context.label}</Row>
+          <ProposalRow label="Intent">{proposal.intent}</ProposalRow>
+          <ProposalRow label="Context">{proposal.context.label}</ProposalRow>
+          {extraRows}
           {inputs.length > 0 && (
-            <Row label="Inputs">
+            <ProposalRow label="Inputs">
               <ul>
                 {inputs.map(([k, v]) => (
                   <li key={k}>
-                    <span className="text-muted">{proposal.capability.inputs.find((i) => i.key === k)?.label ?? k}:</span> {String(v)}
+                    <span className="text-muted">{proposal.capability.inputs.find((i) => i.key === k)?.label ?? k}:</span>{' '}
+                    {formatInputValue(v, proposal.capability.inputs.find((i) => i.key === k))}
                   </li>
                 ))}
               </ul>
-            </Row>
+            </ProposalRow>
           )}
-          <Row label="Permission">
+          <ProposalRow label="Permission">
             {RISK_LABEL[proposal.permissions.risk]}
             {proposal.permissions.requires.length > 0 && <span className="text-muted"> · needs {proposal.permissions.requires.join(', ')}</span>}
-          </Row>
-          <Row label="Sources">
+          </ProposalRow>
+          <ProposalRow label="Sources">
             <ul>
               {proposal.sources.map((s) => (
                 <li key={s.label}>
@@ -80,27 +128,30 @@ export function ProposalCard({
                 </li>
               ))}
             </ul>
-          </Row>
-          <Row label="Cost">
-            {proposal.cost ? (
+          </ProposalRow>
+          <ProposalRow label="Cost">
+            {costDetail ?? (proposal.cost ? (
               <span>
                 <span className="font-mono tabular">{proposal.cost.display}</span>{' '}
-                <span className="text-muted">({proposal.cost.units} units) · illustrative</span>
+                <span className="text-muted">({proposal.cost.units} {proposal.cost.units === 1 ? 'unit' : 'units'}) · illustrative</span>
               </span>
             ) : (
               <span className="text-muted">No charge</span>
-            )}
-          </Row>
+            ))}
+          </ProposalRow>
         </dl>
+        {afterDetails}
       </div>
-      <footer className="flex items-center justify-end gap-2 border-t border-line px-4 py-3">
+      <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-line px-4 py-3">
+        {footerNote && <span className="mr-auto text-xs text-muted">{footerNote}</span>}
         <Button size="sm" variant="quiet" onClick={onCancel} disabled={busy}>
           Discard
         </Button>
-        <Button size="sm" variant="primary" onClick={onConfirm} loading={busy} loadingLabel="Applying…">
-          {proposal.permissions.needsConfirmation ? 'Confirm and apply' : 'Apply'}
+        <Button size="sm" variant="primary" onClick={onConfirm} loading={busy} loadingLabel="Applying…" disabled={confirmDisabled}>
+          {confirmLabel ?? (proposal.permissions.needsConfirmation ? 'Confirm and apply' : 'Apply')}
         </Button>
       </footer>
+      {afterFooter}
     </article>
   );
 }
@@ -109,7 +160,7 @@ export function FailureCard({ failure, onRecover }: { failure: Failure; onRecove
   return (
     <div role="alert" className="rise-in rounded-card border border-line bg-surface px-4 py-3">
       <div className="flex items-center justify-between gap-2">
-        <Status tone={failure.failure === 'ambiguous' ? 'warn' : 'bad'}>{FAILURE_LABEL[failure.failure]}</Status>
+        <Status tone={failure.failure === 'ambiguous' ? 'warn' : 'bad'}>{failure.label ?? FAILURE_LABEL[failure.failure]}</Status>
         <SimulatedTag />
       </div>
       <h3 className="mt-2 text-[15px] font-semibold text-ink">{failure.title}</h3>
@@ -134,7 +185,7 @@ function ExecutionNote({ execution }: { execution: Execution }) {
         <div className="font-medium text-ink">{execution.message}</div>
         {execution.charged && (
           <div className="text-xs text-muted">
-            Used {execution.charged.units} units ({execution.charged.display}, illustrative).
+            Used {execution.charged.units} {execution.charged.units === 1 ? 'unit' : 'units'} ({execution.charged.display}, illustrative).
           </div>
         )}
       </div>
@@ -153,6 +204,7 @@ export function IntelligenceConsole({
   suggestions = [],
   placeholder = 'Ask Sixth to prepare something…',
   request,
+  onRequestAccess,
 }: {
   adapter: IntelligenceAdapter;
   actor: Actor;
@@ -161,6 +213,12 @@ export function IntelligenceConsole({
   placeholder?: string;
   /** A request handed over from the page (e.g. a "Create with Sixth" field); a new nonce runs it. */
   request?: { text: string; nonce: number };
+  /**
+   * Records a simulated access request (for example as an in-app notification
+   * to admins) and returns the confirmation to show. Without it the console
+   * offers no access request at all, so the button is never a dead end.
+   */
+  onRequestAccess?: (req: { capability?: CapabilityContract; text: string; actor: Actor }) => { message: string };
 }) {
   const navigate = useNavigate();
   const { announce } = useAnnouncer();
@@ -171,6 +229,7 @@ export function IntelligenceConsole({
   const [failure, setFailure] = useState<Failure | null>(null);
   const [execution, setExecution] = useState<Execution | null>(null);
   const [lastText, setLastText] = useState('');
+  const [accessNote, setAccessNote] = useState<string | null>(null);
 
   useEffect(() => {
     if (!request?.text) return;
@@ -181,6 +240,7 @@ export function IntelligenceConsole({
 
   async function run(request: string, capabilityId?: string) {
     setLastText(request);
+    setAccessNote(null);
     setPhase('thinking');
     setProposal(null);
     setFailure(null);
@@ -219,6 +279,12 @@ export function IntelligenceConsole({
       if (r.href) navigate(r.href);
       setFailure(null);
       setPhase('idle');
+    } else if (r.id === 'request_access' && onRequestAccess) {
+      const { message } = onRequestAccess({ capability: failure?.capability, text: lastText, actor });
+      setFailure(null);
+      setPhase('idle');
+      setAccessNote(message);
+      announce(message, { tone: 'good', toast: false });
     } else if (r.id === 'choose' && r.capabilityId) {
       void run(lastText, r.capabilityId);
     } else {
@@ -275,7 +341,7 @@ export function IntelligenceConsole({
           <ul className="flex flex-col gap-1">
             {suggestions.map((s) => (
               <li key={s}>
-                <button type="button" className="w-full rounded-control px-2 py-1.5 text-left text-[13px] text-ink-strong hover:bg-surface" onClick={() => { setText(s); void run(s); }}>
+                <button type="button" className="w-full rounded-control px-2 py-1.5 text-left text-[13px] max-md:min-h-control-sm text-ink-strong hover:bg-surface" onClick={() => { setText(s); void run(s); }}>
                   {s}
                 </button>
               </li>
@@ -292,7 +358,30 @@ export function IntelligenceConsole({
         </div>
       )}
       {proposal && <ProposalCard proposal={proposal} phase={phase} onConfirm={confirm} onCancel={() => { setProposal(null); setPhase('idle'); announce('Proposal discarded. Nothing changed.', { toast: false }); }} />}
-      {failure && <FailureCard failure={failure} onRecover={recover} />}
+      {failure && (
+        <FailureCard
+          failure={
+            onRequestAccess || !failure.recovery.some((r) => r.id === 'request_access')
+              ? failure
+              : { ...failure, recovery: failure.recovery.map((r) => (r.id === 'request_access' ? { id: 'clarify' as const, label: 'Rephrase' } : r)) }
+          }
+          onRecover={recover}
+        />
+      )}
+      {accessNote && (
+        <div role="status" className="rise-in rounded-card border border-line bg-surface px-4 py-3 text-sm">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-start gap-2">
+              <Icon name="check" size={18} className="mt-0.5 text-good-text" />
+              <div>
+                <div className="font-medium text-ink">Access request recorded</div>
+                <p className="mt-0.5 text-[13px] text-ink-strong">{accessNote}</p>
+              </div>
+            </div>
+            <SimulatedTag />
+          </div>
+        </div>
+      )}
       {execution && execution.status === 'succeeded' && <ExecutionNote execution={execution} />}
     </div>
   );

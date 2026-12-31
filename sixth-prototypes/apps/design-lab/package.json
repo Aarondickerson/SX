@@ -1,0 +1,12 @@
+{
+  "name": "@px/design-lab",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Sixth Design Lab: dev-only component review environment (SX-DS-01 §10). Not part of either product.",
+  "scripts": {
+    "dev": "vite --port 5183 --strictPort",
+    "build": "vite build",
+    "preview": "vite preview --port 5183 --strictPort"
+  }
+}

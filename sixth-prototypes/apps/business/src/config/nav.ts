@@ -1,4 +1,6 @@
 import type { IconName } from '@px/design-system';
+import type { OptionalModule, WorkspaceConfig } from '../data/types';
+import { canSee, type BusinessRole } from './roles';
 
 /**
  * Two-level IA ported from the repo (SX-DESIGN-NAV-001 §2): icon-only primary
@@ -92,4 +94,26 @@ export const DOMAINS: NavDomain[] = [
 
 export function domainForPath(pathname: string): NavDomain | undefined {
   return DOMAINS.find((d) => d.items.some((i) => pathname === i.path || pathname.startsWith(`${i.path}/`)));
+}
+
+export function leafForPath(pathname: string): NavLeaf | undefined {
+  return DOMAINS.flatMap((d) => d.items).find((i) => pathname === i.path || pathname.startsWith(`${i.path}/`));
+}
+
+const OPTIONAL: Partial<Record<ModuleKey, OptionalModule>> = { schedule: 'schedule', activity: 'activity', reports: 'reports' };
+
+/** Turned off in Configuration (as opposed to hidden by role). */
+export function moduleEnabled(cfg: WorkspaceConfig, m: ModuleKey): boolean {
+  const opt = OPTIONAL[m];
+  return opt ? cfg.modules[opt] : true;
+}
+
+/** Navigation for this role and configuration: hidden, never dimmed; empty domains disappear. */
+export function visibleDomains(role: BusinessRole, cfg: WorkspaceConfig): NavDomain[] {
+  return DOMAINS.map((d) => ({
+    ...d,
+    items: d.items
+      .filter((i) => canSee(role, i.module) && moduleEnabled(cfg, i.module))
+      .map((i) => (i.module === 'customers' ? { ...i, label: cfg.terms.customers } : i)),
+  })).filter((d) => d.items.length > 0);
 }

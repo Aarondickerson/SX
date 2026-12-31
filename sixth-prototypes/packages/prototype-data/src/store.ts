@@ -27,7 +27,18 @@ export interface LocalStore<S extends object> {
   /** Result id recorded for an idempotency key, if that request already ran. */
   seenIdempotencyKey(key: string): string | undefined;
   rememberIdempotencyKey(key: string, resultId: string): void;
+  /** Why the most recent write did not reach storage (for example `quota`), or null when it did. */
+  lastWriteError(): StoreWriteError | null;
 }
+
+export type StoreWriteError = 'quota' | 'unavailable';
+
+/**
+ * What happens to a change that storage refuses. `keep-in-memory` (the default)
+ * keeps it until reload; `roll-back` restores the last saved state so the screen
+ * never shows a change that will vanish.
+ */
+export type WriteFailurePolicy = 'keep-in-memory' | 'roll-back';
 
 export function namespaceFor(app: AppNamespace): string {
   return `sixth.px.${app}.`;
@@ -45,7 +56,7 @@ function safeStorage(): Storage | null {
   }
 }
 
-export function createLocalStore<S extends object>(opts: { app: AppNamespace; version: number; seed: () => S }): LocalStore<S> {
+export function createLocalStore<S extends object>(opts: { app: AppNamespace; version: number; seed: () => S; onWriteFailure?: WriteFailurePolicy }): LocalStore<S> {
   const namespace = namespaceFor(opts.app);
   const stateKey = `${namespace}v${opts.version}.state`;
   const metaKey = `${namespace}v${opts.version}.meta`;
@@ -56,15 +67,20 @@ export function createLocalStore<S extends object>(opts: { app: AppNamespace; ve
   let meta: StoreMeta;
   let state: S;
   let idem: Record<string, string> = {};
+  let writeError: StoreWriteError | null = null;
 
-  const writeAll = () => {
-    if (!storage) return;
+  /** Returns false when storage refused the write. */
+  const writeAll = (): boolean => {
+    if (!storage) return true;
     try {
       storage.setItem(stateKey, JSON.stringify(state));
       storage.setItem(metaKey, JSON.stringify(meta));
       storage.setItem(idemKey, JSON.stringify(idem));
-    } catch {
-      /* quota or private mode: keep working in memory */
+      writeError = null;
+      return true;
+    } catch (e) {
+      writeError = e instanceof DOMException && (e.name === 'QuotaExceededError' || e.code === 22) ? 'quota' : 'unavailable';
+      return false;
     }
   };
 
@@ -95,8 +111,9 @@ export function createLocalStore<S extends object>(opts: { app: AppNamespace; ve
     stateKey,
     getState: () => state,
     setState(update) {
+      const before = state;
       state = typeof update === 'function' ? update(state) : { ...state, ...update };
-      writeAll();
+      if (!writeAll() && opts.onWriteFailure === 'roll-back') state = before;
       emit();
     },
     subscribe(l) {
@@ -121,6 +138,7 @@ export function createLocalStore<S extends object>(opts: { app: AppNamespace; ve
       idem = { ...idem, [key]: resultId };
       writeAll();
     },
+    lastWriteError: () => writeError,
   };
 }
 

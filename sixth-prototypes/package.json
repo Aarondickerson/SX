@@ -11,13 +11,17 @@
   "scripts": {
     "dev:business": "npm run dev -w @px/business",
     "dev:personal": "npm run dev -w @px/personal",
+    "dev:lab": "npm run dev -w @px/design-lab",
     "dev": "node scripts/dev-all.mjs",
-    "build": "npm run build -w @px/business && npm run build -w @px/personal",
+    "build": "npm run build -w @px/business && npm run build -w @px/personal && npm run build -w @px/design-lab",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test",
-    "check": "npm run typecheck && npm run test && npm run build"
+    "test:e2e": "playwright test --project=business --project=personal",
+    "check": "npm run typecheck && npm run test && npm run build",
+    "test:layout": "playwright test --project=layout",
+    "test:lab": "playwright test --project=lab",
+    "check:spacing": "node scripts/check-spacing.mjs"
   },
   "dependencies": {
     "react": "^18.3.1",

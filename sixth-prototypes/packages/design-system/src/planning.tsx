@@ -38,7 +38,7 @@ export function TaskList({
               <button
                 type="button"
                 onClick={() => onOpen(t.id)}
-                className={cn('block max-w-full truncate text-left text-sm font-medium hover:underline', t.done ? 'text-muted line-through' : 'text-ink')}
+                className={cn('block min-h-6 max-w-full truncate max-md:min-h-control-sm text-left text-sm font-medium leading-6 hover:underline', t.done ? 'text-muted line-through' : 'text-ink')}
               >
                 {t.title}
               </button>
@@ -99,12 +99,12 @@ export function AgendaList({ entries, label, onOpen, emptyText = 'Nothing schedu
           <ul role="list" className="flex flex-col">
             {list.map((e) => (
               <li key={e.id} className="flex items-baseline gap-4 border-t border-line py-2 first:border-t-0">
-                <span className="w-[68px] shrink-0 font-mono text-[12.5px] text-muted tabular">
+                <span className="w-[68px] shrink-0 font-mono text-caption text-muted tabular">
                   {e.allDay ? 'All day' : timeFmt.format(new Date(e.start))}
                 </span>
                 <div className="min-w-0 flex-1">
                   {onOpen ? (
-                    <button type="button" onClick={() => onOpen(e.id)} className="text-left text-sm font-medium text-ink hover:underline">
+                    <button type="button" onClick={() => onOpen(e.id)} className="block min-h-6 w-full text-left text-sm font-medium leading-6 text-ink hover:underline max-md:min-h-11">
                       {e.title}
                     </button>
                   ) : (
@@ -161,17 +161,17 @@ export function MonthGrid({
       <div className="mb-2 flex items-center justify-between">
         <h3 className="text-sm font-semibold text-ink">{title}</h3>
         <div className="flex gap-1">
-          <button type="button" aria-label="Previous month" className="inline-flex h-9 w-9 items-center justify-center rounded-control hover:bg-elevated" onClick={() => onMonthChange(new Date(month.getFullYear(), month.getMonth() - 1, 1))}>
+          <button type="button" aria-label="Previous month" className="inline-flex h-control-sm w-control-sm items-center justify-center rounded-control hover:bg-elevated" onClick={() => onMonthChange(new Date(month.getFullYear(), month.getMonth() - 1, 1))}>
             <Icon name="chevronLeft" size={16} />
           </button>
-          <button type="button" aria-label="Next month" className="inline-flex h-9 w-9 items-center justify-center rounded-control hover:bg-elevated" onClick={() => onMonthChange(new Date(month.getFullYear(), month.getMonth() + 1, 1))}>
+          <button type="button" aria-label="Next month" className="inline-flex h-control-sm w-control-sm items-center justify-center rounded-control hover:bg-elevated" onClick={() => onMonthChange(new Date(month.getFullYear(), month.getMonth() + 1, 1))}>
             <Icon name="chevronRight" size={16} />
           </button>
         </div>
       </div>
       <div role="grid" aria-label={title} className="grid grid-cols-7 gap-px overflow-hidden rounded-input border border-line bg-line">
         {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => (
-          <div key={d} role="columnheader" className="bg-elevated py-1 text-center font-mono text-[10.5px] uppercase text-muted">
+          <div key={d} role="columnheader" className="bg-elevated py-1 text-center font-mono text-micro uppercase text-muted">
             {d}
           </div>
         ))}
@@ -194,7 +194,7 @@ export function MonthGrid({
               )}
             >
               <span className={cn('font-mono tabular', k === todayKey && 'rounded bg-accent-solid px-1 text-accent-on')}>{d.getDate()}</span>
-              {n > 0 && <span className="mt-auto text-[10.5px] text-accent">{n} item{n > 1 ? 's' : ''}</span>}
+              {n > 0 && <span className="mt-auto text-micro text-accent">{n} item{n > 1 ? 's' : ''}</span>}
             </button>
           );
         })}

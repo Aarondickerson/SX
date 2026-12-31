@@ -1,4 +1,4 @@
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { NavLink } from 'react-router-dom';
 import { cn } from './cn';
@@ -35,6 +35,8 @@ export function AppFrame({
   bottomNav,
   children,
   className,
+  navState,
+  panelState,
 }: {
   rail?: ReactNode;
   sidebar?: ReactNode;
@@ -43,9 +45,12 @@ export function AppFrame({
   bottomNav?: ReactNode;
   children: ReactNode;
   className?: string;
+  /** Exposed as data attributes so layout checks and the Design Lab can read the shell state. */
+  navState?: 'expanded' | 'collapsed' | 'hidden';
+  panelState?: 'open' | 'closed';
 }) {
   return (
-    <div className={cn('flex h-full min-h-0 bg-bg text-ink', className)}>
+    <div data-nav={navState} data-panel={panelState} className={cn('sx-safe-x sx-safe-top flex h-full min-h-0 bg-bg text-ink', className)}>
       <SkipLink />
       {rail}
       {sidebar}
@@ -197,7 +202,7 @@ export function SecondaryNav({
             >
               <span className="truncate">{it.label}</span>
               {it.deferred ? (
-                <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-muted">Later</span>
+                <span className="font-mono text-micro uppercase tracking-[0.08em] text-muted">Later</span>
               ) : it.badge !== undefined ? (
                 <span className="font-mono text-[11px] text-muted tabular">{it.badge}</span>
               ) : null}
@@ -249,10 +254,20 @@ export function IntelligenceDock({
   subtitle?: string;
   children: ReactNode;
 }) {
+  // The open button unmounts while the sheet is up, so the sheet cannot hand
+  // focus back to it on close; the button takes it back itself.
+  const refocus = useRef(false);
+  const openButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (open || !refocus.current) return;
+    refocus.current = false;
+    openButton.current?.focus();
+  }, [open]);
   if (!open) {
     return (
       <button
         type="button"
+        ref={openButton}
         onClick={() => onOpenChange(true)}
         aria-label="Open Sixth"
         className="glass fixed bottom-5 right-5 z-40 inline-flex h-12 items-center gap-2 rounded-full px-4 text-sm font-medium text-ink shadow-pop"
@@ -265,7 +280,15 @@ export function IntelligenceDock({
   }
   if (breakpoint !== 'desktop') {
     return (
-      <Drawer open title={title} side="bottom" onClose={() => onOpenChange(false)}>
+      <Drawer
+        open
+        title={title}
+        side="bottom"
+        onClose={() => {
+          refocus.current = true;
+          onOpenChange(false);
+        }}
+      >
         {children}
       </Drawer>
     );
@@ -288,7 +311,7 @@ export function IntelligenceDock({
 
 export function BottomNav({ items, label = 'Primary' }: { items: RailEntry[]; label?: string }) {
   return (
-    <nav aria-label={label} className="flex h-16 shrink-0 items-stretch border-t border-line bg-surface md:hidden">
+    <nav aria-label={label} className="sx-safe-bottom flex min-h-bottombar shrink-0 items-stretch border-t border-line bg-surface md:hidden">
       {items.map((it) => (
         <NavLink
           key={it.key}
